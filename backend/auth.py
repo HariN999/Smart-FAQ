@@ -3,12 +3,25 @@ Authentication Module - JWT Token Management
 Handles creation and validation of JSON Web Tokens for admin authentication.
 """
 
+import os
+from passlib.hash import pbkdf2_sha256
 from jose import jwt
 from datetime import datetime, timedelta
 
-# Secret key used to sign JWT tokens - MUST be kept secure
-# TODO: Move to environment variable in production for security
-SECRET_KEY = "super_secret_key"
+# Require operator-supplied credentials and a private signing key at startup.
+ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
+_PASSWORD_HASH = os.environ["ADMIN_PASSWORD_HASH"]
+SECRET_KEY = os.environ["JWT_SECRET_KEY"]
+if not ADMIN_USERNAME.strip() or len(SECRET_KEY.encode()) < 32:
+    raise ValueError("Set ADMIN_USERNAME and a JWT_SECRET_KEY of at least 32 bytes")
+if not pbkdf2_sha256.from_string(_PASSWORD_HASH).checksum:
+    raise ValueError("Set ADMIN_PASSWORD_HASH to a complete PBKDF2-SHA256 hash")
+
+
+def valid_credentials(username: str, password: str) -> bool:
+    password_matches = pbkdf2_sha256.verify(password, _PASSWORD_HASH)
+    return password_matches and username == ADMIN_USERNAME
+
 
 # Algorithm used for JWT encoding/decoding
 ALGORITHM = "HS256"  # HMAC with SHA-256

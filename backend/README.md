@@ -1,0 +1,42 @@
+# Backend setup
+
+Run these commands from the repository root.
+
+## Install dependencies
+
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Start MongoDB locally on port 27017. To load demo FAQs into `smartfaq.faqs`, seed from the backend directory:
+
+```bash
+python seed_db.py
+```
+
+Run the seed command once for a fresh database. Running it again inserts the demo data again.
+
+## Configure admin login
+
+Set these values in the same shell that will run the API. The password prompt does not display the password.
+
+```bash
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD_HASH="$(python -c 'from getpass import getpass; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.using(rounds=600000).hash(getpass("Admin password: ")))')"
+export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+```
+
+Keep the password hash and signing key in the backend environment. For deployment, configure them through the hosting service's environment settings. Changing the signing key invalidates existing tokens. Use HTTPS for remote access.
+
+## Start the API
+
+From the backend directory, with the virtual environment active and admin settings configured:
+
+```bash
+uvicorn app:app --reload
+```
+
+API documentation is available at <http://127.0.0.1:8000/docs>.
