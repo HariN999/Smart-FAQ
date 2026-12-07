@@ -464,6 +464,7 @@ body::before {
 
 .faq-item {
   display: flex;
+  gap: 20px;
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
@@ -478,22 +479,91 @@ body::before {
   background: var(--bg-tertiary);
 }
 
+.faq-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .faq-question {
-  color: var(--text-primary);
-  font-weight: 500;
-  flex: 1;
-  margin-right: 16px;
+  font-weight: 600;
 }
 
-.button-danger {
-  background: #dc2626;
-  padding: 8px 16px;
-  font-size: 13px;
+.faq-answer {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  white-space: pre-line;
 }
 
-.button-danger:hover {
-  background: #b91c1c;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+.faq-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.faq-actions .button {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.faq-actions .faq-secondary,
+.faq-actions .button-danger {
+  border: 1px solid var(--border-bright);
+  background: var(--surface-elevated);
+}
+
+.faq-actions .button-danger {
+  color: #ffaaaa;
+}
+
+.faq-actions .button-danger:hover {
+  background: #452727;
+}
+
+.faq-editor {
+  width: 100%;
+  min-width: 0;
+}
+
+.faq-editor fieldset,
+.faq-editor label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.faq-editor fieldset {
+  border: 0;
+  gap: 16px;
+}
+
+.faq-editor label {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.faq-editor .input {
+  width: 100%;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.faq-editor .input:focus {
+  border-color: var(--primary);
+}
+
+.faq-editor textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.faq-editor .faq-actions {
+  justify-content: flex-end;
 }
 
 /* ---------- EMPTY STATE ---------- */
@@ -539,12 +609,8 @@ body::before {
     gap: 12px;
   }
 
-  .faq-question {
-    margin-right: 0;
-  }
-
-  .button-danger {
-    width: 100%;
+  .faq-actions {
+    align-self: flex-end;
   }
 
   .mode-switch {

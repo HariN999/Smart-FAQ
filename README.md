@@ -105,6 +105,7 @@ Use the setup guide in each application folder.
 
 * `GET /admin/faqs`
 * `POST /admin/faqs`
+* `PUT /admin/faqs/{faq_id}` — Update an existing question and answer
 * `DELETE /admin/faqs/{faq_id}`
 
 ---
