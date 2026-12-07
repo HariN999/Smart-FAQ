@@ -41,6 +41,18 @@ export async function addFaq(token, faq) {
   return res.json();
 }
 
+export async function updateFaq(token, id, faq) {
+  const response = await fetch(`${API}/admin/faqs/${id}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(faq),
+  });
+  if (!response.ok) throw new Error("Could not save the FAQ.");
+}
+
 export async function deleteFaq(token, id) {
   await fetch(`${API}/admin/faqs/${id}`, {
     method: "DELETE",

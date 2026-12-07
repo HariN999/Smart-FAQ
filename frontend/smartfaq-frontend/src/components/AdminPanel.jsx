@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getProtected, fetchFaqs, addFaq, deleteFaq } from "../api/adminApi";
+import { getProtected, fetchFaqs, addFaq, updateFaq, deleteFaq } from "../api/adminApi";
 
 export default function AdminPanel({ token, onLogout }) {
   const [message, setMessage] = useState("");
@@ -7,6 +7,28 @@ export default function AdminPanel({ token, onLogout }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  async function handleSave(event) {
+    event.preventDefault();
+    const changes = { question: draft.question.trim(), answer: draft.answer.trim() };
+    setSaving(true);
+    setEditError("");
+    try {
+      await updateFaq(token, draft._id, changes);
+      setFaqs((items) => items.map((item) =>
+        item._id === draft._id ? { ...item, ...changes } : item
+      ));
+      setDraft(null);
+    } catch {
+      setEditError("Could not save this FAQ. Your edits are still here.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function loadFaqs() {
     try {
@@ -133,25 +155,43 @@ export default function AdminPanel({ token, onLogout }) {
         </div>
       ) : (
         <ul className="faq-list">
-          {faqs.map((faq) => (
+          {faqs.map((faq) => draft?._id === faq._id ? (
             <li key={faq._id} className="faq-item">
-              <div>
+              <form className="faq-editor" onSubmit={handleSave}>
+                <fieldset disabled={saving}>
+                  <label>Question
+                    <input className="input" value={draft.question} required
+                      onChange={(e) => setDraft({ ...draft, question: e.target.value })} />
+                  </label>
+                  <label>Answer
+                    <textarea className="input" value={draft.answer} required
+                      onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
+                  </label>
+                  <div className="faq-actions">
+                    <button className="button" disabled={!draft.question.trim() || !draft.answer.trim()}>
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                    <button className="button faq-secondary" type="button" onClick={() => setDraft(null)}>Cancel</button>
+                  </div>
+                </fieldset>
+                {editError && <p role="alert">{editError}</p>}
+              </form>
+            </li>
+          ) : (
+            <li key={faq._id} className="faq-item">
+              <div className="faq-copy">
                 <div className="faq-question">{faq.question}</div>
-                <div style={{ 
-                  fontSize: "14px", 
-                  color: "var(--text-tertiary)", 
-                  marginTop: "4px" 
-                }}>
-                  {faq.answer}
-                </div>
+                <p className="faq-answer">{faq.answer}</p>
               </div>
-
-              <button
-                className="button button-danger"
-                onClick={() => handleDelete(faq._id)}
-              >
-                🗑️ Delete
-              </button>
+              <div className="faq-actions">
+                <button className="button faq-secondary" disabled={Boolean(draft)} onClick={() => {
+                  setDraft({ ...faq });
+                  setEditError("");
+                }}>Edit</button>
+                <button className="button button-danger" onClick={() => handleDelete(faq._id)}>
+                  Delete
+                </button>
+              </div>
             </li>
           ))}
         </ul>

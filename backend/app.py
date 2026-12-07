@@ -5,7 +5,7 @@ This FastAPI application provides endpoints for FAQ question answering and admin
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from chatbot import get_best_faq
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
@@ -199,6 +199,26 @@ def add_faq(data: dict = Body(...), user=Depends(verify_token)):
         "answer": data["answer"]
     })
     return {"message": "FAQ added"}
+
+
+class FAQUpdateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
+
+    question: str
+    answer: str
+
+
+@app.put("/admin/faqs/{faq_id}")
+def update_faq(faq_id: str, data: FAQUpdateRequest, user=Depends(verify_token)):
+    if not ObjectId.is_valid(faq_id):
+        raise HTTPException(status_code=400, detail="Invalid FAQ ID")
+
+    result = faq_collection.update_one(
+        {"_id": ObjectId(faq_id)}, {"$set": data.model_dump()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="FAQ not found")
+    return {"message": "FAQ updated"}
 
 
 @app.delete("/admin/faqs/{faq_id}")
