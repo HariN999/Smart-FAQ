@@ -86,48 +86,10 @@ all-MiniLM-L6-v2
 
 ## ⚙️ Setup Instructions
 
-### 🔧 Backend Setup
+Use the setup guide in each application folder.
 
-```bash
-cd backend
-pip install -r requirements.txt
-```
-
-Start MongoDB locally.
-
-Seed demo FAQ data:
-
-```bash
-python seed_db.py
-```
-
-Run the backend server:
-
-```bash
-uvicorn app:app --reload
-```
-
-API Documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
----
-
-### 🎨 Frontend Setup
-
-```bash
-cd frontend/smartfaq-frontend
-npm install
-npm run dev
-```
-
-Frontend URL:
-
-```text
-http://localhost:5173
-```
+- [Backend setup](backend/README.md) for Python dependencies, MongoDB, demo data, admin login, and FastAPI.
+- [Frontend setup](frontend/smartfaq-frontend/README.md) for npm dependencies and the Vite development server.
 
 ---
 
@@ -137,10 +99,10 @@ http://localhost:5173
 
 * `GET /` — Health check
 * `POST /ask` — Semantic question answering
+* `POST /admin/login` — Verify admin credentials and issue a token
 
 ### Admin Routes (JWT Protected)
 
-* `POST /admin/login`
 * `GET /admin/faqs`
 * `POST /admin/faqs`
 * `DELETE /admin/faqs/{faq_id}`
@@ -149,31 +111,7 @@ http://localhost:5173
 
 ## 🔐 Authentication
 
-Admin access is secured using JWT authentication.
-
-Admins can log in through the admin UI or using:
-
-```text
-POST /admin/login
-```
-
-JWT tokens are required for protected admin routes.
-
----
-
-## 🌱 Seed Database
-
-Populate MongoDB with sample FAQs:
-
-```bash
-python seed_db.py
-```
-
-Data source:
-
-```text
-backend/data/seed_faqs.json
-```
+Admin login requires the server-configured username and password. See the [backend setup guide](backend/README.md).
 
 ---
 

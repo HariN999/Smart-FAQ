@@ -5,9 +5,9 @@ This FastAPI application provides endpoints for FAQ question answering and admin
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, SecretStr
 from chatbot import get_best_faq
-from auth import create_token, decode_token
+from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from jose import jwt
@@ -127,22 +127,16 @@ def ask_question(data: QuestionRequest):
 # Admin Authentication Routes
 # -----------------------------
 
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1)
+    password: SecretStr = Field(min_length=1)
+
+
 @app.post("/admin/login")
-def login():
-    """
-    Admin login endpoint that generates a JWT token.
-    
-    Note: This is a simplified auth system. In production, you should:
-        - Verify username/password credentials
-        - Implement rate limiting
-        - Use secure password hashing
-        
-    Returns:
-        dict: Contains the JWT access token
-    """
-    # Create a JWT token for the "admin" user (hardcoded for simplicity)
-    token = create_token("admin")
-    return {"access_token": token}
+def login(data: LoginRequest):
+    if not valid_credentials(data.username, data.password.get_secret_value()):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    return {"access_token": create_token(ADMIN_USERNAME)}
 
 
 @app.get("/admin/protected")

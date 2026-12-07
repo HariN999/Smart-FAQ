@@ -4,22 +4,26 @@ import { adminLogin } from "../api/adminApi";
 export default function AdminLogin({ onLogin }) {
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
+  const [error, setError] = useState("");
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setError("");
     setLoading(true);
     try {
-      const data = await adminLogin();
+      const data = await adminLogin(form.get("username"), form.get("password"));
       localStorage.setItem("token", data.access_token);
       onLogin(data.access_token);
-    } catch (error) {
-      console.error("Login failed:", error);
-      alert("Login failed. Please try again.");
+    } catch {
+      setError("Login failed. Check your credentials and try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="card admin-login">
+    <form className="card admin-login" onSubmit={handleLogin}>
       <div style={{ marginBottom: "24px" }}>
         <div style={{ 
           fontSize: "48px", 
@@ -34,14 +38,17 @@ export default function AdminLogin({ onLogin }) {
         </p>
       </div>
 
+      <label>Username <input name="username" autoComplete="username" required /></label>
+      <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
+      {error && <p role="alert">{error}</p>}
       <button
-        onClick={handleLogin}
+        type="submit"
         className="button"
         disabled={loading}
         style={{ minWidth: "200px" }}
       >
         {loading ? "Authenticating..." : "🔑 Login as Admin"}
       </button>
-    </div>
+    </form>
   );
 }
