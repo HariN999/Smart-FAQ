@@ -11,8 +11,8 @@ from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from jose import jwt
-from database import faq_collection
-from fastapi import Body
+from database import faq_collection, project_collection
+from migrate_default_project import DEFAULT_PROJECT_ID
 from bson import ObjectId
 
 
@@ -158,50 +158,36 @@ def protected_route(user=Depends(verify_token)):
 # Admin FAQ Management Routes
 # -----------------------------
 
+class ProjectCreateRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
+    name: str
+
+
+@app.get("/admin/projects")
+def list_projects(user=Depends(verify_token)):
+    return list(project_collection.find({}, {"name": 1}).sort([("name", 1), ("_id", 1)]))
+
+
+@app.post("/admin/projects", status_code=201)
+def create_project(data: ProjectCreateRequest, user=Depends(verify_token)):
+    project = {"_id": str(ObjectId()), "name": data.name}
+    project_collection.insert_one(project)
+    return project
+
+
+def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_token)):
+    if project_collection.find_one({"_id": project_id}, {"_id": 1}) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project_id
+
+
 @app.get("/admin/faqs")
-def get_faqs(user=Depends(verify_token)):
-    """
-    Retrieve all FAQs from the database.
-    Protected endpoint - requires admin authentication.
-    
-    Args:
-        user: Injected by verify_token dependency
-        
-    Returns:
-        list: All FAQ documents with _id converted to string
-    """
-    # Fetch all FAQ documents from MongoDB
-    faqs = list(faq_collection.find())
-    
-    # Convert MongoDB ObjectId to string for JSON serialization
-    for f in faqs:
-        f["_id"] = str(f["_id"])
-        # Treat records created before publication controls as published.
-        f.setdefault("published", True)
-    
+def get_faqs(project_id=Depends(selected_project)):
+    faqs = list(faq_collection.find({"project_id": project_id}))
+    for faq in faqs:
+        faq["_id"] = str(faq["_id"])
+        faq.setdefault("published", True)
     return faqs
-
-
-@app.post("/admin/faqs")
-def add_faq(data: dict = Body(...), user=Depends(verify_token)):
-    """
-    Add a new FAQ to the database.
-    Protected endpoint - requires admin authentication.
-    
-    Args:
-        data: Dictionary containing 'question' and 'answer' fields
-        user: Injected by verify_token dependency
-        
-    Returns:
-        dict: Success message
-    """
-    # Insert new FAQ document into MongoDB
-    faq_collection.insert_one({
-        "question": data["question"],
-        "answer": data["answer"],
-        "published": False,
-    })
-    return {"message": "FAQ added"}
 
 
 class FAQUpdateRequest(BaseModel):
@@ -211,13 +197,24 @@ class FAQUpdateRequest(BaseModel):
     answer: str
 
 
-@app.put("/admin/faqs/{faq_id}")
-def update_faq(faq_id: str, data: FAQUpdateRequest, user=Depends(verify_token)):
+@app.post("/admin/faqs")
+def add_faq(data: FAQUpdateRequest, project_id=Depends(selected_project)):
+    faq_collection.insert_one({
+        **data.model_dump(), "project_id": project_id, "published": False,
+    })
+    return {"message": "FAQ added"}
+
+
+def faq_filter(faq_id, project_id):
     if not ObjectId.is_valid(faq_id):
         raise HTTPException(status_code=400, detail="Invalid FAQ ID")
+    return {"_id": ObjectId(faq_id), "project_id": project_id}
 
+
+@app.put("/admin/faqs/{faq_id}")
+def update_faq(faq_id: str, data: FAQUpdateRequest, project_id=Depends(selected_project)):
     result = faq_collection.update_one(
-        {"_id": ObjectId(faq_id)}, {"$set": data.model_dump()}
+        faq_filter(faq_id, project_id), {"$set": data.model_dump()}
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="FAQ not found")
@@ -232,13 +229,10 @@ class FAQPublicationRequest(BaseModel):
 def set_faq_publication(
     faq_id: str,
     data: FAQPublicationRequest,
-    user=Depends(verify_token),
+    project_id=Depends(selected_project),
 ):
-    if not ObjectId.is_valid(faq_id):
-        raise HTTPException(status_code=400, detail="Invalid FAQ ID")
-
     result = faq_collection.update_one(
-        {"_id": ObjectId(faq_id)}, {"$set": {"published": data.published}}
+        faq_filter(faq_id, project_id), {"$set": {"published": data.published}}
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="FAQ not found")
@@ -246,18 +240,8 @@ def set_faq_publication(
 
 
 @app.delete("/admin/faqs/{faq_id}")
-def delete_faq(faq_id: str, user=Depends(verify_token)):
-    """
-    Delete an FAQ by its ID.
-    Protected endpoint - requires admin authentication.
-    
-    Args:
-        faq_id: MongoDB ObjectId as string
-        user: Injected by verify_token dependency
-        
-    Returns:
-        dict: Success message
-    """
-    # Convert string ID to ObjectId and delete from MongoDB
-    faq_collection.delete_one({"_id": ObjectId(faq_id)})
+def delete_faq(faq_id: str, project_id=Depends(selected_project)):
+    result = faq_collection.delete_one(faq_filter(faq_id, project_id))
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ deleted"}

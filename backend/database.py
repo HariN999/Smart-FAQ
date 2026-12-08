@@ -20,6 +20,7 @@ db = client["smartfaq"]
 # Collections are similar to tables in relational databases
 # If collection doesn't exist, MongoDB will create it on first insert
 faq_collection = db["faqs"]
+project_collection = db["projects"]
 
 # Example FAQ document structure in this collection:
 # {

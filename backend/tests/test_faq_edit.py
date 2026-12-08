@@ -20,7 +20,7 @@ class FAQEditTests(AdminApiCase):
             response = self.client.put(self.url, headers=self.headers, json=self.body)
             self.assertEqual(response.status_code, 200)
             self.update.assert_called_with(
-                {"_id": self.id}, {"$set": {"question": "Hours?", "answer": "Open daily"}}
+                {"_id": self.id, "project_id": "default"}, {"$set": {"question": "Hours?", "answer": "Open daily"}}
             )
 
     def test_unknown_id(self):

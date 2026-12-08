@@ -1,0 +1,65 @@
+import os
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from pymongo import MongoClient
+
+from admin_api_case import AdminApiCase
+from migrate_default_project import migrate_default_project
+
+
+@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+class AdminProjectTests(AdminApiCase):
+    def setUp(self):
+        client = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        self.db = client["smartfaq_test_" + uuid4().hex]
+        self.addCleanup(client.close)
+        self.addCleanup(client.drop_database, self.db.name)
+        for attr, collection in (("faq_collection", self.db.faqs), ("project_collection", self.db.projects)):
+            binding = patch.object(self.api, attr, collection)
+            binding.start()
+            self.addCleanup(binding.stop)
+        self.headers = {"Authorization": "Bearer " + self.auth.create_token("operator")}
+
+    def test_migrated_project_and_unauthenticated_requests(self):
+        self.db.faqs.insert_one({"question": "When?", "answer": "Today"})
+        migrate_default_project(self.db)
+        projects = self.client.get("/admin/projects", headers=self.headers).json()
+        self.assertEqual(projects, [{"_id": "default", "name": "Default project"}])
+        faq, = self.client.get("/admin/faqs?project_id=default", headers=self.headers).json()
+        self.assertEqual(faq["answer"], "Today")
+        for path, body in (("/admin/projects", {"name": "Other"}),
+                           ("/admin/faqs?project_id=default", {"question": "Q", "answer": "A"})):
+            self.assertIn(self.client.post(path, json=body).status_code, (401, 403))
+        self.assertEqual(self.db.projects.count_documents({}), 1)
+        self.assertEqual(self.db.faqs.count_documents({}), 1)
+
+    def test_identical_questions_are_isolated_across_all_admin_operations(self):
+        question = "How do I get started?"
+        records = []
+        for name in ("Saaram", "ResearchCompass"):
+            project = self.client.post("/admin/projects", headers=self.headers, json={"name": name})
+            self.assertEqual(project.status_code, 201)
+            params = {"project_id": project.json()["_id"]}
+            body = {"question": question, "answer": name}
+            response = self.client.post("/admin/faqs", params=params, headers=self.headers, json=body)
+            self.assertEqual(response.status_code, 200)
+            faq, = self.client.get("/admin/faqs", params=params, headers=self.headers).json()
+            self.assertEqual((faq["question"], faq["answer"]), (question, name))
+            records.append((params, faq))
+        first, _ = records[0]
+        second, other = records[1]
+        path = "/admin/faqs/" + other["_id"]
+        edit = {"question": question, "answer": "Updated"}
+        for method, suffix, body in (("PUT", "", edit), ("PATCH", "/publication", {"published": True}),
+                                     ("PATCH", "/publication", {"published": False}), ("DELETE", "", None)):
+            response = self.client.request(method, path + suffix, params=first, headers=self.headers, json=body)
+            self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.client.get("/admin/faqs", params=second, headers=self.headers).json(), [other])
+        self.assertEqual(self.client.put(path, params=second, headers=self.headers, json=edit).status_code, 200)
+        self.assertEqual(self.client.delete(path, params=second, headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get("/admin/faqs", params=first, headers=self.headers).json(), [records[0][1]])
+        missing = self.client.post("/admin/faqs?project_id=missing", headers=self.headers, json=edit)
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(self.db.faqs.count_documents({}), 1)
