@@ -61,6 +61,7 @@ LOW_CONFIDENCE_MESSAGE = "Sorry, I couldn't find a confident answer. Try rephras
 class QuestionRequest(BaseModel):
     """Schema for incoming user questions."""
     question: str  # The user's question text
+    project_id: str = Field(default=DEFAULT_PROJECT_ID, min_length=1)
 
 
 class AnswerResponse(BaseModel):
@@ -102,7 +103,7 @@ def ask_question(data: QuestionRequest):
         3. Return answer or low confidence message
     """
     # Get the best matching FAQ from the chatbot module
-    result = get_best_faq(data.question)
+    result = get_best_faq(data.question, data.project_id)
 
     # Handle different return formats (with or without confidence score)
     if isinstance(result, tuple):

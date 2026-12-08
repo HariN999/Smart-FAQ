@@ -13,29 +13,18 @@ from database import faq_collection
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
 
-def load_faqs() -> list:
-    """
-    Load all FAQ documents from the MongoDB database.
-    
-    Returns:
-        list: List of FAQ dictionaries containing 'question' and 'answer' fields
-              The _id field is excluded from results
-              
-    Example:
-        >>> faqs = load_faqs()
-        >>> # Returns: [{"question": "What is...", "answer": "It is..."}, ...]
-    """
-    # Query all FAQs from database, exclude MongoDB _id field
-    # Older FAQ documents have no publication field and remain public.
-    return list(faq_collection.find({"published": {"$ne": False}}, {"_id": 0}))
+def load_faqs(project_id: str) -> list:
+    """Load this project's published FAQs, including migrated legacy publications."""
+    query = {"project_id": project_id, "published": {"$ne": False}}
+    return list(faq_collection.find(query, {"_id": 0}))
 
 
-def get_best_faq(user_question: str) -> tuple[str, float]:
+def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
     """
     Find the most semantically similar FAQ answer for a given question.
     
     This function:
-        1. Loads all FAQs from database
+        1. Loads searchable FAQs for the requested project
         2. Converts FAQ questions and user question to embeddings (vectors)
         3. Computes cosine similarity between user question and all FAQ questions
         4. Returns the answer with highest similarity score
@@ -54,12 +43,11 @@ def get_best_faq(user_question: str) -> tuple[str, float]:
             - confidence_score (float): Similarity score between 0 and 1
             
     Example:
-        >>> answer, confidence = get_best_faq("How do I reset my password?")
+        >>> answer, confidence = get_best_faq("How do I reset my password?", "default")
         >>> print(f"Answer: {answer}, Confidence: {confidence}")
         # Output: Answer: Click forgot password..., Confidence: 0.856
     """
-    # Load all available FAQs from database
-    faqs = load_faqs()
+    faqs = load_faqs(project_id)
 
     # Handle case when database has no FAQs
     if not faqs:
