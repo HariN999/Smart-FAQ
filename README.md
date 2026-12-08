@@ -104,9 +104,12 @@ Use the setup guide in each application folder.
 ### Admin Routes (JWT Protected)
 
 * `GET /admin/faqs`
-* `POST /admin/faqs`
+* `POST /admin/faqs` — Create a draft
 * `PUT /admin/faqs/{faq_id}` — Update an existing question and answer
+* `PATCH /admin/faqs/{faq_id}/publication` — Set `published` to true or false
 * `DELETE /admin/faqs/{faq_id}`
+
+Select **Publish** in the dashboard to make a draft searchable. **Unpublish** removes it from public search on the next question. Existing FAQs without a publication field are treated as published.
 
 ---
 

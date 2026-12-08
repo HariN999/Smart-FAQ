@@ -26,7 +26,8 @@ def load_faqs() -> list:
         >>> # Returns: [{"question": "What is...", "answer": "It is..."}, ...]
     """
     # Query all FAQs from database, exclude MongoDB _id field
-    return list(faq_collection.find({}, {"_id": 0}))
+    # Older FAQ documents have no publication field and remain public.
+    return list(faq_collection.find({"published": {"$ne": False}}, {"_id": 0}))
 
 
 def get_best_faq(user_question: str) -> tuple[str, float]:

@@ -176,6 +176,8 @@ def get_faqs(user=Depends(verify_token)):
     # Convert MongoDB ObjectId to string for JSON serialization
     for f in faqs:
         f["_id"] = str(f["_id"])
+        # Treat records created before publication controls as published.
+        f.setdefault("published", True)
     
     return faqs
 
@@ -196,7 +198,8 @@ def add_faq(data: dict = Body(...), user=Depends(verify_token)):
     # Insert new FAQ document into MongoDB
     faq_collection.insert_one({
         "question": data["question"],
-        "answer": data["answer"]
+        "answer": data["answer"],
+        "published": False,
     })
     return {"message": "FAQ added"}
 
@@ -219,6 +222,27 @@ def update_faq(faq_id: str, data: FAQUpdateRequest, user=Depends(verify_token)):
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ updated"}
+
+
+class FAQPublicationRequest(BaseModel):
+    published: bool
+
+
+@app.patch("/admin/faqs/{faq_id}/publication")
+def set_faq_publication(
+    faq_id: str,
+    data: FAQPublicationRequest,
+    user=Depends(verify_token),
+):
+    if not ObjectId.is_valid(faq_id):
+        raise HTTPException(status_code=400, detail="Invalid FAQ ID")
+
+    result = faq_collection.update_one(
+        {"_id": ObjectId(faq_id)}, {"$set": {"published": data.published}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="FAQ not found")
+    return {"message": "FAQ publication updated", "published": data.published}
 
 
 @app.delete("/admin/faqs/{faq_id}")
