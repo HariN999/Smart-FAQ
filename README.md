@@ -98,8 +98,16 @@ Use the setup guide in each application folder.
 ### Public Routes
 
 * `GET /` — Health check
-* `POST /ask` — Semantic question answering
+* `POST /ask` — Search the published FAQs for one project
 * `POST /admin/login` — Verify admin credentials and issue a token
+
+Send `POST /ask` a JSON body with the website’s project ID (the `_id` from the admin projects list). This public endpoint accepts requests without an admin token.
+
+```json
+{"question": "How do I get started?", "project_id": "your-project-id"}
+```
+
+An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer.
 
 ### Admin Routes (JWT Protected)
 
