@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { AdminAuthError, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 import { serviceUrl } from "../api/serviceUrl.js";
 
@@ -76,6 +76,7 @@ export default function AdminPanel({ token, onLogout }) {
       {projectId && (
         <Fragment key={projectId}>
           <EmbedSnippet projectId={projectId} />
+          <QuestionInbox token={token} projectId={projectId} onAuthError={handleAuthError} />
           <ProjectFaqs token={token} projectId={projectId} onAuthError={handleAuthError} />
         </Fragment>
       )}
@@ -106,6 +107,54 @@ function EmbedSnippet({ projectId }) {
       <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>
       <span role="status">{feedback}</span>
     </details>
+  );
+}
+
+function QuestionInbox({ token, projectId, onAuthError }) {
+  const [questions, setQuestions] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchUnansweredQuestions(token, projectId).then((items) => {
+      if (active) {
+        setQuestions(items);
+        setStatus("ready");
+      }
+    }).catch((err) => {
+      if (active && !onAuthError(err)) setStatus("error");
+    });
+    return () => { active = false; };
+  }, [token, projectId, revision, onAuthError]);
+
+  function refresh() {
+    setStatus("loading");
+    setRevision((value) => value + 1);
+  }
+
+  return (
+    <section aria-label="Unanswered questions">
+      <hr className="divider" />
+      <div className="project-header">
+        <h3>Unanswered questions</h3>
+        <button className="button faq-secondary" disabled={status === "loading"} onClick={refresh}>Refresh</button>
+      </div>
+      {status === "loading" && <p role="status">Loading questions…</p>}
+      {status === "error" && <p role="alert">Could not load unanswered questions. Try Refresh.</p>}
+      {status === "ready" && (questions.length ? (
+        <ul className="faq-list">
+          {questions.map((item) => (
+            <li key={item.id} className="faq-item">
+              <div className="faq-copy">
+                <div className="faq-question">{item.question}</div>
+                <time dateTime={item.received_at}>{new Date(item.received_at).toLocaleString()}</time>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p>No unanswered questions for this project yet.</p>)}
+    </section>
   );
 }
 

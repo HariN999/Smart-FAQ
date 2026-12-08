@@ -3,6 +3,8 @@ Smart FAQ API - Main Application File
 This FastAPI application provides endpoints for FAQ question answering and admin management.
 """
 
+import logging
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,7 +16,8 @@ from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from jose import jwt
-from database import faq_collection, project_collection
+from database import faq_collection, project_collection, unanswered_questions
+from pymongo.errors import PyMongoError
 from migrate_default_project import DEFAULT_PROJECT_ID
 from bson import ObjectId
 
@@ -121,6 +124,15 @@ def ask_question(data: QuestionRequest):
     # Issue #5: If confidence is below threshold, return generic message
     if confidence is not None and confidence < LOW_CONFIDENCE_THRESHOLD:
         answer = LOW_CONFIDENCE_MESSAGE
+        try:
+            if project_collection.find_one({"_id": data.project_id}, {"_id": 1}) is not None:
+                unanswered_questions.insert_one({
+                    "project_id": data.project_id,
+                    "question": data.question,
+                    "received_at": datetime.now(timezone.utc),
+                })
+        except PyMongoError:
+            logging.getLogger(__name__).warning("Could not record unanswered FAQ question")
 
     return {
         "answer": answer,
@@ -184,6 +196,16 @@ def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_t
     if project_collection.find_one({"_id": project_id}, {"_id": 1}) is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project_id
+
+
+@app.get("/admin/unanswered-questions")
+def get_unanswered_questions(project_id=Depends(selected_project)):
+    rows = unanswered_questions.find({"project_id": project_id}).sort([("received_at", -1), ("_id", -1)])
+    return [
+        {"id": str(row["_id"]), "question": row["question"],
+         "received_at": row["received_at"].replace(tzinfo=timezone.utc)}
+        for row in rows
+    ]
 
 
 @app.get("/admin/faqs")

@@ -39,6 +39,10 @@ export function createProject(token, name) {
   return adminRequest(token, "projects", "POST", { name });
 }
 
+export function fetchUnansweredQuestions(token, projectId) {
+  return adminRequest(token, `unanswered-questions?project_id=${encodeURIComponent(projectId)}`);
+}
+
 function faqPath(projectId, suffix = "") {
   return `faqs${suffix}?project_id=${encodeURIComponent(projectId)}`;
 }
