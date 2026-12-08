@@ -443,15 +443,57 @@ body::before {
 }
 
 /* ---------- ADMIN PANEL ---------- */
-.admin-login {
-  text-align: center;
-  padding: 48px 32px;
+.card.admin-login {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: clamp(20px, 5vw, 32px);
+  text-align: left;
 }
 
 .admin-login h2 {
+  margin: 0;
   font-size: 24px;
+}
+
+.admin-login label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.admin-login input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm);
+}
+
+.admin-login :focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 3px;
+}
+
+.admin-login [role="alert"] {
+  margin: 0;
+  color: #ffb4b4;
+}
+
+.admin-login .button {
+  color: var(--bg-primary);
   font-weight: 600;
-  margin-bottom: 24px;
+}
+
+.admin-login .button:disabled {
+  opacity: 1;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
 }
 
 .faq-list {
