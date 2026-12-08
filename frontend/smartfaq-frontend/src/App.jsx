@@ -1,11 +1,32 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import ChatBox from "./components/ChatBox";
 import AdminLogin from "./components/AdminLogin";
 import AdminPanel from "./components/AdminPanel";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("token"));
+  const [sessionMessage, setSessionMessage] = useState("");
   const [view, setView] = useState("chat");
+
+  const handleLogin = useCallback((nextToken) => {
+    setSessionMessage("");
+    setToken(nextToken);
+  }, []);
+
+  const handleLogout = useCallback((message = "") => {
+    localStorage.removeItem("token");
+    setSessionMessage(typeof message === "string" ? message : "");
+    setToken(null);
+  }, []);
+
+  const clearSessionMessage = useCallback(() => {
+    setSessionMessage("");
+  }, []);
+
+  const switchView = useCallback((nextView) => {
+    if (nextView !== "admin") setSessionMessage("");
+    setView(nextView);
+  }, []);
 
   return (
     <div className="app-container">
@@ -19,7 +40,7 @@ function App() {
       <div className="mode-switch">
         <button
           className={`button ${view === "chat" ? "active-mode" : ""}`}
-          onClick={() => setView("chat")}
+          onClick={() => switchView("chat")}
           aria-label="Switch to user mode"
         >
           💬 User Mode
@@ -27,7 +48,7 @@ function App() {
 
         <button
           className={`button ${view === "admin" ? "active-mode" : ""}`}
-          onClick={() => setView("admin")}
+          onClick={() => switchView("admin")}
           aria-label="Switch to admin mode"
         >
           ⚙️ Admin Mode
@@ -40,12 +61,13 @@ function App() {
         {view === "admin" && (
           <>
             {!token ? (
-              <AdminLogin onLogin={setToken} />
+              <AdminLogin
+                onLogin={handleLogin}
+                sessionMessage={sessionMessage}
+                onDismissSessionMessage={clearSessionMessage}
+              />
             ) : (
-              <AdminPanel token={token} onLogout={() => {
-                localStorage.removeItem("token");
-                setToken(null);
-              }} />
+              <AdminPanel token={token} onLogout={handleLogout} />
             )}
           </>
         )}
