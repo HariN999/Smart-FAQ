@@ -11,12 +11,22 @@ export async function adminLogin(username, password) {
   return res.json();
 }
 
+export class AdminAuthError extends Error {
+  constructor(message = "Your session expired or is invalid. Please sign in again.") {
+    super(message);
+    this.name = "AdminAuthError";
+  }
+}
+
 async function adminRequest(token, path, method = "GET", body) {
   const headers = { Authorization: `Bearer ${token}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(`${API}/admin/${path}`, {
     method, headers, body: JSON.stringify(body),
   });
+  if (response.status === 401 || response.status === 403) {
+    throw new AdminAuthError();
+  }
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
 }

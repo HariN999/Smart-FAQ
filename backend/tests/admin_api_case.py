@@ -31,6 +31,7 @@ class AdminApiCase(unittest.TestCase):
             cls.auth = load("auth")
         database = ModuleType("database")
         database.project_collection = Mock()
+        database.project_collection.find.return_value.sort.return_value = []
         database.faq_collection = Mock()
         database.faq_collection.find.return_value = []
         chatbot = ModuleType("chatbot")

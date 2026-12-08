@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+import { useCallback, useEffect, useState } from "react";
+import { AdminAuthError, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 export default function AdminPanel({ token, onLogout }) {
   const [projects, setProjects] = useState([]);
@@ -8,19 +8,28 @@ export default function AdminPanel({ token, onLogout }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
 
+  const handleAuthError = useCallback((err) => {
+    if (err instanceof AdminAuthError) {
+      onLogout(err.message);
+      return true;
+    }
+    return false;
+  }, [onLogout]);
+
   useEffect(() => {
     let active = true;
     fetchProjects(token).then((items) => {
       if (!active) return;
       setProjects(items);
       setProjectId((items.find((p) => p._id === "default") ?? items[0])?._id ?? "");
-    }).catch(() => {
-      if (active) setError("Could not load projects. Refresh to retry.");
+    }).catch((err) => {
+      if (!active || handleAuthError(err)) return;
+      setError("Could not load projects. Refresh to retry.");
     }).finally(() => {
       if (active) setBusy(false);
     });
     return () => { active = false; };
-  }, [token]);
+  }, [token, handleAuthError]);
 
   async function handleCreate(event) {
     event.preventDefault();
@@ -32,7 +41,8 @@ export default function AdminPanel({ token, onLogout }) {
       setProjects((items) => [...items, project]);
       setProjectId(project._id);
       setName("");
-    } catch {
+    } catch (err) {
+      if (handleAuthError(err)) return;
       setError("Could not create the project. Please try again.");
     } finally {
       setBusy(false);
@@ -43,7 +53,7 @@ export default function AdminPanel({ token, onLogout }) {
     <div className="card">
       <div className="project-header">
         <h2>Admin Dashboard</h2>
-        <button className="button faq-secondary" onClick={onLogout}>Logout</button>
+        <button className="button faq-secondary" onClick={() => onLogout()}>Logout</button>
       </div>
       <div className="project-controls">
         <label>Website project
@@ -61,12 +71,12 @@ export default function AdminPanel({ token, onLogout }) {
         </form>
       </div>
       {error && <p role="alert">{error}</p>}
-      {projectId && <ProjectFaqs key={projectId} token={token} projectId={projectId} />}
+      {projectId && <ProjectFaqs key={projectId} token={token} projectId={projectId} onAuthError={handleAuthError} />}
     </div>
   );
 }
 
-function ProjectFaqs({ token, projectId }) {
+function ProjectFaqs({ token, projectId, onAuthError }) {
   const [faqs, setFaqs] = useState(null);
   const [listError, setListError] = useState("");
   const [question, setQuestion] = useState("");
@@ -85,7 +95,8 @@ function ProjectFaqs({ token, projectId }) {
       setFaqs((items) => items.map((item) =>
         item._id === faq._id ? { ...item, published: !faq.published } : item
       ));
-    } catch {
+    } catch (err) {
+      if (onAuthError(err)) return;
       setPublicationError("Could not update FAQ publication status. Please try again.");
     }
   }
@@ -101,7 +112,8 @@ function ProjectFaqs({ token, projectId }) {
         item._id === draft._id ? { ...item, ...changes } : item
       ));
       setDraft(null);
-    } catch {
+    } catch (err) {
+      if (onAuthError(err)) return;
       setEditError("Could not save this FAQ. Your edits are still here.");
     } finally {
       setSaving(false);
@@ -116,11 +128,12 @@ function ProjectFaqs({ token, projectId }) {
         setFaqs(items);
         setListError("");
       }
-    }).catch(() => {
-      if (active) setListError("Could not load FAQs.");
+    }).catch((err) => {
+      if (!active || onAuthError(err)) return;
+      setListError("Could not load FAQs.");
     });
     return () => { active = false; };
-  }, [token, projectId, revision]);
+  }, [token, projectId, revision, onAuthError]);
 
   async function handleAdd() {
     if (!question.trim() || !answer.trim()) {
@@ -135,6 +148,7 @@ function ProjectFaqs({ token, projectId }) {
       setAnswer("");
       setRevision((value) => value + 1);
     } catch (error) {
+      if (onAuthError(error)) return;
       console.error("Error adding FAQ:", error);
       alert("Failed to add FAQ. Please try again.");
     } finally {
@@ -149,6 +163,7 @@ function ProjectFaqs({ token, projectId }) {
       await deleteFaq(token, projectId, id);
       setRevision((value) => value + 1);
     } catch (error) {
+      if (onAuthError(error)) return;
       console.error("Error deleting FAQ:", error);
       alert("Failed to delete FAQ. Please try again.");
     }
