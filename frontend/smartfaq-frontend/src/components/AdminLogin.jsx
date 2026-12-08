@@ -24,30 +24,18 @@ export default function AdminLogin({ onLogin }) {
 
   return (
     <form className="card admin-login" onSubmit={handleLogin}>
-      <div style={{ marginBottom: "24px" }}>
-        <div style={{ 
-          fontSize: "48px", 
-          marginBottom: "16px",
-          filter: "grayscale(1) opacity(0.6)"
-        }}>
-          🔐
-        </div>
-        <h2>Admin Access</h2>
-        <p style={{ color: "var(--text-secondary)", marginTop: "8px" }}>
-          Authenticate to manage FAQ content
-        </p>
-      </div>
-
-      <label>Username <input name="username" autoComplete="username" required /></label>
-      <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
+      <h2>Admin sign in</h2>
+      <label>
+        Username
+        <input name="username" autoComplete="username" required />
+      </label>
+      <label>
+        Password
+        <input name="password" type="password" autoComplete="current-password" required />
+      </label>
       {error && <p role="alert">{error}</p>}
-      <button
-        type="submit"
-        className="button"
-        disabled={loading}
-        style={{ minWidth: "200px" }}
-      >
-        {loading ? "Authenticating..." : "🔑 Login as Admin"}
+      <button type="submit" className="button" disabled={loading}>
+        {loading ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );
