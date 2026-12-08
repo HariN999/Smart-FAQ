@@ -93,6 +93,17 @@ Use the setup guide in each application folder.
 
 ---
 
+## Embed a project on a website
+
+Select a project in the admin dashboard, open **Embed on your website**, and copy the code into your site's HTML where the FAQ should appear. Publish at least one FAQ to serve an answer. Example:
+
+```html
+<iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID"
+        title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>
+```
+
+For deployment, set `VITE_SMARTFAQ_URL` to the public HTTPS URL of your FastAPI service before building the dashboard. Local development defaults to `http://127.0.0.1:8000`. The embed contains only the service address and a public project ID. Visitors can ask questions without signing in. Each submission reads the project's current published FAQs, so changing an answer in the dashboard takes effect on the next question.
+
 ## 🔌 API Endpoints
 
 ### Public Routes

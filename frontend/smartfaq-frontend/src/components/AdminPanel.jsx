@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { AdminAuthError, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+
+import { serviceUrl } from "../api/serviceUrl.js";
 
 export default function AdminPanel({ token, onLogout }) {
   const [projects, setProjects] = useState([]);
@@ -71,8 +73,39 @@ export default function AdminPanel({ token, onLogout }) {
         </form>
       </div>
       {error && <p role="alert">{error}</p>}
-      {projectId && <ProjectFaqs key={projectId} token={token} projectId={projectId} onAuthError={handleAuthError} />}
+      {projectId && (
+        <Fragment key={projectId}>
+          <EmbedSnippet projectId={projectId} />
+          <ProjectFaqs token={token} projectId={projectId} onAuthError={handleAuthError} />
+        </Fragment>
+      )}
     </div>
+  );
+}
+
+function EmbedSnippet({ projectId }) {
+  const [feedback, setFeedback] = useState("");
+  const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
+  const snippet = `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
+
+  async function copySnippet() {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setFeedback("Copied.");
+    } catch {
+      setFeedback("Select the embed code and copy it manually.");
+    }
+  }
+
+  return (
+    <details className="embed-snippet">
+      <summary>Embed on your website</summary>
+      <label>Paste this code into your website’s HTML
+        <textarea readOnly rows={3} value={snippet} onFocus={(event) => event.target.select()} />
+      </label>
+      <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>
+      <span role="status">{feedback}</span>
+    </details>
   );
 }
 
