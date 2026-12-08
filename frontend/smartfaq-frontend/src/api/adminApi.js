@@ -66,3 +66,8 @@ export function setFaqPublication(token, projectId, id, published) {
 export function deleteFaq(token, projectId, id) {
   return adminRequest(token, faqPath(projectId, `/${id}`), "DELETE");
 }
+
+export function reviewQuestion(token, projectId, id, decision) {
+  const path = `unanswered-questions/${encodeURIComponent(id)}/review?project_id=${encodeURIComponent(projectId)}`;
+  return adminRequest(token, path, "POST", decision);
+}

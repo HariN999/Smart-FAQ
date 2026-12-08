@@ -6,6 +6,9 @@ This FastAPI application provides endpoints for FAQ question answering and admin
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Annotated, Literal
+
+import inbox
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -126,11 +129,7 @@ def ask_question(data: QuestionRequest):
         answer = LOW_CONFIDENCE_MESSAGE
         try:
             if project_collection.find_one({"_id": data.project_id}, {"_id": 1}) is not None:
-                unanswered_questions.insert_one({
-                    "project_id": data.project_id,
-                    "question": data.question,
-                    "received_at": datetime.now(timezone.utc),
-                })
+                inbox.record(unanswered_questions, data.project_id, data.question, datetime.now(timezone.utc))
         except PyMongoError:
             logging.getLogger(__name__).warning("Could not record unanswered FAQ question")
 
@@ -200,12 +199,34 @@ def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_t
 
 @app.get("/admin/unanswered-questions")
 def get_unanswered_questions(project_id=Depends(selected_project)):
-    rows = unanswered_questions.find({"project_id": project_id}).sort([("received_at", -1), ("_id", -1)])
-    return [
-        {"id": str(row["_id"]), "question": row["question"],
-         "received_at": row["received_at"].replace(tzinfo=timezone.utc)}
-        for row in rows
-    ]
+    return inbox.open_groups(unanswered_questions, project_id)
+
+
+class DraftReview(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
+    action: Literal["draft"]
+    question: str
+    answer: str
+
+
+class LinkReview(BaseModel):
+    action: Literal["link"]
+    faq_id: str
+
+
+class DismissReview(BaseModel):
+    action: Literal["dismiss"]
+
+
+@app.post("/admin/unanswered-questions/{group_id}/review")
+def review_question(group_id: str, data: Annotated[DraftReview | LinkReview | DismissReview,
+                                                    Field(discriminator="action")],
+                    project_id=Depends(selected_project)):
+    try:
+        return inbox.review(unanswered_questions, faq_collection, project_id, group_id, data.model_dump())
+    except PyMongoError as exc:
+        logging.getLogger(__name__).exception("Could not complete inbox review")
+        raise HTTPException(503, "Could not complete review. Retry this action.") from exc
 
 
 @app.get("/admin/faqs")

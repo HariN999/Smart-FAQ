@@ -1,9 +1,11 @@
+import InboxItem from "./InboxItem";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 import { serviceUrl } from "../api/serviceUrl.js";
 
 export default function AdminPanel({ token, onLogout }) {
+  const [faqRevision, setFaqRevision] = useState(0);
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState("");
   const [name, setName] = useState("");
@@ -76,8 +78,8 @@ export default function AdminPanel({ token, onLogout }) {
       {projectId && (
         <Fragment key={projectId}>
           <EmbedSnippet projectId={projectId} />
-          <QuestionInbox token={token} projectId={projectId} onAuthError={handleAuthError} />
-          <ProjectFaqs token={token} projectId={projectId} onAuthError={handleAuthError} />
+          <QuestionInbox onDraftCreated={() => setFaqRevision((v) => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
+          <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
         </Fragment>
       )}
     </div>
@@ -110,7 +112,7 @@ function EmbedSnippet({ projectId }) {
   );
 }
 
-function QuestionInbox({ token, projectId, onAuthError }) {
+function QuestionInbox({ token, projectId, onAuthError, onDraftCreated }) {
   const [questions, setQuestions] = useState([]);
   const [status, setStatus] = useState("loading");
   const [revision, setRevision] = useState(0);
@@ -145,12 +147,11 @@ function QuestionInbox({ token, projectId, onAuthError }) {
       {status === "ready" && (questions.length ? (
         <ul className="faq-list">
           {questions.map((item) => (
-            <li key={item.id} className="faq-item">
-              <div className="faq-copy">
-                <div className="faq-question">{item.question}</div>
-                <time dateTime={item.received_at}>{new Date(item.received_at).toLocaleString()}</time>
-              </div>
-            </li>
+            <InboxItem key={item.id} item={item} token={token} projectId={projectId}
+              onAuthError={onAuthError} onReviewed={(action) => {
+                setQuestions((items) => items.filter((row) => row.id !== item.id));
+                if (action === "draft") onDraftCreated();
+              }} />
           ))}
         </ul>
       ) : <p>No unanswered questions for this project yet.</p>)}
@@ -158,7 +159,7 @@ function QuestionInbox({ token, projectId, onAuthError }) {
   );
 }
 
-function ProjectFaqs({ token, projectId, onAuthError }) {
+function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
   const [faqs, setFaqs] = useState(null);
   const [listError, setListError] = useState("");
   const [question, setQuestion] = useState("");
@@ -215,7 +216,7 @@ function ProjectFaqs({ token, projectId, onAuthError }) {
       setListError("Could not load FAQs.");
     });
     return () => { active = false; };
-  }, [token, projectId, revision, onAuthError]);
+  }, [token, projectId, revision, inboxRevision, onAuthError]);
 
   async function handleAdd() {
     if (!question.trim() || !answer.trim()) {
