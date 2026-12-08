@@ -1,0 +1,42 @@
+# Smart-FAQ roadmap to v1.0.0
+
+**Intelligent FAQs for every website.** Smart-FAQ is a free, MIT-licensed, self-hosted FAQ platform. A website owner installs it once, creates a project for each website and manages approved answers from one dashboard. Each installation owner controls the database, infrastructure and visitor-question data.
+
+As of December 9, 2026, the local MVP supports the full cycle from visitor fallback to published answer. The inline iframe has been demonstrated on an independent local website. Public HTTPS deployment, independent installation and stable-release verification are still ahead.
+
+## Architecture and scope
+
+Keep one deployable application with FastAPI in `backend/` and React/Vite in `frontend/smartfaq-frontend/`. SentenceTransformers embeds questions and cosine similarity ranks the selected project's published FAQs. On a match, return the administrator's answer. On a fallback, capture the question for review. Publishing an updated answer should reach connected websites without a website redeploy.
+
+MongoDB is the first supported database. The distribution will support bundled storage and an external operator-supplied connection. Keep database access small enough to maintain and isolated enough to extend. Docker is the primary installation path. The floating JavaScript loader will reuse the iframe. Direct iframe and REST integrations remain supported.
+
+The v1.0 scope excludes subscriptions, mandatory hosted accounts, centralized customer databases, paid AI dependencies, generated answers and automatic publication. Microservices, Kubernetes, additional database engines, external vector databases, enterprise RBAC and complex widget designers are outside this release. Changes to product direction require maintainer approval.
+
+## Delivery checklist
+
+1. **Core platform — implemented.** Admin authentication, FAQ editing and publication, default-project migration, project creation and selection, project-scoped search, inline embedding and unanswered-question capture are available. The public search considers only eligible FAQs in the requested project.
+2. **Dynamic FAQ management — implemented.** Historical and new fallback submissions are grouped by normalized question within a project. The dashboard shows submission count and latest receipt time. Admins can create a draft, link an existing FAQ or dismiss a group. A retried draft save reuses the same FAQ identity. The feature's release checks include cross-project isolation, retries, persistence and the visitor receiving the published answer. [Issue #44](https://github.com/HariN999/Smart-FAQ/issues/44) · [Merged PR #45](https://github.com/HariN999/Smart-FAQ/pull/45)
+3. **Engine reliability — next engineering phase.** Configure MongoDB for the API, migration and seed paths. Extract a small repository layer. Persist question embeddings, regenerate them after question or model changes and handle legacy FAQs safely. Add indexes for observed queries. Evaluate thresholds on relevant, ambiguous and unrelated questions. Verify validation, errors, logging, regressions and retrieval performance.
+4. **Universal widget — planned.** Build a copyable script that opens the project iframe from a bottom-right launcher. Support open, close and minimize, project title, accent color, welcome text and suggested questions. Include live preview and verify keyboard use, mobile layout and integration across frameworks.
+5. **Management dashboard — planned.** Organize the existing controls into Overview, FAQs, Unanswered questions, Integration and Settings. Keep the selected website visible. Improve onboarding, project management, search, filtering, feedback and responsive loading and empty states.
+6. **Self-hosting and distribution — planned.** Package versioned Docker images and Compose configuration. Support bundled and external MongoDB, persistent volumes, initialization, admin setup, configuration examples and health checks. Verify installation, upgrade, backup and restore from the documentation in a clean environment.
+7. **Production readiness — planned.** Verify authentication, authorization, project isolation, safe rendering, concurrent operations, secret handling, privacy and retention. Configure production CORS and embedding policies, public rate limits and input limits. Automate integration tests, review dependencies and measure latency, memory and hosting requirements.
+8. **Real-world deployment — planned.** Deploy an independent HTTPS instance. Connect Saaram and ResearchCompass as separate projects. Ask identical questions with distinct answers, publish updates without rebuilding either site, resolve fallbacks and verify persistence after restart. Have another developer install their own instance. Staging can begin once minimum deployment and security requirements are met.
+9. **Official website and stable release — planned.** Publish the homepage, logo, isolated demo, installation and integration examples, admin guide, architecture and contribution docs, troubleshooting and upgrade guidance. Update screenshots and README. Test a release candidate before publishing v1.0.0 and its versioned images.
+
+## Immediate sequence
+
+- Record this roadmap and link it from the README.
+- Verify the merged #44 workflow on main using isolated test data.
+- Establish backend and frontend CI, including MongoDB integration tests, frontend tests, lint and a production build.
+- Replace the hardcoded MongoDB URI, then organize database access and implement persistent embeddings as separate issues.
+
+## GitHub and contributions
+
+Keep the existing personal GitHub repository and MIT license. Use Issues for scoped work, Discussions for questions and ideas, milestones and labels for tracking, and Releases for versioned distributions. Maintain contributor setup and test instructions, private vulnerability reporting, support guidance, a changelog and issue and PR templates. Review repository settings before configuring branch protection, dependency and secret scanning. Review third-party licenses before release.
+
+For each change, verify the latest main, existing branches, issues, PRs, tests and local edits. Reuse or open one issue with observable acceptance criteria. Use a dedicated branch from updated main, implement its scope and report actual test results. Open one PR targeting main with a closing reference to the issue. Obtain maintainer approval before merging, then confirm closure and update this roadmap.
+
+## Release acceptance
+
+An independent developer can discover Smart-FAQ, try the isolated demo, install from the docs, configure storage and administer their own projects without depending on the maintainer's infrastructure or a paid AI service. They can publish an FAQ, embed the floating widget with one script, resolve an unanswered question and see the updated answer on the correct website. Backups restore successfully and upgrades preserve data. Release evidence covers clean installation, restart persistence, project isolation, production security, automated tests and both real website integrations.
