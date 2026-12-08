@@ -19,6 +19,16 @@ python seed_db.py
 
 Run the seed command once for a fresh database. Running it again inserts the demo data again.
 
+## Assign existing FAQs to the default project
+
+From the backend directory, run the migration after seeding or when upgrading an existing database:
+
+```bash
+python migrate_default_project.py
+```
+
+The command creates the default project if needed and prints how many FAQs received its ID. Running it again picks up only FAQs that still lack a project ID.
+
 ## Configure admin login
 
 Set these values in the same shell that will run the API. The password prompt does not display the password.

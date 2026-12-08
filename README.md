@@ -88,7 +88,7 @@ all-MiniLM-L6-v2
 
 Use the setup guide in each application folder.
 
-- [Backend setup](backend/README.md) for Python dependencies, MongoDB, demo data, admin login, and FastAPI.
+- [Backend setup](backend/README.md) for Python dependencies, MongoDB, demo data, default project migration, admin login, and FastAPI.
 - [Frontend setup](frontend/smartfaq-frontend/README.md) for npm dependencies and the Vite development server.
 
 ---
