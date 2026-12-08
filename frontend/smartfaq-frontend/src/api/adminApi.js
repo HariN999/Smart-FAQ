@@ -53,6 +53,18 @@ export async function updateFaq(token, id, faq) {
   if (!response.ok) throw new Error("Could not save the FAQ.");
 }
 
+export async function setFaqPublication(token, id, published) {
+  const response = await fetch(`${API}/admin/faqs/${id}/publication`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ published }),
+  });
+  if (!response.ok) throw new Error("Could not update FAQ publication.");
+}
+
 export async function deleteFaq(token, id) {
   await fetch(`${API}/admin/faqs/${id}`, {
     method: "DELETE",

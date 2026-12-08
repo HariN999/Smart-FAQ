@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getProtected, fetchFaqs, addFaq, updateFaq, deleteFaq } from "../api/adminApi";
+import { getProtected, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 export default function AdminPanel({ token, onLogout }) {
   const [message, setMessage] = useState("");
@@ -11,6 +11,19 @@ export default function AdminPanel({ token, onLogout }) {
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
+  const [publicationError, setPublicationError] = useState("");
+
+  async function handlePublicationToggle(faq) {
+    setPublicationError("");
+    try {
+      await setFaqPublication(token, faq._id, !faq.published);
+      setFaqs((items) => items.map((item) =>
+        item._id === faq._id ? { ...item, published: !faq.published } : item
+      ));
+    } catch {
+      setPublicationError("Could not update FAQ publication status. Please try again.");
+    }
+  }
 
   async function handleSave(event) {
     event.preventDefault();
@@ -147,6 +160,7 @@ export default function AdminPanel({ token, onLogout }) {
       <h3 style={{ marginTop: "40px", marginBottom: "16px" }}>
         📚 Existing FAQs ({faqs.length})
       </h3>
+      {publicationError && <p role="alert">{publicationError}</p>}
 
       {faqs.length === 0 ? (
         <div className="empty-state">
@@ -181,9 +195,13 @@ export default function AdminPanel({ token, onLogout }) {
             <li key={faq._id} className="faq-item">
               <div className="faq-copy">
                 <div className="faq-question">{faq.question}</div>
+                <p>{faq.published ? "Published" : "Draft"}</p>
                 <p className="faq-answer">{faq.answer}</p>
               </div>
               <div className="faq-actions">
+                <button className="button faq-secondary" disabled={Boolean(draft)} onClick={() => handlePublicationToggle(faq)}>
+                  {faq.published ? "Unpublish" : "Publish"}
+                </button>
                 <button className="button faq-secondary" disabled={Boolean(draft)} onClick={() => {
                   setDraft({ ...faq });
                   setEditError("");
