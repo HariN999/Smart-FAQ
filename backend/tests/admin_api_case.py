@@ -30,6 +30,7 @@ class AdminApiCase(unittest.TestCase):
         with patch.dict(os.environ, env):
             cls.auth = load("auth")
         database = ModuleType("database")
+        database.unanswered_questions = Mock()
         database.project_collection = Mock()
         database.project_collection.find.return_value.sort.return_value = []
         database.faq_collection = Mock()

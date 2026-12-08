@@ -21,6 +21,7 @@ db = client["smartfaq"]
 # If collection doesn't exist, MongoDB will create it on first insert
 faq_collection = db["faqs"]
 project_collection = db["projects"]
+unanswered_questions = db["unanswered_questions"]
 
 # Example FAQ document structure in this collection:
 # {

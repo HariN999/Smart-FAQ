@@ -118,7 +118,7 @@ Send `POST /ask` a JSON body with the website’s project ID (the `_id` from the
 {"question": "How do I get started?", "project_id": "your-project-id"}
 ```
 
-An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer.
+An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer. For an existing project, each unanswered request also records its question, project ID, and UTC receipt time in MongoDB’s `unanswered_questions` collection. Select the project in the admin dashboard and choose **Refresh** under **Unanswered questions** to see the newest entries.
 
 ### Admin Routes (JWT Protected)
 
