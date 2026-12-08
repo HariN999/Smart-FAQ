@@ -697,3 +697,9 @@ body::before {
 .project-controls label { display: grid; gap: .4rem; flex: 1; min-width: 0; }
 .project-controls form { flex: 2; }
 .project-controls .input { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); }
+
+.embed-snippet { margin-top: 1rem; }
+.embed-snippet summary { cursor: pointer; font-weight: 600; }
+.embed-snippet label { display: grid; gap: .4rem; margin: .75rem 0; }
+.embed-snippet textarea { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); }
+.embed-snippet [role="status"] { margin-inline-start: .5rem; }

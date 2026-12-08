@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:8000";
+import { serviceUrl as API } from "./serviceUrl.js";
 
 export async function adminLogin(username, password) {
   const res = await fetch(`${API}/admin/login`, {

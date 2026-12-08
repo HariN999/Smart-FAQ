@@ -3,7 +3,10 @@ Smart FAQ API - Main Application File
 This FastAPI application provides endpoints for FAQ question answering and admin management.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from chatbot import get_best_faq
@@ -39,6 +42,7 @@ def verify_token(credentials=Depends(security)):
 
 # Initialize FastAPI application with title
 app = FastAPI(title="Smart-FAQ API")
+app.mount("/widget", StaticFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
 
 # Configure CORS middleware to allow cross-origin requests from frontend
 app.add_middleware(
