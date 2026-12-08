@@ -1,9 +1,74 @@
 import { useEffect, useState } from "react";
-import { getProtected, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+import { fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 export default function AdminPanel({ token, onLogout }) {
-  const [message, setMessage] = useState("");
-  const [faqs, setFaqs] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [projectId, setProjectId] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetchProjects(token).then((items) => {
+      if (!active) return;
+      setProjects(items);
+      setProjectId((items.find((p) => p._id === "default") ?? items[0])?._id ?? "");
+    }).catch(() => {
+      if (active) setError("Could not load projects. Refresh to retry.");
+    }).finally(() => {
+      if (active) setBusy(false);
+    });
+    return () => { active = false; };
+  }, [token]);
+
+  async function handleCreate(event) {
+    event.preventDefault();
+    if (busy || !name.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const project = await createProject(token, name.trim());
+      setProjects((items) => [...items, project]);
+      setProjectId(project._id);
+      setName("");
+    } catch {
+      setError("Could not create the project. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card">
+      <div className="project-header">
+        <h2>Admin Dashboard</h2>
+        <button className="button faq-secondary" onClick={onLogout}>Logout</button>
+      </div>
+      <div className="project-controls">
+        <label>Website project
+          <select className="input" value={projectId} disabled={busy || !projects.length}
+            onChange={(event) => setProjectId(event.target.value)}>
+            {!projects.length && <option value="">No projects loaded</option>}
+            {projects.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
+          </select>
+        </label>
+        <form onSubmit={handleCreate}>
+          <label>New project name
+            <input className="input" value={name} required onChange={(e) => setName(e.target.value)} />
+          </label>
+          <button className="button" disabled={busy || !name.trim()}>Create project</button>
+        </form>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {projectId && <ProjectFaqs key={projectId} token={token} projectId={projectId} />}
+    </div>
+  );
+}
+
+function ProjectFaqs({ token, projectId }) {
+  const [faqs, setFaqs] = useState(null);
+  const [listError, setListError] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,7 +81,7 @@ export default function AdminPanel({ token, onLogout }) {
   async function handlePublicationToggle(faq) {
     setPublicationError("");
     try {
-      await setFaqPublication(token, faq._id, !faq.published);
+      await setFaqPublication(token, projectId, faq._id, !faq.published);
       setFaqs((items) => items.map((item) =>
         item._id === faq._id ? { ...item, published: !faq.published } : item
       ));
@@ -31,7 +96,7 @@ export default function AdminPanel({ token, onLogout }) {
     setSaving(true);
     setEditError("");
     try {
-      await updateFaq(token, draft._id, changes);
+      await updateFaq(token, projectId, draft._id, changes);
       setFaqs((items) => items.map((item) =>
         item._id === draft._id ? { ...item, ...changes } : item
       ));
@@ -43,27 +108,19 @@ export default function AdminPanel({ token, onLogout }) {
     }
   }
 
-  async function loadFaqs() {
-    try {
-      const data = await fetchFaqs(token);
-      setFaqs(data);
-    } catch (error) {
-      console.error("Error loading FAQs:", error);
-    }
-  }
-
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    async function load() {
-      try {
-        const data = await getProtected(token);
-        setMessage(data.message);
-        loadFaqs();
-      } catch (error) {
-        console.error("Error loading protected data:", error);
+    let active = true;
+    fetchFaqs(token, projectId).then((items) => {
+      if (active) {
+        setFaqs(items);
+        setListError("");
       }
-    }
-    load();
-  }, [token]);
+    }).catch(() => {
+      if (active) setListError("Could not load FAQs.");
+    });
+    return () => { active = false; };
+  }, [token, projectId, revision]);
 
   async function handleAdd() {
     if (!question.trim() || !answer.trim()) {
@@ -73,10 +130,10 @@ export default function AdminPanel({ token, onLogout }) {
 
     setLoading(true);
     try {
-      await addFaq(token, { question: question.trim(), answer: answer.trim() });
+      await addFaq(token, projectId, { question: question.trim(), answer: answer.trim() });
       setQuestion("");
       setAnswer("");
-      loadFaqs();
+      setRevision((value) => value + 1);
     } catch (error) {
       console.error("Error adding FAQ:", error);
       alert("Failed to add FAQ. Please try again.");
@@ -89,30 +146,19 @@ export default function AdminPanel({ token, onLogout }) {
     if (!confirm("Are you sure you want to delete this FAQ?")) return;
     
     try {
-      await deleteFaq(token, id);
-      loadFaqs();
+      await deleteFaq(token, projectId, id);
+      setRevision((value) => value + 1);
     } catch (error) {
       console.error("Error deleting FAQ:", error);
       alert("Failed to delete FAQ. Please try again.");
     }
   }
 
-  return (
-    <div className="card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-        <div>
-          <h2>Admin Dashboard</h2>
-          {message && <p style={{ color: "var(--text-secondary)", marginTop: "4px" }}>{message}</p>}
-        </div>
-        <button 
-          className="button" 
-          onClick={onLogout}
-          style={{ background: "var(--bg-tertiary)", color: "var(--text-primary)" }}
-        >
-          🚪 Logout
-        </button>
-      </div>
+  if (listError) return <p role="alert">{listError} <button onClick={() => setRevision((v) => v + 1)}>Retry</button></p>;
+  if (!faqs) return <p role="status">Loading FAQs…</p>;
 
+  return (
+    <div>
       <hr className="divider" />
 
       <h3>➕ Add New FAQ</h3>

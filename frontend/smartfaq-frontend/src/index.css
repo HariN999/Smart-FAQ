@@ -686,3 +686,14 @@ body::before {
   white-space: nowrap;
   border-width: 0;
 }
+.project-header, .project-controls, .project-controls form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.project-header { justify-content: space-between; margin-bottom: 1.5rem; }
+.project-controls label { display: grid; gap: .4rem; flex: 1; min-width: 0; }
+.project-controls form { flex: 2; }
+.project-controls .input { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); }

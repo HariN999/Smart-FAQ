@@ -103,6 +103,10 @@ Use the setup guide in each application folder.
 
 ### Admin Routes (JWT Protected)
 
+Choose a website in **Admin Dashboard → Website project**, or enter a name and select **Create project**. The FAQ list and all FAQ actions use the selected project. Run the default-project migration in the backend setup guide to include existing FAQs.
+
+* `GET /admin/projects` and `POST /admin/projects` list and create projects.
+* Supply `?project_id=<id>` on the FAQ endpoints below. Omitting it selects the migrated default project.
 * `GET /admin/faqs`
 * `POST /admin/faqs` — Create a draft
 * `PUT /admin/faqs/{faq_id}` — Update an existing question and answer

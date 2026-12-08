@@ -30,6 +30,7 @@ class AdminApiCase(unittest.TestCase):
         with patch.dict(os.environ, env):
             cls.auth = load("auth")
         database = ModuleType("database")
+        database.project_collection = Mock()
         database.faq_collection = Mock()
         database.faq_collection.find.return_value = []
         chatbot = ModuleType("chatbot")

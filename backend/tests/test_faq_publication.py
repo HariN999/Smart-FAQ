@@ -22,6 +22,7 @@ class FAQPublicationTests(AdminApiCase):
             "question": "Hours?",
             "answer": "Open daily",
             "published": False,
+            "project_id": "default",
         })
 
     def test_admin_can_publish_and_unpublish_faq(self):
@@ -36,7 +37,7 @@ class FAQPublicationTests(AdminApiCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()["published"], published)
                 self.collection.update_one.assert_called_with(
-                    {"_id": self.id}, {"$set": {"published": published}}
+                    {"_id": self.id, "project_id": "default"}, {"$set": {"published": published}}
                 )
 
     def test_publication_requires_admin_token(self):

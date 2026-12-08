@@ -11,65 +11,44 @@ export async function adminLogin(username, password) {
   return res.json();
 }
 
-export async function getProtected(token) {
-  const res = await fetch(`${API}/admin/protected`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+async function adminRequest(token, path, method = "GET", body) {
+  const headers = { Authorization: `Bearer ${token}` };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${API}/admin/${path}`, {
+    method, headers, body: JSON.stringify(body),
   });
-
-  return res.json();
-}
-export async function fetchFaqs(token) {
-  const res = await fetch(`${API}/admin/faqs`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return res.json();
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return response.json();
 }
 
-export async function addFaq(token, faq) {
-  const res = await fetch(`${API}/admin/faqs`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(faq),
-  });
-  return res.json();
+export function fetchProjects(token) {
+  return adminRequest(token, "projects");
 }
 
-export async function updateFaq(token, id, faq) {
-  const response = await fetch(`${API}/admin/faqs/${id}`, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(faq),
-  });
-  if (!response.ok) throw new Error("Could not save the FAQ.");
+export function createProject(token, name) {
+  return adminRequest(token, "projects", "POST", { name });
 }
 
-export async function setFaqPublication(token, id, published) {
-  const response = await fetch(`${API}/admin/faqs/${id}/publication`, {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ published }),
-  });
-  if (!response.ok) throw new Error("Could not update FAQ publication.");
+function faqPath(projectId, suffix = "") {
+  return `faqs${suffix}?project_id=${encodeURIComponent(projectId)}`;
 }
 
-export async function deleteFaq(token, id) {
-  await fetch(`${API}/admin/faqs/${id}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+export function fetchFaqs(token, projectId) {
+  return adminRequest(token, faqPath(projectId));
+}
+
+export function addFaq(token, projectId, faq) {
+  return adminRequest(token, faqPath(projectId), "POST", faq);
+}
+
+export function updateFaq(token, projectId, id, faq) {
+  return adminRequest(token, faqPath(projectId, `/${id}`), "PUT", faq);
+}
+
+export function setFaqPublication(token, projectId, id, published) {
+  return adminRequest(token, faqPath(projectId, `/${id}/publication`), "PATCH", { published });
+}
+
+export function deleteFaq(token, projectId, id) {
+  return adminRequest(token, faqPath(projectId, `/${id}`), "DELETE");
 }
