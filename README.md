@@ -118,7 +118,9 @@ Send `POST /ask` a JSON body with the website’s project ID (the `_id` from the
 {"question": "How do I get started?", "project_id": "your-project-id"}
 ```
 
-An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer. For an existing project, each unanswered request also records its question, project ID, and UTC receipt time in MongoDB’s `unanswered_questions` collection. Select the project in the admin dashboard and choose **Refresh** under **Unanswered questions** to see the newest entries.
+An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer. For an existing project, fallback submissions appear under **Unanswered questions**. Select the project and choose **Refresh**. The dashboard groups capitalization, whitespace and trailing question-mark variants, including previously recorded questions. **Asked N times** counts submissions. The most frequent groups appear first, with the most recently asked first on ties.
+
+From an inbox group, choose **Create draft FAQ** to write an answer, **Link existing FAQ** to associate a FAQ from the selected project, or **Dismiss**. All three remove the group from the open inbox. A later fallback starts a new count. A saved draft appears under **Existing FAQs**. Choose **Publish** there when the answer is ready for visitors. Linking a group records the association without changing the FAQ text or search ranking.
 
 ### Admin Routes (JWT Protected)
 

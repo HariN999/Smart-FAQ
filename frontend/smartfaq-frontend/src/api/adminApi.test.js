@@ -9,6 +9,8 @@ import {
   deleteFaq,
   fetchFaqs,
   fetchProjects,
+  reviewQuestion,
+  fetchUnansweredQuestions,
   setFaqPublication,
   updateFaq,
 } from "./adminApi.js";
@@ -28,6 +30,8 @@ function withMockFetch(status, body = {}) {
 test("admin endpoints throw AdminAuthError on 401 and 403", async () => {
   const calls = [
     () => fetchProjects("expired"),
+    () => fetchUnansweredQuestions("expired", "default"),
+    () => reviewQuestion("expired", "default", "1", { action: "dismiss" }),
     () => createProject("expired", "Saaram"),
     () => fetchFaqs("expired", "default"),
     () => addFaq("expired", "default", { question: "Q", answer: "A" }),

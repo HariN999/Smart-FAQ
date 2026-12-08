@@ -703,3 +703,34 @@ body::before {
 .embed-snippet label { display: grid; gap: .4rem; margin: .75rem 0; }
 .embed-snippet textarea { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); }
 .embed-snippet [role="status"] { margin-inline-start: .5rem; }
+
+.faq-item.inbox-item {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.inbox-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .4rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+
+.inbox-count {
+  padding: .2rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  color: var(--text-primary);
+}
+
+.inbox-item .faq-editor {
+  flex-basis: 100%;
+}
+
+.inbox-item .faq-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
