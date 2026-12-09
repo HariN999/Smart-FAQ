@@ -29,7 +29,7 @@ The v1.0 scope excludes subscriptions, mandatory hosted accounts, centralized cu
 - Record this roadmap and link it from the README.
 - Verify the merged #44 workflow on main using isolated test data.
 - Establish backend and frontend CI, including MongoDB integration tests, frontend tests, lint and a production build.
-- Replace the hardcoded MongoDB URI, then organize database access and implement persistent embeddings as separate issues.
+- MongoDB configuration and repository extraction are merged. Track persistent embeddings in [#54](https://github.com/HariN999/Smart-FAQ/issues/54) and project FAQ and inbox query indexes in [#56](https://github.com/HariN999/Smart-FAQ/issues/56).
 
 ## GitHub and contributions
 

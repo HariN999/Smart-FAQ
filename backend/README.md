@@ -25,7 +25,7 @@ python seed_db.py
 
 Run the seed command once for a fresh database. Running it again inserts the demo data again.
 
-## Assign existing FAQs to the default project
+## Initialize projects and query indexes
 
 From the backend directory, run the migration after seeding or when upgrading an existing database:
 
@@ -33,7 +33,7 @@ From the backend directory, run the migration after seeding or when upgrading an
 python migrate_default_project.py
 ```
 
-The command creates the default project if needed and prints how many FAQs received its ID. Running it again picks up only FAQs that still lack a project ID.
+The command creates the default project if needed and prints how many FAQs received its ID. It also creates compound indexes for project FAQ reads and the sorted unanswered-question inbox. Run this command once when upgrading an existing installation to this version. Repeated runs reuse the indexes and assign only FAQs that still lack a project ID.
 
 ## Configure admin login
 

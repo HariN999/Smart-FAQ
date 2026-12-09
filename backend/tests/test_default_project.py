@@ -35,3 +35,44 @@ class DefaultProjectTests(unittest.TestCase):
             expected = dict(faq)
             expected.setdefault("project_id", DEFAULT_PROJECT_ID)
             self.assertEqual(self.db.faqs.find_one({"_id": faq["_id"]}), expected)
+
+    def test_project_query_indexes_and_plans(self):
+        # Multiple projects make project equality selective for the query planner.
+        faqs = []
+        inbox = []
+        for project in range(40):
+            for item in range(20):
+                faq = {"project_id": str(project), "question": str(item), "answer": "example"}
+                if item:
+                    faq["published"] = item % 2 == 0
+                faqs.append(faq)
+                inbox.append({"project_id": str(project), "count": item % 3,
+                              "received_at": item, "generation": item})
+        self.db.faqs.insert_many(faqs)
+        self.db.unanswered_questions.insert_many(inbox)
+
+        for _ in range(2):
+            self.assertEqual(migrate_default_project(self.db), 0)
+
+        def assert_indexed(cursor, index_name):
+            plan = cursor.explain()["queryPlanner"]["winningPlan"]
+            pending = [plan.get("queryPlan", plan)]
+            stages = []
+            indexes = []
+            while pending:
+                node = pending.pop()
+                stages.append(node["stage"])
+                indexes.append(node.get("indexName"))
+                if "inputStage" in node:
+                    pending.append(node["inputStage"])
+                pending.extend(node.get("inputStages", []))
+            self.assertIn(index_name, indexes)
+            self.assertNotIn("COLLSCAN", stages)
+            self.assertNotIn("SORT", stages)
+
+        for query in ({"project_id": "7"}, {"project_id": "7", "published": {"$ne": False}}):
+            assert_indexed(self.db.faqs.find(query), "project_id_1_published_1")
+        self.assertEqual(self.db.faqs.count_documents(query), 10)
+        groups = self.db.unanswered_questions.find({"project_id": "7", "count": {"$gt": 0}}).sort(
+            [("count", -1), ("received_at", -1), ("generation", 1)])
+        assert_indexed(groups, "project_id_1_count_-1_received_at_-1_generation_1")
