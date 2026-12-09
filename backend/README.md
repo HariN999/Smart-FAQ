@@ -11,7 +11,13 @@ source venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Start MongoDB locally on port 27017. To load demo FAQs into `smartfaq.faqs`, seed from the backend directory:
+## Configure MongoDB
+
+For local development, start MongoDB on port 27017. The default database is `smartfaq`.
+
+For an external MongoDB service, set `MONGODB_URI` in the backend environment before running the API, seed script or migration. The commands use the database named in the URI and fall back to `smartfaq` when the URI omits a database. Keep connection credentials in your environment or deployment secret settings.
+
+To load demo FAQs into the configured database, seed from the backend directory:
 
 ```bash
 python seed_db.py
