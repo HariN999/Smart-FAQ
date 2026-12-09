@@ -1,14 +1,10 @@
-from pymongo import MongoClient
 import json
 
-# 🔧 Change DB name if yours is different
-client = MongoClient("mongodb://localhost:27017")
-db = client["smartfaq"]
-collection = db["faqs"]
+from database import faq_collection
 
 with open("data/seed_faqs.json") as f:
     faqs = json.load(f)
 
-collection.insert_many(faqs)
+faq_collection.insert_many(faqs)
 
 print("✅ Database seeded successfully!")
