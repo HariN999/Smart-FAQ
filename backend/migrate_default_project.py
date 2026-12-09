@@ -13,6 +13,10 @@ def migrate_default_project(db):
         {"project_id": {"$exists": False}},
         {"$set": {"project_id": DEFAULT_PROJECT_ID}},
     )
+    db.faqs.create_index([("project_id", 1), ("published", 1)])
+    db.unanswered_questions.create_index([
+        ("project_id", 1), ("count", -1), ("received_at", -1), ("generation", 1),
+    ])
     return result.modified_count
 
 
