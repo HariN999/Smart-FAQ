@@ -1,83 +1,61 @@
-"""
-Chatbot Module - Semantic FAQ Matching
-Uses sentence transformers to find the most relevant FAQ answer for user questions.
-Implements cosine similarity for semantic search.
-"""
+"""Rank a project's published FAQ questions by cosine similarity."""
 
+import logging
+import math
+
+import torch
+from pymongo.errors import PyMongoError
 from sentence_transformers import SentenceTransformer, util
-from database import faq_collection
-from repository import searchable_faqs
 
-# Load the sentence transformer model for generating embeddings
-# all-MiniLM-L6-v2 is a lightweight, fast model that produces 384-dimensional embeddings
-# Good balance between speed and quality for FAQ matching
-model = SentenceTransformer("all-MiniLM-L6-v2")
+from database import faq_collection
+from repository import searchable_faqs, store_embeddings
+
+
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+MODEL_KEY = f"{MODEL_NAME}@{MODEL_REVISION}"
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 
 
 def load_faqs(project_id: str) -> list:
-    """Load this project's published FAQs, including migrated legacy publications."""
     return searchable_faqs(faq_collection, project_id)
 
 
-def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
-    """
-    Find the most semantically similar FAQ answer for a given question.
-    
-    This function:
-        1. Loads searchable FAQs for the requested project
-        2. Converts FAQ questions and user question to embeddings (vectors)
-        3. Computes cosine similarity between user question and all FAQ questions
-        4. Returns the answer with highest similarity score
-    
-    How it works:
-        - Sentence embeddings capture semantic meaning beyond keyword matching
-        - Cosine similarity measures how "close" two embeddings are (0 to 1)
-        - Higher score = more similar meaning
-        
-    Args:
-        user_question: The question asked by the user
-        
-    Returns:
-        tuple: (answer, confidence_score)
-            - answer (str): The best matching FAQ answer
-            - confidence_score (float): Similarity score between 0 and 1
-            
-    Example:
-        >>> answer, confidence = get_best_faq("How do I reset my password?", "default")
-        >>> print(f"Answer: {answer}, Confidence: {confidence}")
-        # Output: Answer: Click forgot password..., Confidence: 0.856
-    """
-    faqs = load_faqs(project_id)
+def cached_vector(faq, dimension):
+    entry = faq.get("embedding")
+    if not isinstance(entry, dict) or entry.get("model") != MODEL_KEY:
+        return None
+    if entry.get("question") != faq["question"]:
+        return None
+    vector = entry.get("vector")
+    if not isinstance(vector, list) or len(vector) != dimension:
+        return None
+    if not all(isinstance(x, float) and math.isfinite(x) for x in vector):
+        return None
+    return vector
 
-    # Handle case when database has no FAQs
+
+def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
+    faqs = load_faqs(project_id)
     if not faqs:
         return "No FAQs available", 0.0
 
-    # Extract just the question text from each FAQ document
-    faq_questions = [faq["question"] for faq in faqs]
+    dimension = model.get_sentence_embedding_dimension()
+    vectors = [cached_vector(faq, dimension) for faq in faqs]
+    missing = [index for index, vector in enumerate(vectors) if vector is None]
+    if missing:
+        documents = [faqs[index] for index in missing]
+        questions = [faq["question"] for faq in documents]
+        fresh = model.encode(questions, convert_to_tensor=True).tolist()
+        for index, vector in zip(missing, fresh, strict=True):
+            vectors[index] = vector
+        try:
+            store_embeddings(faq_collection, project_id, MODEL_KEY, documents, fresh)
+        except PyMongoError:
+            logging.getLogger(__name__).warning("Could not persist FAQ embeddings")
 
-    # Convert all FAQ questions to embeddings (numerical vector representations)
-    # convert_to_tensor=True enables GPU acceleration if available
-    faq_embeddings = model.encode(faq_questions, convert_to_tensor=True)
-    
-    # Convert user's question to an embedding using the same model
-    query_embedding = model.encode(user_question, convert_to_tensor=True)
-
-    # Calculate cosine similarity between user question and all FAQ questions
-    # Returns a tensor of scores, one for each FAQ
-    # Score ranges from -1 (opposite) to 1 (identical)
-    # In practice, scores are usually between 0 and 1 for natural language
-    scores = util.cos_sim(query_embedding, faq_embeddings)[0]
-
-    # Find the index of the FAQ with the highest similarity score
-    best_idx = scores.argmax().item()
-    
-    # Get the actual similarity score and round to 3 decimal places
-    # Convert from tensor to Python float for JSON serialization
-    best_score = round(float(scores[best_idx]), 3)
-
-    # Retrieve the answer from the best matching FAQ
-    best_answer = faqs[best_idx]["answer"]
-
-    # Return both the answer and confidence score as a tuple
-    return best_answer, best_score
+    query = model.encode(user_question, convert_to_tensor=True)
+    candidates = torch.as_tensor(vectors, dtype=query.dtype, device=query.device)
+    scores = util.cos_sim(query, candidates)[0]
+    best = scores.argmax().item()
+    return faqs[best]["answer"], round(float(scores[best]), 3)

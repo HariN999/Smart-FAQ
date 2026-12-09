@@ -1,6 +1,7 @@
 """MongoDB operations used by the project and FAQ endpoints and semantic search."""
 
 from bson import ObjectId
+from pymongo import UpdateOne
 
 
 def project_exists(projects, project_id):
@@ -18,13 +19,23 @@ def create_project(projects, name):
 
 
 def list_faqs(faqs, project_id):
-    return list(faqs.find({"project_id": project_id}))
+    return list(faqs.find({"project_id": project_id}, {"embedding": 0}))
 
 
 def searchable_faqs(faqs, project_id):
     # Legacy FAQs without a publication flag were published before drafts existed.
     query = {"project_id": project_id, "published": {"$ne": False}}
-    return list(faqs.find(query, {"_id": 0}))
+    return list(faqs.find(query, {"question": 1, "answer": 1, "embedding": 1}))
+
+
+def store_embeddings(faqs, project_id, model_key, documents, vectors):
+    writes = []
+    for faq, vector in zip(documents, vectors, strict=True):
+        # Keep a concurrent edit or deletion from receiving a stale vector.
+        selector = {"project_id": project_id, "_id": faq["_id"], "question": faq["question"]}
+        embedding = {"model": model_key, "question": faq["question"], "vector": vector}
+        writes.append(UpdateOne(selector, {"$set": {"embedding": embedding}}))
+    faqs.bulk_write(writes, ordered=False)
 
 
 def add_faq(faqs, project_id, question, answer):
