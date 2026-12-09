@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import inbox
+import repository
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -128,7 +129,7 @@ def ask_question(data: QuestionRequest):
     if confidence is not None and confidence < LOW_CONFIDENCE_THRESHOLD:
         answer = LOW_CONFIDENCE_MESSAGE
         try:
-            if project_collection.find_one({"_id": data.project_id}, {"_id": 1}) is not None:
+            if repository.project_exists(project_collection, data.project_id):
                 inbox.record(unanswered_questions, data.project_id, data.question, datetime.now(timezone.utc))
         except PyMongoError:
             logging.getLogger(__name__).warning("Could not record unanswered FAQ question")
@@ -181,18 +182,16 @@ class ProjectCreateRequest(BaseModel):
 
 @app.get("/admin/projects")
 def list_projects(user=Depends(verify_token)):
-    return list(project_collection.find({}, {"name": 1}).sort([("name", 1), ("_id", 1)]))
+    return repository.list_projects(project_collection)
 
 
 @app.post("/admin/projects", status_code=201)
 def create_project(data: ProjectCreateRequest, user=Depends(verify_token)):
-    project = {"_id": str(ObjectId()), "name": data.name}
-    project_collection.insert_one(project)
-    return project
+    return repository.create_project(project_collection, data.name)
 
 
 def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_token)):
-    if project_collection.find_one({"_id": project_id}, {"_id": 1}) is None:
+    if not repository.project_exists(project_collection, project_id):
         raise HTTPException(status_code=404, detail="Project not found")
     return project_id
 
@@ -231,7 +230,7 @@ def review_question(group_id: str, data: Annotated[DraftReview | LinkReview | Di
 
 @app.get("/admin/faqs")
 def get_faqs(project_id=Depends(selected_project)):
-    faqs = list(faq_collection.find({"project_id": project_id}))
+    faqs = repository.list_faqs(faq_collection, project_id)
     for faq in faqs:
         faq["_id"] = str(faq["_id"])
         faq.setdefault("published", True)
@@ -247,24 +246,19 @@ class FAQUpdateRequest(BaseModel):
 
 @app.post("/admin/faqs")
 def add_faq(data: FAQUpdateRequest, project_id=Depends(selected_project)):
-    faq_collection.insert_one({
-        **data.model_dump(), "project_id": project_id, "published": False,
-    })
+    repository.add_faq(faq_collection, project_id, data.question, data.answer)
     return {"message": "FAQ added"}
 
 
-def faq_filter(faq_id, project_id):
+def parse_faq_id(faq_id):
     if not ObjectId.is_valid(faq_id):
         raise HTTPException(status_code=400, detail="Invalid FAQ ID")
-    return {"_id": ObjectId(faq_id), "project_id": project_id}
+    return ObjectId(faq_id)
 
 
 @app.put("/admin/faqs/{faq_id}")
 def update_faq(faq_id: str, data: FAQUpdateRequest, project_id=Depends(selected_project)):
-    result = faq_collection.update_one(
-        faq_filter(faq_id, project_id), {"$set": data.model_dump()}
-    )
-    if result.matched_count == 0:
+    if not repository.update_faq(faq_collection, project_id, parse_faq_id(faq_id), data.model_dump()):
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ updated"}
 
@@ -279,17 +273,13 @@ def set_faq_publication(
     data: FAQPublicationRequest,
     project_id=Depends(selected_project),
 ):
-    result = faq_collection.update_one(
-        faq_filter(faq_id, project_id), {"$set": {"published": data.published}}
-    )
-    if result.matched_count == 0:
+    if not repository.update_faq(faq_collection, project_id, parse_faq_id(faq_id), data.model_dump()):
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ publication updated", "published": data.published}
 
 
 @app.delete("/admin/faqs/{faq_id}")
 def delete_faq(faq_id: str, project_id=Depends(selected_project)):
-    result = faq_collection.delete_one(faq_filter(faq_id, project_id))
-    if result.deleted_count == 0:
+    if not repository.delete_faq(faq_collection, project_id, parse_faq_id(faq_id)):
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ deleted"}

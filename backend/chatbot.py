@@ -6,6 +6,7 @@ Implements cosine similarity for semantic search.
 
 from sentence_transformers import SentenceTransformer, util
 from database import faq_collection
+from repository import searchable_faqs
 
 # Load the sentence transformer model for generating embeddings
 # all-MiniLM-L6-v2 is a lightweight, fast model that produces 384-dimensional embeddings
@@ -15,8 +16,7 @@ model = SentenceTransformer("all-MiniLM-L6-v2")
 
 def load_faqs(project_id: str) -> list:
     """Load this project's published FAQs, including migrated legacy publications."""
-    query = {"project_id": project_id, "published": {"$ne": False}}
-    return list(faq_collection.find(query, {"_id": 0}))
+    return searchable_faqs(faq_collection, project_id)
 
 
 def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
