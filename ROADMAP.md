@@ -16,7 +16,7 @@ The v1.0 scope excludes subscriptions, mandatory hosted accounts, centralized cu
 
 1. **Core platform — implemented.** Admin authentication, FAQ editing and publication, default-project migration, project creation and selection, project-scoped search, inline embedding and unanswered-question capture are available. The public search considers only eligible FAQs in the requested project.
 2. **Dynamic FAQ management — implemented.** Historical and new fallback submissions are grouped by normalized question within a project. The dashboard shows submission count and latest receipt time. Admins can create a draft, link an existing FAQ or dismiss a group. A retried draft save reuses the same FAQ identity. The feature's release checks include cross-project isolation, retries, persistence and the visitor receiving the published answer. [Issue #44](https://github.com/HariN999/Smart-FAQ/issues/44) · [Merged PR #45](https://github.com/HariN999/Smart-FAQ/pull/45)
-3. **Engine reliability — in progress.** MongoDB connection configuration landed in [PR #51](https://github.com/HariN999/Smart-FAQ/pull/51). [Issue #52](https://github.com/HariN999/Smart-FAQ/issues/52) extracts project and FAQ queries into a small backend repository. [Issue #54](https://github.com/HariN999/Smart-FAQ/issues/54) adds persistent FAQ embeddings with lazy backfill and regeneration after question or model changes. The migration now indexes project FAQ reads and sorted inbox queries ([#56](https://github.com/HariN999/Smart-FAQ/issues/56)). The [retrieval evaluation](backend/evaluate_retrieval.py) covers independently labeled questions for two projects ([#58](https://github.com/HariN999/Smart-FAQ/issues/58)). Verify validation, errors, logging, regressions and retrieval performance.
+3. **Engine reliability — local baseline verified.** MongoDB connection configuration landed in [PR #51](https://github.com/HariN999/Smart-FAQ/pull/51). [Issue #52](https://github.com/HariN999/Smart-FAQ/issues/52) extracts project and FAQ queries into a small backend repository. [Issue #54](https://github.com/HariN999/Smart-FAQ/issues/54) adds persistent FAQ embeddings with lazy backfill and regeneration after question or model changes. The migration now indexes project FAQ reads and sorted inbox queries ([#56](https://github.com/HariN999/Smart-FAQ/issues/56)). The [retrieval evaluation](backend/evaluate_retrieval.py) covers independently labeled questions for two projects ([#58](https://github.com/HariN999/Smart-FAQ/issues/58)). See the local regression and timing results below.
 4. **Universal widget — planned.** Build a copyable script that opens the project iframe from a bottom-right launcher. Support open, close and minimize, project title, accent color, welcome text and suggested questions. Include live preview and verify keyboard use, mobile layout and integration across frameworks.
 5. **Management dashboard — planned.** Organize the existing controls into Overview, FAQs, Unanswered questions, Integration and Settings. Keep the selected website visible. Improve onboarding, project management, search, filtering, feedback and responsive loading and empty states.
 6. **Self-hosting and distribution — planned.** Package versioned Docker images and Compose configuration. Support bundled and external MongoDB, persistent volumes, initialization, admin setup, configuration examples and health checks. Verify installation, upgrade, backup and restore from the documentation in a clean environment.
@@ -30,7 +30,21 @@ From `backend/`, install the backend requirements and `httpx`, then run `SMARTFA
 
 Across 16 questions, the current 0.4 cutoff returned six correct answers, four incorrect answers, two unnecessary fallbacks and four correct fallbacks. At 0.425 the counts were five, zero, three and eight. The Telugu question Q03 missed its expected FAQ at every tested cutoff. We selected the intermediate cutoffs after seeing the first results. Validate 0.425 on a larger independent sample before changing the default.
 
-Public request validation landed in [PR #61](https://github.com/HariN999/Smart-FAQ/pull/61). [Issue #62](https://github.com/HariN999/Smart-FAQ/issues/62) covers MongoDB failures, safe logging and recovery tests. Next, verify the remaining engine reliability and retrieval performance requirements.
+Public request validation landed in [PR #61](https://github.com/HariN999/Smart-FAQ/pull/61). [Issue #62](https://github.com/HariN999/Smart-FAQ/issues/62) covers MongoDB failures, safe logging and recovery tests. On main at `d2f2c00`, 36 backend tests passed with MongoDB enabled. All 128 responses across eight cutoffs matched the earlier evaluation. The production threshold remains 0.4.
+
+## Local retrieval baseline
+
+Run `SMARTFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python benchmark_retrieval.py` from `backend/` with a test MongoDB server. The [benchmark](backend/benchmark_retrieval.py) creates a temporary database and drops it after the run. It checks the selected answer and stored vectors with identical questions in separate projects and a draft in each.
+
+| Published FAQs per project | First lookup (ms) | Repeat median (ms) | Repeat p95 (ms) |
+| ---: | ---: | ---: | ---: |
+| 20 | 45.41 | 5.29 | 5.49 |
+| 100 | 85.30 | 8.98 | 10.26 |
+| 500 | 361.62 | 27.82 | 29.69 |
+
+[Issue #64](https://github.com/HariN999/Smart-FAQ/issues/64) measured `get_best_faq` on macOS arm64, Python 3.11.18, CPU and local MongoDB. After model warm-up, the first lookup per project generated and stored the FAQ vectors. The next 30 sequential requests repeated the same exact-match query. The p95 uses the nearest rank. These synthetic measurements exclude model startup, HTTP overhead and concurrent traffic. Production resource testing remains in Phase 7.
+
+Next, build the floating JavaScript launcher around the existing iframe.
 
 ## GitHub and contributions
 
