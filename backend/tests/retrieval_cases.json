@@ -1,0 +1,138 @@
+{
+  "faqs": [
+    {
+      "project": "Saaram",
+      "id": "S1",
+      "question": "What is Saaram used for?",
+      "answer": "Saaram summarizes Telugu news articles."
+    },
+    {
+      "project": "Saaram",
+      "id": "S2",
+      "question": "Can I hear a summary?",
+      "answer": "Saaram can generate Telugu speech from a summary."
+    },
+    {
+      "project": "Saaram",
+      "id": "S3",
+      "question": "Why can the first request be slow?",
+      "answer": "On the deployed free-tier backend, the first request may take 15–30 seconds because the model loads lazily. Subsequent requests may be faster once the model is loaded."
+    },
+    {
+      "project": "ResearchCompass",
+      "id": "R1",
+      "question": "How do I upload manuscripts?",
+      "answer": "Select multiple PDF manuscripts or drop them in the upload area."
+    },
+    {
+      "project": "ResearchCompass",
+      "id": "R2",
+      "question": "Where can I find source page citations?",
+      "answer": "The structured analysis dashboard shows grounded page citations."
+    },
+    {
+      "project": "ResearchCompass",
+      "id": "R3",
+      "question": "Can I compare methodologies across papers?",
+      "answer": "The comparative actions support comparing methodology baselines across manuscripts."
+    }
+  ],
+  "cases": [
+    {
+      "project": "Saaram",
+      "visitor_question": "Can I listen to the short version instead of reading it?",
+      "id": "Q01",
+      "expected": "S2"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "What is this tool for?",
+      "id": "Q02",
+      "expected": "S1"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "నా తెలుగు వార్తను చిన్నగా చేసి ఇస్తుందా?",
+      "id": "Q03",
+      "expected": "S1"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "Can I download the narration as an MP3?",
+      "id": "Q04",
+      "expected": "fallback"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "Can it read a whole English textbook aloud?",
+      "id": "Q05",
+      "expected": "fallback"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "It took a while the first time I opened it. Is that expected?",
+      "id": "Q06",
+      "expected": "S3"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "Will it work with mine?",
+      "id": "Q07",
+      "expected": "fallback"
+    },
+    {
+      "project": "Saaram",
+      "visitor_question": "Can two people edit the same summary?",
+      "id": "Q08",
+      "expected": "fallback"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "I have two manuscripts. Can I load both PDFs together?",
+      "id": "Q09",
+      "expected": "R1"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Where can I see which page backs up a finding?",
+      "id": "Q10",
+      "expected": "R2"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Can it compare the methods used in two studies?",
+      "id": "Q11",
+      "expected": "R3"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Can I upload a password-protected PDF?",
+      "id": "Q12",
+      "expected": "fallback"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Can it tell me if a paper was retracted yesterday?",
+      "id": "Q13",
+      "expected": "fallback"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Can I check where that claim came from?",
+      "id": "Q14",
+      "expected": "R2"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Which one should I choose?",
+      "id": "Q15",
+      "expected": "fallback"
+    },
+    {
+      "project": "ResearchCompass",
+      "visitor_question": "Will it format my bibliography for a particular journal?",
+      "id": "Q16",
+      "expected": "fallback"
+    }
+  ]
+}
