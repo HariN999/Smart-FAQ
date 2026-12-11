@@ -11,7 +11,8 @@ from typing import Annotated, Literal
 import inbox
 import repository
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
@@ -21,10 +22,12 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from jose import jwt
 from database import faq_collection, project_collection, unanswered_questions
-from pymongo.errors import PyMongoError
+from pymongo.errors import ConnectionFailure, PyMongoError
 from migrate_default_project import DEFAULT_PROJECT_ID
 from bson import ObjectId
 
+
+logger = logging.getLogger(__name__)
 
 # Initialize HTTP Bearer security scheme for JWT token authentication
 security = HTTPBearer()
@@ -59,6 +62,17 @@ app.add_middleware(
     allow_methods=["*"],  # Allow all HTTP methods (GET, POST, DELETE, etc.)
     allow_headers=["*"],  # Allow all headers
 )
+
+
+@app.exception_handler(PyMongoError)
+async def database_error(request: Request, exc: PyMongoError):
+    # Driver messages can contain connection details or document values.
+    operation = getattr(request.scope.get("endpoint"), "__name__", "unknown")
+    logger.error("Database error in %s (%s)", operation, type(exc).__name__)
+    if isinstance(exc, ConnectionFailure) or exc.timeout:
+        return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable."})
+    return JSONResponse(status_code=500, content={"detail": "Database operation failed."})
+
 
 # Configuration constants for low confidence handling (Issue #5)
 LOW_CONFIDENCE_THRESHOLD = 0.4  # Minimum confidence score to return the answer
@@ -139,7 +153,7 @@ def ask_question(data: QuestionRequest):
             if repository.project_exists(project_collection, data.project_id):
                 inbox.record(unanswered_questions, data.project_id, data.question, datetime.now(timezone.utc))
         except PyMongoError:
-            logging.getLogger(__name__).warning("Could not record unanswered FAQ question")
+            logger.warning("Could not record unanswered FAQ question")
 
     return {
         "answer": answer,
@@ -231,7 +245,7 @@ def review_question(group_id: str, data: Annotated[DraftReview | LinkReview | Di
     try:
         return inbox.review(unanswered_questions, faq_collection, project_id, group_id, data.model_dump())
     except PyMongoError as exc:
-        logging.getLogger(__name__).exception("Could not complete inbox review")
+        logger.error("Could not complete inbox review (%s)", type(exc).__name__)
         raise HTTPException(503, "Could not complete review. Retry this action.") from exc
 
 
