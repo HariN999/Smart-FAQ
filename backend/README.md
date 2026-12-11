@@ -37,15 +37,17 @@ The command creates the default project if needed and prints how many FAQs recei
 
 ## Configure admin login
 
-Set these values in the same shell that will run the API. The password prompt does not display the password.
+From the backend directory, run this once and repeat it to change the password.
 
 ```bash
-export ADMIN_USERNAME=admin
-export ADMIN_PASSWORD_HASH="$(python -c 'from getpass import getpass; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.using(rounds=600000).hash(getpass("Admin password: ")))')"
-export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+python setup_admin.py
 ```
 
-Keep the password hash and signing key in the backend environment. For deployment, configure them through the hosting service's environment settings. Changing the signing key invalidates existing tokens. Use HTTPS for remote access.
+Enter the password twice at the hidden prompts. The command creates a private `.env` file with username `admin`, a PBKDF2 password hash and a random JWT signing key. It preserves existing usernames, signing keys and MongoDB settings. Restart the API after changes. Existing tokens remain valid until expiry unless you rotate the signing key.
+
+The API, migration and seed commands load settings from `backend/.env` automatically. See [the example](.env.example) for supported keys. Use one `KEY=value` per line. You can add `MONGODB_URI` to use an external database. Git ignores the private file. Environment variables take precedence, so start a fresh terminal if you previously exported credentials.
+
+For deployment, use the hosting service's environment settings and HTTPS. Set `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` and a `JWT_SECRET_KEY` of at least 32 bytes.
 
 ## Start the API
 
