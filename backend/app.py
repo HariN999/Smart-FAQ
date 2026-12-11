@@ -14,7 +14,7 @@ import repository
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from chatbot import get_best_faq
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
@@ -71,8 +71,15 @@ LOW_CONFIDENCE_MESSAGE = "Sorry, I couldn't find a confident answer. Try rephras
 
 class QuestionRequest(BaseModel):
     """Schema for incoming user questions."""
-    question: str  # The user's question text
-    project_id: str = Field(default=DEFAULT_PROJECT_ID, min_length=1)
+    question: str
+    project_id: str = Field(default=DEFAULT_PROJECT_ID, pattern=r"\S")
+
+    @field_validator("question")
+    @classmethod
+    def require_question(cls, value: str) -> str:
+        if not inbox.normalized(value):
+            raise ValueError("Question must contain more than whitespace or question marks")
+        return value
 
 
 class AnswerResponse(BaseModel):
