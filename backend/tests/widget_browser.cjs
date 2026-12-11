@@ -106,6 +106,10 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
     await inline.getByLabel("Your question").fill("What does this do?");
     await inline.getByLabel("Your question").press("Enter");
     await inline.getByRole("status").filter({ hasText: answer }).waitFor();
+    await inline.getByRole("status").evaluate((status) => new Promise((resolve) => {
+      const view = status.ownerDocument.defaultView;
+      view.requestAnimationFrame(() => view.requestAnimationFrame(resolve));
+    }));
     await capture(page, width === 320 ? "inline-mobile" : "inline-desktop");
   });
 }

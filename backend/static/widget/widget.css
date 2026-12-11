@@ -14,7 +14,7 @@ input::placeholder { color: var(--faq-muted); }
 button { border: 0; border-radius: 50%; background: var(--faq-accent); color: white; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
 button:disabled { background: var(--faq-soft); color: var(--faq-muted); cursor: default; }
 button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
+button:focus-visible, #history:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
 #result, .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
 #result { color: var(--faq-muted); }
 #result:empty, #history:empty { display: none; }
