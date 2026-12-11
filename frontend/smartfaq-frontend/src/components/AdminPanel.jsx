@@ -88,8 +88,11 @@ export default function AdminPanel({ token, onLogout }) {
 
 function EmbedSnippet({ projectId }) {
   const [feedback, setFeedback] = useState("");
+  const [mode, setMode] = useState("floating");
   const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
-  const snippet = `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
+  const snippet = mode === "floating"
+    ? `<script async src="${serviceUrl}/widget/loader.js" data-project-id="${projectId.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"></script>`
+    : `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
 
   async function copySnippet() {
     try {
@@ -103,7 +106,18 @@ function EmbedSnippet({ projectId }) {
   return (
     <details className="embed-snippet">
       <summary>Embed on your website</summary>
-      <label>Paste this code into your website’s HTML
+      <label>Display
+        <select className="input" value={mode} onChange={(event) => {
+          setMode(event.target.value);
+          setFeedback("");
+        }}>
+          <option value="floating">Floating button</option>
+          <option value="inline">Inline FAQ</option>
+        </select>
+      </label>
+      <label>{mode === "floating"
+        ? "Paste once before the closing body tag."
+        : "Paste where you want the FAQ to appear."}
         <textarea readOnly rows={3} value={snippet} onFocus={(event) => event.target.select()} />
       </label>
       <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>

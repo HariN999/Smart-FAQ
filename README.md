@@ -97,7 +97,17 @@ Use the setup guide in each application folder.
 
 ## Embed a project on a website
 
-Select a project in the admin dashboard, open **Embed on your website**, and copy the code into your site's HTML where the FAQ should appear. Publish at least one FAQ to serve an answer. Example:
+Select a project in the admin dashboard, open **Embed on your website**, choose a display option and copy the code. Publish at least one FAQ to serve an answer.
+
+**Floating button** — Paste the script once before the closing `</body>` tag. Replace the example URL and project ID with your own.
+
+```html
+<script async src="https://faq.example.org/widget/loader.js" data-project-id="YOUR_PROJECT_ID"></script>
+```
+
+The bottom-right button loads the FAQ when opened. Minimize or press Escape to keep the current question and answer. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles and frames.
+
+**Inline FAQ** — Paste the iframe where the form should appear.
 
 ```html
 <iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID"

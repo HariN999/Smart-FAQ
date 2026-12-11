@@ -37,3 +37,10 @@ form.addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+if (window.parent !== window && new URLSearchParams(location.search).get("floating") === "1") {
+  document.addEventListener("keydown", (event) => {
+    // Only signal the action. Never send questions or answers to the host page.
+    if (event.key === "Escape") window.parent.postMessage("smartfaq:minimize", "*");
+  });
+}
