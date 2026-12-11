@@ -30,13 +30,13 @@ From `backend/`, install the backend requirements and `httpx`, then run `SMARTFA
 
 Across 16 questions, the current 0.4 cutoff returned six correct answers, four incorrect answers, two unnecessary fallbacks and four correct fallbacks. At 0.425 the counts were five, zero, three and eight. The Telugu question Q03 missed its expected FAQ at every tested cutoff. We selected the intermediate cutoffs after seeing the first results. Validate 0.425 on a larger independent sample before changing the default.
 
-Next, cover input validation, error handling and logging with regression tests.
+Public request validation landed in [PR #61](https://github.com/HariN999/Smart-FAQ/pull/61). [Issue #62](https://github.com/HariN999/Smart-FAQ/issues/62) covers MongoDB failures, safe logging and recovery tests. Next, verify the remaining engine reliability and retrieval performance requirements.
 
 ## GitHub and contributions
 
 Keep the existing personal GitHub repository and MIT license. Use Issues for scoped work, Discussions for questions and ideas, milestones and labels for tracking, and Releases for versioned distributions. Maintain contributor setup and test instructions, private vulnerability reporting, support guidance, a changelog and issue and PR templates. Review repository settings before configuring branch protection, dependency and secret scanning. Review third-party licenses before release.
 
-For each change, verify the latest main, existing branches, issues, PRs, tests and local edits. Reuse or open one issue with observable acceptance criteria. Use a dedicated branch from updated main, implement its scope and report actual test results. Open one PR targeting main with a closing reference to the issue. Obtain maintainer approval before merging, then confirm closure and update this roadmap.
+For each change, verify the latest main, existing branches, issues, PRs, tests and local edits. Reuse or open one issue with observable acceptance criteria. Use a dedicated branch from updated main, implement its scope and report actual test results. Open one PR targeting main with a closing reference to the issue. Obtain maintainer approval before merging, then confirm closure and update this roadmap. After each merge, fast-forward local `main` and remove the merged issue branch locally and on GitHub. Preserve local edits and any unmerged commits.
 
 ## Release acceptance
 
