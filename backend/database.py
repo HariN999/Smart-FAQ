@@ -3,11 +3,11 @@ Database Module - MongoDB Connection Setup
 Establishes connection to MongoDB and provides access to collections.
 """
 
-import os
+from settings import config
 
 from pymongo import MongoClient
 
-client = MongoClient(os.environ.get("MONGODB_URI", "mongodb://localhost:27017"))
+client = MongoClient(config("MONGODB_URI", default="mongodb://localhost:27017"))
 db = client.get_default_database("smartfaq")
 
 faq_collection = db["faqs"]
