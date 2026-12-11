@@ -8,6 +8,29 @@ from pymongo import MongoClient
 from admin_api_case import AdminApiCase
 
 
+class AskValidationTests(AdminApiCase):
+    def test_invalid_inputs_skip_retrieval_and_capture(self):
+        invalid = [
+            {}, {"question": None}, {"question": ""}, {"question": "  \t"},
+            {"question": " ? ? "}, {"question": "Hello", "project_id": ""},
+            {"question": "Hello", "project_id": " \n "},
+        ]
+        for body in invalid:
+            with self.subTest(body=body):
+                response = self.client.post("/ask", json=body)
+                self.assertEqual(response.status_code, 422)
+        self.api.get_best_faq.assert_not_called()
+        self.api.unanswered_questions.update_one.assert_not_called()
+
+    def test_valid_questions_and_project_ids_are_preserved(self):
+        with patch.object(self.api, "get_best_faq", return_value=("answer", 0.9)) as search:
+            for question, fields in [("నా తెలుగు వార్తను చిన్నగా చేసి ఇస్తుందా?", {}),
+                                     ("C++?", {"project_id": "project-A"})]:
+                response = self.client.post("/ask", json={"question": question, **fields})
+                self.assertEqual(response.status_code, 200)
+                search.assert_called_with(question, fields.get("project_id", "default"))
+
+
 @unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class PublicAskTests(AdminApiCase):
     def test_only_requested_projects_published_answers_are_ranked(self):
