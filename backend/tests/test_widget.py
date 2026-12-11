@@ -26,3 +26,10 @@ class WidgetTests(AdminApiCase):
         self.assertCountEqual(assets.paths, ["widget.js", "widget.css"])
         for path in assets.paths:
             self.assertEqual(self.client.get(urljoin(str(page.url), path)).status_code, 200)
+
+    def test_floating_assets_are_public_and_have_browser_content_types(self):
+        for path, mime in (("loader.js", "javascript"), ("loader.css", "text/css")):
+            with self.subTest(path=path):
+                response = self.client.get(f"/widget/{path}")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(mime, response.headers["content-type"])

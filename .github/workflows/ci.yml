@@ -70,3 +70,7 @@ jobs:
       - run: node --test src/api/adminApi.test.js
       - run: npm run lint
       - run: npm run build
+      - name: Verify cross-origin widget and keyboard controls in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/widget-tests" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+          NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs
