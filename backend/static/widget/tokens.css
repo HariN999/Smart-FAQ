@@ -1,0 +1,9 @@
+:root, :host {
+  --faq-accent: #6044b8;
+  --faq-surface: #fff;
+  --faq-ink: #22212b;
+  --faq-muted: #625f70;
+  --faq-line: #dedde5;
+  --faq-soft: #f3f2f6;
+  --faq-font: system-ui, -apple-system, sans-serif;
+}

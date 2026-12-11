@@ -1,11 +1,13 @@
+@import url("tokens.css");
+
 :host {
   all: initial;
   position: fixed;
   z-index: 2147483647;
   right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
-  font: 16px/1.5 system-ui, sans-serif;
-  color: white;
+  font: 16px/1.5 var(--faq-font);
+  color: var(--faq-ink);
 }
 :host([hidden]), [hidden] { display: none; }
 button {
@@ -21,24 +23,30 @@ button {
   border-radius: 50%;
   cursor: pointer;
 }
-button:hover { background: #074d3b; }
-button:focus-visible { outline: 3px solid white; outline-offset: -5px; }
+button:hover { background: var(--faq-soft); }
+button:focus-visible { outline: 3px solid var(--faq-accent); outline-offset: -5px; }
 #open, #panel {
-  background: #09634b;
+  background: var(--faq-surface);
   box-shadow: 0 6px 28px #102a2438, 0 1px 4px #102a2426;
 }
-#open { width: 56px; height: 56px; }
-#open:hover { background: #074d3b; }
+#open { width: 56px; height: 56px; background: var(--faq-accent); color: white; }
+#open:focus-visible { outline-color: white; }
+#open:hover { filter: brightness(.92); }
 #panel {
   display: flex;
   flex-direction: column;
-  width: min(380px, 100vw - 24px - env(safe-area-inset-right));
-  height: min(410px, 100vh - 24px);
-  height: min(410px, 100dvh - 24px - env(safe-area-inset-bottom));
-  border-radius: 18px;
+  width: min(390px, 100vw - 24px - env(safe-area-inset-right));
+  height: min(520px, 100vh - 24px);
+  height: min(520px, 100dvh - 24px - env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  border: 1px solid var(--faq-line);
+  border-radius: 22px;
   overflow: hidden;
 }
 #panel[hidden] { display: none; }
-header { display: flex; align-items: center; padding: 6px 8px 6px 18px; }
-strong { flex: 1; }
-iframe { width: 100%; min-height: 0; flex: 1; border: 0; background: #f6faf8; }
+header { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--faq-line); }
+strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.02em; }
+.assistant { display: grid; place-items: center; flex: 0 0 32px; height: 32px; margin-right: 6px; border-radius: 11px; color: white; background: var(--faq-accent); }
+.assistant svg { width: 21px; fill: currentColor; }
+header button svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+iframe { width: 100%; min-height: 0; flex: 1; border: 0; background: var(--faq-surface); }

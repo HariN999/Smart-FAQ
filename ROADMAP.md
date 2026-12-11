@@ -44,7 +44,7 @@ Run `SMARTFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python benchmark_retrieva
 
 [Issue #64](https://github.com/HariN999/Smart-FAQ/issues/64) measured `get_best_faq` on macOS arm64, Python 3.11.18, CPU and local MongoDB. After model warm-up, the first lookup per project generated and stored the FAQ vectors. The next 30 sequential requests repeated the same exact-match query. The p95 uses the nearest rank. These synthetic measurements exclude model startup, HTTP overhead and concurrent traffic. Production resource testing remains in Phase 7.
 
-[Issue #68](https://github.com/HariN999/Smart-FAQ/issues/68) adds a floating script launcher around the project iframe and a dashboard choice between floating and inline embeds. Next, add project-specific widget settings and live preview.
+[Issue #68](https://github.com/HariN999/Smart-FAQ/issues/68) adds a floating script launcher around the project iframe and a dashboard choice between floating and inline embeds. [Issue #70](https://github.com/HariN999/Smart-FAQ/issues/70) redesigns the floating conversation and inline search views. Next, add project-specific widget settings, suggested questions and live preview.
 
 ## GitHub and contributions
 
