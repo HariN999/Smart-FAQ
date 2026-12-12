@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
 from fastapi import Depends, HTTPException
@@ -223,6 +223,40 @@ def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_t
     if not repository.project_exists(project_collection, project_id):
         raise HTTPException(status_code=404, detail="Project not found")
     return project_id
+
+
+class WidgetSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(default="", max_length=80)
+    accent: str = Field(default="#6044b8", pattern=r"^#[0-9A-Fa-f]{6}$")
+    welcome: str = Field(default="", max_length=300)
+    suggestions: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(default_factory=list, max_length=5)
+
+
+class PublicWidgetSettings(WidgetSettings):
+    @computed_field
+    @property
+    def foreground(self) -> str:
+        # Choose the higher WCAG contrast ratio against the configured accent.
+        channels = [int(self.accent[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        luminance = sum(c * w for c, w in zip(linear, (0.2126, 0.7152, 0.0722)))
+        return "#000000" if (luminance + 0.05) ** 2 > 0.0525 else "#ffffff"
+
+
+@app.get("/projects/{project_id}/widget-settings", response_model=PublicWidgetSettings)
+def get_widget_settings(project_id: str):
+    settings = repository.widget_settings(project_collection, project_id)
+    if settings is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return settings
+
+
+@app.put("/admin/projects/{project_id}/widget-settings", response_model=WidgetSettings)
+def put_widget_settings(project_id: str, settings: WidgetSettings, user=Depends(verify_token)):
+    if not repository.save_widget_settings(project_collection, project_id, settings.model_dump()):
+        raise HTTPException(status_code=404, detail="Project not found")
+    return settings
 
 
 @app.get("/admin/unanswered-questions")

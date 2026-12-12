@@ -64,8 +64,11 @@ jobs:
           export ADMIN_PASSWORD_HASH="$(python -c 'import secrets; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(secrets.token_urlsafe()))')"
           export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
           python - <<'PY'
-          from database import faq_collection
+          from database import faq_collection, project_collection
           for project, answer in [('default', 'This website provides a searchable FAQ.'), ('saaram', 'Saaram summarizes Telugu news articles.')]:
+              project_collection.insert_one({"_id": project, "name": project, "widget_settings": {
+                  "title": project + " help", "accent": "#225566" if project == "default" else "#fff1aa",
+                  "welcome": "Welcome to " + project, "suggestions": ["What does this website do?"]}})
               faq_collection.insert_one(dict(project_id=project, question="What does this website do?", answer=answer, published=True))
           PY
           python -m uvicorn app:app --port 8000 > "$RUNNER_TEMP/widget-api.log" 2>&1 &

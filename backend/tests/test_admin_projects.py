@@ -63,3 +63,28 @@ class AdminProjectTests(AdminApiCase):
         missing = self.client.post("/admin/faqs?project_id=missing", headers=self.headers, json=edit)
         self.assertEqual(missing.status_code, 404)
         self.assertEqual(self.db.faqs.count_documents({}), 1)
+
+    def test_widget_settings_are_authenticated_persistent_and_scoped(self):
+        projects = self.db.projects
+        projects.insert_many([{"_id": "a", "name": "A", "private": "hidden"},
+                              {"_id": "b", "name": "B"}])
+        get = lambda key: self.client.get(f"/projects/{key}/widget-settings")
+        url = "/admin/projects/a/widget-settings"
+        defaults = get("b").json()
+        self.assertEqual(defaults["suggestions"], [])
+        self.assertEqual(defaults["title"], "")
+        self.assertNotIn("widget_settings", projects.find_one({"_id": "b"}))
+        custom = {"title": "Help A", "accent": "#eeeeee", "welcome": "Hello A",
+                  "suggestions": ["First question?", "Second question?"]}
+        self.assertIn(self.client.put(url, json=custom).status_code, (401, 403))
+        self.assertEqual(self.client.put(url, json=custom, headers=self.headers).status_code, 200)
+        self.assertEqual(projects.find_one({"_id": "a"})["widget_settings"], custom)
+        self.assertEqual(get("a").json(), {**custom, "foreground": "#000000"})
+        self.assertEqual(get("b").json(), defaults)
+        self.assertEqual(get("missing").status_code, 404)
+        self.assertEqual(self.client.put("/admin/projects/missing/widget-settings",
+                                        headers=self.headers, json=custom).status_code, 404)
+        for invalid in ({"accent": "red"}, {"suggestions": ["  "]}, {"suggestions": ["q"] * 6},
+                        {"title": "x" * 81}, {"project_id": "b"}):
+            self.assertEqual(self.client.put(url, json=invalid, headers=self.headers).status_code, 422)
+        self.assertEqual(get("a").json()["title"], "Help A")

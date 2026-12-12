@@ -42,6 +42,15 @@
     root.prepend(styles);
     document.body.append(host);
 
+    const settingsUrl = new URL("../projects/" + encodeURIComponent(project) + "/widget-settings", url);
+    fetch(settingsUrl, { credentials: "omit", cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return;
+      const settings = await response.json();
+      if (settings.title) root.getElementById("title").textContent = settings.title;
+      host.style.setProperty("--faq-accent", settings.accent);
+      host.style.setProperty("--faq-on-accent", settings.foreground);
+    }).catch(() => { /* The launcher remains usable with installation defaults. */ });
+
     const launcher = root.getElementById("open");
     const panel = root.getElementById("panel");
     const minimize = root.getElementById("minimize");

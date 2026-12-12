@@ -71,3 +71,13 @@ export function reviewQuestion(token, projectId, id, decision) {
   const path = `unanswered-questions/${encodeURIComponent(id)}/review?project_id=${encodeURIComponent(projectId)}`;
   return adminRequest(token, path, "POST", decision);
 }
+
+export async function fetchWidgetSettings(projectId) {
+  const response = await fetch(`${API}/projects/${encodeURIComponent(projectId)}/widget-settings`, { credentials: "omit", cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load settings");
+  return response.json();
+}
+
+export function saveWidgetSettings(token, projectId, settings) {
+  return adminRequest(token, `projects/${encodeURIComponent(projectId)}/widget-settings`, "PUT", settings);
+}

@@ -28,19 +28,23 @@ test("inline and floating embeds share a host page and retrieve separate publish
     const inline = page.frameLocator('iframe[title="Website FAQ"]');
     const floating = page.frameLocator('iframe[title="Ask a question"]');
     async function ask(frame) {
-      await frame.getByLabel("Your question").fill("What does this website do?");
-      await frame.getByRole("button", { name: "Send question" }).click();
+      await frame.getByRole("button", { name: "What does this website do?" }).click();
     }
     async function capture(mode) {
       if (screenshots) await page.screenshot({ path: path.join(screenshots, device + "-" + mode + ".png") });
     }
+    await inline.getByRole("heading", { name: "default help" }).waitFor();
+    await inline.getByText("Welcome to default").waitFor();
+    assert.equal(await inline.locator("form button").evaluate((button) =>
+      getComputedStyle(button.ownerDocument.documentElement).getPropertyValue("--faq-accent").trim()), "#225566");
     await ask(inline);
     await inline.getByText("This website provides a searchable FAQ.").waitFor();
     await capture("inline");
     await page.getByRole("button", { name: "Open website FAQ" }).click();
-    await floating.getByText("Welcome! What would you like to know?").waitFor();
+    await page.getByRole("dialog", { name: "saaram help" }).waitFor();
+    await floating.getByText("Welcome to saaram").waitFor();
     assert.equal(await floating.getByRole("heading", { name: "Search the FAQs" }).count(), 0);
-    assert.ok(await inline.getByRole("heading", { name: "Search the FAQs" }).isVisible());
+    assert.ok(await inline.getByRole("heading", { name: "default help" }).isVisible());
     assert.ok((await page.locator('iframe[title="Ask a question"]').getAttribute("src")).includes("floating=1"));
     const appearance = await floating.locator("main").evaluate((main) => {
       const svg = main.querySelector("button svg");
@@ -56,6 +60,8 @@ test("inline and floating embeds share a host page and retrieve separate publish
     assert.ok(appearance.iconWidth > 0);
     assert.equal(appearance.scroll, "auto");
     assert.ok(appearance.composerBottom > appearance.height * 0.8);
+    assert.equal(await floating.locator("form button").evaluate((button) =>
+      getComputedStyle(button.ownerDocument.documentElement).getPropertyValue("--faq-accent").trim()), "#fff1aa");
     await ask(floating);
     await floating.getByText("Saaram summarizes Telugu news articles.").waitFor();
     await capture("floating");

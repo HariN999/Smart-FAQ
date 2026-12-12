@@ -1,3 +1,4 @@
+import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
@@ -77,6 +78,7 @@ export default function AdminPanel({ token, onLogout }) {
       {error && <p role="alert">{error}</p>}
       {projectId && (
         <Fragment key={projectId}>
+          <WidgetSettings projectId={projectId} token={token} onAuthError={handleAuthError} />
           <EmbedSnippet projectId={projectId} title={projects.find((project) => project._id === projectId)?.name} />
           <QuestionInbox onDraftCreated={() => setFaqRevision((v) => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
           <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
