@@ -7,6 +7,7 @@
   const url = new URL("./", script.src);
   url.searchParams.set("project_id", project);
   url.searchParams.set("floating", "1");
+  url.searchParams.set("v", "2");
 
   function mount() {
     if (document.getElementById("smartfaq-launcher")) return;
@@ -35,7 +36,7 @@
 
     const styles = document.createElement("link");
     styles.rel = "stylesheet";
-    styles.href = new URL("loader.css", url).href;
+    styles.href = new URL("loader.css?v=2", url).href;
     host.hidden = true;
     styles.onload = () => { host.hidden = false; };
     root.prepend(styles);

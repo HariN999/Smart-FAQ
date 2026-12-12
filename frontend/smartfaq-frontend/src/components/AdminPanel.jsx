@@ -95,7 +95,7 @@ function EmbedSnippet({ projectId, title }) {
   const [mode, setMode] = useState("floating");
   const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
   const snippet = mode === "floating"
-    ? `<script async src="${serviceUrl}/widget/loader.js" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
+    ? `<script async src="${serviceUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
     : `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
 
   async function copySnippet() {

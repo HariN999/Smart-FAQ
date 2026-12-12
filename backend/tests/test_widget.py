@@ -23,7 +23,7 @@ class WidgetTests(AdminApiCase):
         self.assertEqual(page.status_code, 200)
         assets = WidgetAssets()
         assets.feed(page.text)
-        self.assertCountEqual(assets.paths, ["widget.js", "widget.css"])
+        self.assertCountEqual(assets.paths, ["widget.js?v=2", "widget.css?v=2"])
         for path in assets.paths:
             self.assertEqual(self.client.get(urljoin(str(page.url), path)).status_code, 200)
 
@@ -33,3 +33,14 @@ class WidgetTests(AdminApiCase):
                 response = self.client.get(f"/widget/{path}")
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(mime, response.headers["content-type"])
+
+    def test_widget_documents_and_dependencies_revalidate_after_upgrades(self):
+        for path in ("?project_id=default", "loader.js", "loader.css?v=2",
+                     "widget.js?v=2", "widget.css?v=2", "tokens.css"):
+            with self.subTest(path=path):
+                response = self.client.get("/widget/" + path)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["cache-control"], "no-cache")
+                checked = self.client.get("/widget/" + path, headers={"If-None-Match": response.headers["etag"]})
+                self.assertEqual(checked.status_code, 304)
+                self.assertEqual(checked.headers["cache-control"], "no-cache")
