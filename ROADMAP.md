@@ -24,6 +24,10 @@ The v1.0 scope excludes subscriptions, mandatory hosted accounts, centralized cu
 8. **Real-world deployment — planned.** Deploy an independent HTTPS instance. Connect Saaram and ResearchCompass as separate projects. Ask identical questions with distinct answers, publish updates without rebuilding either site, resolve fallbacks and verify persistence after restart. Have another developer install their own instance. Staging can begin once minimum deployment and security requirements are met.
 9. **Official website and stable release — planned.** Publish the homepage, logo, isolated demo, installation and integration examples, admin guide, architecture and contribution docs, troubleshooting and upgrade guidance. Update screenshots and README. Test a release candidate before publishing v1.0.0 and its versioned images.
 
+   **Required before publishing v1.0.0:** Complete a final design and branding review. Establish the official Smart-FAQ logo, color palette, typography and icon system. Review the dashboard, login page, floating widget, inline widget, official website, documentation and public demo together for a consistent visual identity.
+
+   The current widget design is approved for Phase 4. Its question mark, sparkle icon and purple accent are provisional. Use shared design tokens wherever practical and verify that project-specific widget settings still override the platform defaults after the branding update.
+
 ## Retrieval evaluation and next steps
 
 From `backend/`, install the backend requirements and `httpx`, then run `SMARTFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python evaluate_retrieval.py` against a test server. The script uses a temporary database and sends the [fixed cases](backend/tests/retrieval_cases.json) through the API in process.
