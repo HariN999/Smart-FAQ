@@ -95,6 +95,10 @@ Use the setup guide in each application folder.
 
 ---
 
+## Project widget settings
+
+Select a website project in the dashboard and open **Widget settings**. Save a title, accent, welcome message and up to five suggested questions. Both embeds read the saved settings when loaded. Selecting a suggestion submits an ordinary question to that project. Existing projects use the built-in appearance until an admin saves settings.
+
 ## Embed a project on a website
 
 Select a project in the admin dashboard, open **Embed on your website**, choose a display option and copy the code. Publish at least one FAQ to serve an answer.
@@ -105,7 +109,7 @@ Select a project in the admin dashboard, open **Embed on your website**, choose 
 <script async src="https://faq.example.org/widget/loader.js" data-project-id="YOUR_PROJECT_ID"></script>
 ```
 
-The bottom-right button loads the FAQ when opened. The floating panel keeps its message history in the open iframe. Each question is searched independently. Minimize or press Escape to keep the conversation. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles and frames.
+The bottom-right button loads the FAQ when opened. The floating panel keeps its message history in the open iframe. Each question is searched independently. Minimize or press Escape to keep the conversation. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles, frames and connections used to load public widget settings.
 
 **Inline FAQ** — Paste the iframe where the form should appear.
 

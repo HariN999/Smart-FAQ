@@ -52,3 +52,12 @@ def update_faq(faqs, project_id, faq_id, fields):
 def delete_faq(faqs, project_id, faq_id):
     result = faqs.delete_one({"_id": faq_id, "project_id": project_id})
     return result.deleted_count > 0
+
+
+def widget_settings(projects, project_id):
+    project = projects.find_one({"_id": project_id}, {"widget_settings": 1})
+    return None if project is None else project.get("widget_settings", {})
+
+
+def save_widget_settings(projects, project_id, settings):
+    return projects.update_one({"_id": project_id}, {"$set": {"widget_settings": settings}}).matched_count

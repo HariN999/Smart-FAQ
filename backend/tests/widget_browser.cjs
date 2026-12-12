@@ -41,6 +41,7 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
           <script src="${service}loader.js"></script><body><main><h1>${title}</h1>${embed}</main></body>` });
       }
       if (url.origin !== "https://faq.example") return route.abort();
+      if (url.pathname.endsWith("/widget-settings")) return route.fulfill({ status: 404, body: "" });
       if (url.pathname === "/ask") {
         requests.push(request.postDataJSON());
         if (requests.length === 1) await firstAnswer;
