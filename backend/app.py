@@ -52,7 +52,15 @@ def verify_token(credentials=Depends(security)):
 
 # Initialize FastAPI application with title
 app = FastAPI(title="Smart-FAQ API")
-app.mount("/widget", StaticFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
+class WidgetFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # Public embed URLs stay stable. Revalidate cached assets across upgrades.
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/widget", WidgetFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
 
 # Configure CORS middleware to allow cross-origin requests from frontend
 app.add_middleware(

@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ask a question · Smart-FAQ</title>
-  <link rel="stylesheet" href="widget.css">
-  <script src="widget.js" defer></script>
+  <title>Website FAQ</title>
+  <link rel="stylesheet" href="widget.css?v=2">
+  <script src="widget.js?v=2" defer></script>
 </head>
 <body>
   <main>
-    <h1>Ask a question</h1>
+    <header class="inline-heading"><span class="mark" aria-hidden="true">?</span><h1>Search the FAQs</h1></header>
+    <div id="history" role="log" aria-label="Questions and answers" tabindex="0"></div>
     <form>
-      <label for="question">Your question</label>
-      <input id="question" name="question" placeholder="What would you like to know?" required>
-      <button type="submit">Ask</button>
+      <label for="question" class="sr-only">Your question</label>
+      <input id="question" name="question" placeholder="Ask a question…" required autocomplete="off">
+      <button type="submit" aria-label="Send question" title="Send question" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+      </button>
     </form>
-    <p id="result" role="status" aria-live="polite"></p>
+    <div id="result" role="status"></div>
+    <footer>Powered by <strong>Smart-FAQ</strong></footer>
   </main>
 </body>
 </html>

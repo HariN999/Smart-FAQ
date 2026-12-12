@@ -1,0 +1,64 @@
+// Two real HTTP origins, FastAPI static assets and live /ask retrieval.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createServer } = require("node:http");
+const { mkdir } = require("node:fs/promises");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+
+test("inline and floating embeds share a host page and retrieve separate published answers", async (t) => {
+  const api = "http://127.0.0.1:8000";
+  const host = createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Smart-FAQ Integration Test</title>
+      <h1>Welcome to My Website</h1><p>This is an independent website.</p><h2>Frequently Asked Questions</h2>
+      <script async src="${api}/widget/loader.js" data-project-id="saaram"></script>
+      <iframe src="${api}/widget/?project_id=default" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`);
+  });
+  await new Promise((resolve) => host.listen(0, "127.0.0.1", resolve));
+  t.after(() => host.close());
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const screenshots = process.env.WIDGET_SCREENSHOTS;
+  if (screenshots) await mkdir(screenshots, { recursive: true });
+  for (const [device, width, height] of [["desktop", 1280, 800], ["mobile", 390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(`http://127.0.0.1:${host.address().port}/`);
+    const inline = page.frameLocator('iframe[title="Website FAQ"]');
+    const floating = page.frameLocator('iframe[title="Ask a question"]');
+    async function ask(frame) {
+      await frame.getByLabel("Your question").fill("What does this website do?");
+      await frame.getByRole("button", { name: "Send question" }).click();
+    }
+    async function capture(mode) {
+      if (screenshots) await page.screenshot({ path: path.join(screenshots, device + "-" + mode + ".png") });
+    }
+    await ask(inline);
+    await inline.getByText("This website provides a searchable FAQ.").waitFor();
+    await capture("inline");
+    await page.getByRole("button", { name: "Open website FAQ" }).click();
+    await floating.getByText("Welcome! What would you like to know?").waitFor();
+    assert.equal(await floating.getByRole("heading", { name: "Search the FAQs" }).count(), 0);
+    assert.ok(await inline.getByRole("heading", { name: "Search the FAQs" }).isVisible());
+    assert.ok((await page.locator('iframe[title="Ask a question"]').getAttribute("src")).includes("floating=1"));
+    const appearance = await floating.locator("main").evaluate((main) => {
+      const svg = main.querySelector("button svg");
+      return {
+        stroke: getComputedStyle(svg).stroke,
+        iconWidth: svg.getBoundingClientRect().width,
+        scroll: getComputedStyle(main.querySelector("#history")).overflowY,
+        composerBottom: main.querySelector("form").getBoundingClientRect().bottom,
+        height: main.getBoundingClientRect().height
+      };
+    });
+    assert.notEqual(appearance.stroke, "none");
+    assert.ok(appearance.iconWidth > 0);
+    assert.equal(appearance.scroll, "auto");
+    assert.ok(appearance.composerBottom > appearance.height * 0.8);
+    await ask(floating);
+    await floating.getByText("Saaram summarizes Telugu news articles.").waitFor();
+    await capture("floating");
+    await page.close();
+  }
+});

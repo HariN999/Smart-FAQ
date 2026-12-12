@@ -105,7 +105,7 @@ Select a project in the admin dashboard, open **Embed on your website**, choose 
 <script async src="https://faq.example.org/widget/loader.js" data-project-id="YOUR_PROJECT_ID"></script>
 ```
 
-The bottom-right button loads the FAQ when opened. Minimize or press Escape to keep the current question and answer. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles and frames.
+The bottom-right button loads the FAQ when opened. The floating panel keeps its message history in the open iframe. Each question is searched independently. Minimize or press Escape to keep the conversation. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles and frames.
 
 **Inline FAQ** — Paste the iframe where the form should appear.
 

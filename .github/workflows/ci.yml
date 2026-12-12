@@ -53,6 +53,32 @@ jobs:
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exercise both embeds on an independent website
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/widget_integration
+          ADMIN_USERNAME: ci
+        run: |
+          export ADMIN_PASSWORD_HASH="$(python -c 'import secrets; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(secrets.token_urlsafe()))')"
+          export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          python - <<'PY'
+          from database import faq_collection
+          for project, answer in [('default', 'This website provides a searchable FAQ.'), ('saaram', 'Saaram summarizes Telugu news articles.')]:
+              faq_collection.insert_one(dict(project_id=project, question="What does this website do?", answer=answer, published=True))
+          PY
+          python -m uvicorn app:app --port 8000 > "$RUNNER_TEMP/widget-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" || true' EXIT
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+          curl --silent --show-error --fail --retry 40 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/openapi.json -o /dev/null
+          WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/widget_integration.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: independent-site-screenshots
+          path: ${{ runner.temp }}/live-widget/*.png
+          if-no-files-found: error
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -73,4 +99,9 @@ jobs:
       - name: Verify cross-origin widget and keyboard controls in Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/widget-tests" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
-          NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs
+          WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-screenshots
+          path: ${{ runner.temp }}/widget-screenshots/*.png
+          if-no-files-found: error

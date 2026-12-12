@@ -7,6 +7,7 @@
   const url = new URL("./", script.src);
   url.searchParams.set("project_id", project);
   url.searchParams.set("floating", "1");
+  url.searchParams.set("v", "2");
 
   function mount() {
     if (document.getElementById("smartfaq-launcher")) return;
@@ -24,15 +25,18 @@
       </button>
       <section id="panel" role="dialog" aria-labelledby="title" hidden>
         <header>
+          <span class="assistant" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 3 2.3 5.7L18 11l-5.7 2.3L10 19l-2.3-5.7L2 11l5.7-2.3Z"/><path d="m19 2 1 2.5L22.5 5.5 20 6.5 19 9l-1-2.5-2.5-1L18 4.5Z"/></svg></span>
           <strong id="title">Website FAQ</strong>
-          <button id="minimize" type="button" aria-label="Minimize FAQ" title="Minimize">&minus;</button>
-          <button id="close" type="button" aria-label="Close and clear FAQ" title="Close and clear">&times;</button>
+          <button id="minimize" type="button" aria-label="Minimize FAQ" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="close" type="button" aria-label="Close and clear FAQ" title="Close and clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </header>
       </section>`;
 
+    if (script.dataset.title?.trim()) root.getElementById("title").textContent = script.dataset.title.trim();
+
     const styles = document.createElement("link");
     styles.rel = "stylesheet";
-    styles.href = new URL("loader.css", url).href;
+    styles.href = new URL("loader.css?v=2", url).href;
     host.hidden = true;
     styles.onload = () => { host.hidden = false; };
     root.prepend(styles);

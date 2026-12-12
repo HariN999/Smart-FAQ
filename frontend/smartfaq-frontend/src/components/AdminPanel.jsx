@@ -77,7 +77,7 @@ export default function AdminPanel({ token, onLogout }) {
       {error && <p role="alert">{error}</p>}
       {projectId && (
         <Fragment key={projectId}>
-          <EmbedSnippet projectId={projectId} />
+          <EmbedSnippet projectId={projectId} title={projects.find((project) => project._id === projectId)?.name} />
           <QuestionInbox onDraftCreated={() => setFaqRevision((v) => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
           <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
         </Fragment>
@@ -86,12 +86,16 @@ export default function AdminPanel({ token, onLogout }) {
   );
 }
 
-function EmbedSnippet({ projectId }) {
+function escapeAttribute(value) {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+}
+
+function EmbedSnippet({ projectId, title }) {
   const [feedback, setFeedback] = useState("");
   const [mode, setMode] = useState("floating");
   const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
   const snippet = mode === "floating"
-    ? `<script async src="${serviceUrl}/widget/loader.js" data-project-id="${projectId.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"></script>`
+    ? `<script async src="${serviceUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
     : `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
 
   async function copySnippet() {
