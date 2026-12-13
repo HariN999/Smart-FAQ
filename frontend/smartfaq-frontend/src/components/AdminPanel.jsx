@@ -441,10 +441,11 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
                     <input className="input" value={draft.question} required
                       onChange={(e) => setDraft({ ...draft, question: e.target.value })} />
                   </label>
-                  <label>Answer
-                    <textarea className="input" value={draft.answer} required
+                  <div>
+                    <label htmlFor="edit-faq-answer">Answer</label>
+                    <textarea id="edit-faq-answer" className="input" value={draft.answer} required
                       onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
-                  </label>
+                  </div>
                   <div className="faq-actions">
                     <button className="button" disabled={!draft.question.trim() || !draft.answer.trim()}>
                       {saving ? "Saving…" : "Save"}
