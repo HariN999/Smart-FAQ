@@ -1,5 +1,6 @@
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project_id")?.trim();
+const previewOrigin = params.get("preview_origin");
 const floating = params.get("floating") === "1";
 const form = document.querySelector("form");
 const input = document.querySelector("#question");
@@ -42,21 +43,22 @@ async function loadSettings() {
     credentials: "omit", cache: "no-store",
   });
   if (!response.ok) return;
-  const settings = await response.json();
+  renderSettings(await response.json());
+}
+
+function renderSettings(settings) {
   const theme = document.documentElement.style;
   theme.setProperty("--faq-accent", settings.accent);
   theme.setProperty("--faq-on-accent", settings.foreground);
-  if (settings.title) {
-    document.title = settings.title;
-    document.querySelector("h1").textContent = settings.title;
-  }
-  if (settings.welcome) {
-    if (greeting) greeting.lastChild.textContent = settings.welcome;
-    else if (!submitted) result.textContent = settings.welcome;
-  }
+  document.title = settings.title || "Website FAQ";
+  document.querySelector("h1").textContent = settings.title || "Search the FAQs";
+  if (greeting) greeting.lastChild.textContent = settings.welcome || "Welcome! What would you like to know?";
+  else if (!submitted) result.textContent = settings.welcome || "Search by asking a question about this website.";
   const suggestions = document.querySelector("#suggestions");
+  suggestions.replaceChildren();
   for (const question of settings.suggestions) {
     const choice = document.createElement("button");
+    choice.disabled = Boolean(previewOrigin);
     choice.type = "button";
     choice.textContent = question;
     choice.addEventListener("click", () => {
@@ -70,12 +72,28 @@ async function loadSettings() {
   }
 }
 
-if (projectId) loadSettings().catch(() => { /* Use built-in defaults if settings are unavailable. */ });
+if (previewOrigin) {
+  input.disabled = true;
+  window.addEventListener("message", (event) => {
+    if (event.source !== parent || event.origin !== previewOrigin || parent === window) return;
+    const data = event.data;
+    if (data?.type !== "smartfaq:preview" || data.projectId !== projectId) return;
+    const settings = data.settings;
+    if (!settings || !/^#[0-9a-f]{6}$/i.test(settings.accent) ||
+        typeof settings.title !== "string" || typeof settings.welcome !== "string" ||
+        !Array.isArray(settings.suggestions) || !settings.suggestions.every(item => typeof item === "string")) return;
+    // Match the public API's higher-contrast foreground for a draft accent.
+    const channels = [1, 3, 5].map(i => parseInt(settings.accent.slice(i, i + 2), 16) / 255);
+    const [r, g, b] = channels.map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    renderSettings({ ...settings, foreground: (luminance + 0.05) ** 2 > 0.0525 ? "#000000" : "#ffffff" });
+  });
+} else if (projectId) loadSettings().catch(() => { /* Use built-in defaults if settings are unavailable. */ });
 input.addEventListener("input", updateButton);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const question = input.value.trim();
-  if (busy || !projectId || !question) return;
+  if (previewOrigin || busy || !projectId || !question) return;
 
   submitted = true;
   busy = true;
