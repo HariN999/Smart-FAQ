@@ -21,17 +21,33 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     page.on("request", req => {
       if (req.method() === "PUT" || req.url().endsWith("/ask")) writes.push(new URL(req.url()).pathname);
     });
+    // Fail only the first list request to exercise recovery without losing the session.
+    await page.route("**/admin/projects", route => route.fulfill({ status: 503 }), { times: 1 });
     await page.goto("http://127.0.0.1:4173");
     await page.getByLabel("Switch to admin mode").click();
     await page.getByLabel("Username").fill("ci");
     await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Retry loading projects" }).click();
     const project = page.getByLabel("Website project");
     const frame = page.frameLocator('iframe[title="Inline FAQ preview"]');
     async function open(title) {
-      await page.getByText("Widget settings", { exact: true }).click();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
       await frame.getByRole("heading", { name: title, exact: true }).waitFor();
     }
+    const nav = page.getByRole("navigation", { name: "Project sections" });
+    await page.getByRole("region", { name: "Project overview" }).waitFor();
+    await nav.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(process.env.WIDGET_SCREENSHOTS, device + "-dashboard-overview.png") });
+    await nav.getByRole("button", { name: "FAQs", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: /Existing FAQs/ }).waitFor();
+    await nav.getByRole("button", { name: "Unanswered questions" }).click();
+    await page.getByRole("button", { name: "Refresh" }).waitFor();
+    await nav.getByRole("button", { name: "Integration" }).click();
+    await page.getByRole("button", { name: "Copy code" }).waitFor();
+    assert.equal(await page.getByLabel("Website project").inputValue(), "default");
+    assert.ok(await nav.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await open(initial.title);
     const title = "Visitor help (" + device + ")";
     const welcome = "Welcome! What would you like to know about this website?";
