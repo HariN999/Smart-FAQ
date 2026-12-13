@@ -118,7 +118,7 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
   await page.getByRole("button", { name: "Create project" }).click();
   await overview.getByRole("heading", { name: "Overview lifecycle" }).waitFor();
   await counts([0, 0, 0, 0]);
-  await overview.getByText("Add your first FAQ to get started.").waitFor();
+  await overview.getByText("Open Manage FAQs to write your first question and answer. It will be saved as a draft.").waitFor();
   const id = await page.getByLabel("Website project").inputValue();
   const reads = [];
   page.on("request", req => {
