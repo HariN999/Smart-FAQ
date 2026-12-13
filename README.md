@@ -97,6 +97,8 @@ Use the setup guide in each application folder.
 
 ## Project widget settings
 
+Open the frontend at `/admin/` (locally `http://localhost:5173/admin/`) to sign in and manage projects. The frontend root `/` serves visitor search. The production frontend build includes both pages.
+
 Select a website project in the dashboard and open **Settings**. Save a title, accent, welcome message and up to five suggested questions. Both embeds read the saved settings when loaded. Selecting a suggestion submits an ordinary question to that project. Existing projects use the built-in appearance until an admin saves settings.
 
 ## Embed a project on a website
