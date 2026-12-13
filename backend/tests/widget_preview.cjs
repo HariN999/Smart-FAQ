@@ -85,3 +85,76 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     await page.close();
   }
 });
+
+test("Overview shares list reads and follows the selected project's FAQ and review lifecycle", async (t) => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:4173");
+  await page.getByLabel("Switch to admin mode").click();
+  await page.getByLabel("Username").fill("ci");
+  await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const overview = page.getByRole("region", { name: "Project overview" });
+  const nav = page.getByRole("navigation", { name: "Project sections" });
+  const openOverview = () => nav.getByRole("button", { name: "Overview" }).click();
+  async function counts(expected) {
+    await page.waitForFunction(values => {
+      const cells = [...document.querySelectorAll(".overview-counts dd")];
+      return cells.length === 4 && cells.every((cell, i) => Number(cell.textContent) === values[i]);
+    }, expected);
+  }
+  await counts([1, 1, 0, 0]);
+  await page.getByLabel("New project name").fill("Overview lifecycle");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await overview.getByRole("heading", { name: "Overview lifecycle" }).waitFor();
+  await counts([0, 0, 0, 0]);
+  await overview.getByText("Add your first FAQ to get started.").waitFor();
+  const id = await page.getByLabel("Website project").inputValue();
+  const reads = [];
+  page.on("request", req => {
+    if (req.method() === "GET" && /\/admin\/(faqs|unanswered-questions)\?/.test(req.url())) reads.push(req.url());
+  });
+  await overview.getByRole("button", { name: "Get integration code" }).click();
+  await page.getByRole("button", { name: "Copy code" }).waitFor();
+  await openOverview();
+  await overview.getByRole("button", { name: "Manage FAQs" }).click();
+  assert.equal(reads.length, 0);
+  await page.getByPlaceholder("Question", { exact: true }).fill("Where is the manual?");
+  await page.getByPlaceholder("Answer", { exact: true }).fill("On the help page.");
+  await page.getByRole("button", { name: /Add FAQ/ }).click();
+  await openOverview();
+  await counts([1, 0, 1, 0]);
+  await overview.getByRole("button", { name: "Manage FAQs" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await openOverview();
+  await counts([1, 1, 0, 0]);
+  await overview.getByRole("button", { name: "Manage FAQs" }).click();
+  await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+  await openOverview();
+  await counts([1, 0, 1, 0]);
+  await overview.getByRole("button", { name: "Manage FAQs" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: /Delete/ }).click();
+  await openOverview();
+  await counts([0, 0, 0, 0]);
+  for (let i = 0; i < 2; i++) {
+    const res = await page.request.post("http://127.0.0.1:8000/ask", { data: { project_id: id, question: "When is opening day?" } });
+    assert.ok(res.ok());
+  }
+  await overview.getByRole("button", { name: "Review unanswered questions" }).click();
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByText("Asked 2 times").waitFor();
+  await openOverview();
+  await counts([0, 0, 0, 1]);
+  await overview.getByRole("button", { name: "Review unanswered questions" }).click();
+  await page.getByRole("button", { name: "Create draft FAQ" }).click();
+  await page.getByLabel("Answer", { exact: true }).fill("On Monday.");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await openOverview();
+  await counts([1, 0, 1, 0]);
+  await page.route("**/admin/faqs?project_id=default", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.getByLabel("Website project").selectOption("default");
+  await overview.getByRole("button", { name: "Retry counts" }).click();
+  await counts([1, 1, 0, 0]);
+});

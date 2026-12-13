@@ -751,3 +751,12 @@ body::before {
   cursor: pointer;
 }
 .dashboard-nav button[aria-current] { font-weight: 700; border-color: currentColor; }
+
+.overview-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: .75rem;
+  margin-block: 1rem;
+}
+.overview-counts div { padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.overview-counts dd { margin: .25rem 0 0; font-size: 1.4rem; font-weight: 700; }
