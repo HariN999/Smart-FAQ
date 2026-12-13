@@ -1,6 +1,6 @@
 import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 
 import { serviceUrl } from "../api/serviceUrl.js";
@@ -10,7 +10,6 @@ const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Se
 export default function AdminPanel({ token, onLogout }) {
   const [section, setSection] = useState("Overview");
   const [listAttempt, setListAttempt] = useState(0);
-  const [faqRevision, setFaqRevision] = useState(0);
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState("");
   const [name, setName] = useState("");
@@ -86,35 +85,92 @@ export default function AdminPanel({ token, onLogout }) {
         setListAttempt(value => value + 1);
       }}>Retry loading projects</button>}</p>}
       {!busy && !error && !projects.length && <p>Create your first website project to manage its FAQs.</p>}
-      {projectId && (
-        <Fragment key={projectId}>
-          <nav className="dashboard-nav" aria-label="Project sections">
-            {sections.map(item => (
-              <button key={item} type="button" aria-current={section === item ? "page" : undefined}
-                onClick={() => setSection(item)}>{item}</button>
-            ))}
-          </nav>
-          {section === "Overview" && <section aria-label="Project overview">
-            <h3>{projects.find(project => project._id === projectId)?.name}</h3>
-            <p>Project ID <code>{projectId}</code></p>
-            <p>Manage published answers in FAQs, review visitor questions in Unanswered questions, and copy this website’s widget code from Integration.</p>
-          </section>}
-          <div hidden={section !== "FAQs"}>
-            <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
-          </div>
-          <div hidden={section !== "Unanswered questions"}>
-            <QuestionInbox onDraftCreated={() => setFaqRevision(v => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
-          </div>
-          <div hidden={section !== "Integration"}>
-            <EmbedSnippet projectId={projectId} title={projects.find(project => project._id === projectId)?.name} />
-          </div>
-          <div hidden={section !== "Settings"}>
-            <WidgetSettings projectId={projectId} token={token} onAuthError={handleAuthError} />
-          </div>
-        </Fragment>
-      )}
+      {projectId && <ProjectWorkspace key={projectId} project={projects.find(item => item._id === projectId)}
+        section={section} setSection={setSection} token={token} onAuthError={handleAuthError} />}
     </div>
   );
+}
+
+function useProjectList(fetchItems, token, projectId, onAuthError) {
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetchItems(token, projectId).then(rows => {
+      if (active) {
+        setItems(rows);
+        setStatus("ready");
+      }
+    }).catch(error => {
+      if (active && !onAuthError(error)) setStatus("error");
+    });
+    return () => { active = false; };
+  }, [fetchItems, token, projectId, onAuthError, revision]);
+
+  function reload() {
+    setStatus("loading");
+    setRevision(value => value + 1);
+  }
+  return { items, setItems, status, reload };
+}
+
+function OverviewCounts({ faqs, inbox }) {
+  if (faqs.status === "error" || inbox.status === "error") {
+    return <p role="alert">Could not load project counts. <button onClick={() => {
+      if (faqs.status === "error") faqs.reload();
+      if (inbox.status === "error") inbox.reload();
+    }}>Retry counts</button></p>;
+  }
+  if (faqs.status === "loading" || inbox.status === "loading") return <p role="status">Loading project counts…</p>;
+  const total = faqs.items.length;
+  const published = faqs.items.filter(faq => faq.published !== false).length;
+  const unresolved = inbox.items.length;
+  return <>
+    <dl className="overview-counts">
+      <div><dt>Total FAQs</dt><dd>{total}</dd></div>
+      <div><dt>Published FAQs</dt><dd>{published}</dd></div>
+      <div><dt>Draft FAQs</dt><dd>{total - published}</dd></div>
+      <div><dt>Unresolved question groups</dt><dd>{unresolved}</dd></div>
+    </dl>
+    {!total && !unresolved && <p>Add your first FAQ to get started.</p>}
+  </>;
+}
+
+function ProjectWorkspace({ project, section, setSection, token, onAuthError }) {
+  const projectId = project._id;
+  const faqs = useProjectList(fetchFaqs, token, projectId, onAuthError);
+  const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
+  return <>
+    <nav className="dashboard-nav" aria-label="Project sections">
+      {sections.map(item => (
+        <button key={item} type="button" aria-current={section === item ? "page" : undefined}
+          onClick={() => setSection(item)}>{item}</button>
+      ))}
+    </nav>
+    {section === "Overview" && <section aria-label="Project overview">
+      <h3>{project.name}</h3>
+      <p>Project ID <code>{projectId}</code></p>
+      <OverviewCounts faqs={faqs} inbox={inbox} />
+      <div className="dashboard-nav" aria-label="Project shortcuts">
+        <button onClick={() => setSection("FAQs")}>Manage FAQs</button>
+        <button onClick={() => setSection("Unanswered questions")}>Review unanswered questions</button>
+        <button onClick={() => setSection("Integration")}>Get integration code</button>
+      </div>
+    </section>}
+    <div hidden={section !== "FAQs"}>
+      <ProjectFaqs list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
+    </div>
+    <div hidden={section !== "Unanswered questions"}>
+      <QuestionInbox list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
+    </div>
+    <div hidden={section !== "Integration"}>
+      <EmbedSnippet projectId={projectId} title={project.name} />
+    </div>
+    <div hidden={section !== "Settings"}>
+      <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
+    </div>
+  </>;
 }
 
 function escapeAttribute(value) {
@@ -161,29 +217,8 @@ function EmbedSnippet({ projectId, title }) {
   );
 }
 
-function QuestionInbox({ token, projectId, onAuthError, onDraftCreated }) {
-  const [questions, setQuestions] = useState([]);
-  const [status, setStatus] = useState("loading");
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetchUnansweredQuestions(token, projectId).then((items) => {
-      if (active) {
-        setQuestions(items);
-        setStatus("ready");
-      }
-    }).catch((err) => {
-      if (active && !onAuthError(err)) setStatus("error");
-    });
-    return () => { active = false; };
-  }, [token, projectId, revision, onAuthError]);
-
-  function refresh() {
-    setStatus("loading");
-    setRevision((value) => value + 1);
-  }
-
+function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list }) {
+  const { items: questions, setItems: setQuestions, status, reload: refresh } = list;
   return (
     <section aria-label="Unanswered questions">
       <hr className="divider" />
@@ -208,9 +243,8 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated }) {
   );
 }
 
-function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
-  const [faqs, setFaqs] = useState(null);
-  const [listError, setListError] = useState("");
+function ProjectFaqs({ token, projectId, onAuthError, list }) {
+  const { items: faqs, setItems: setFaqs, status, reload } = list;
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
@@ -252,21 +286,6 @@ function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
     }
   }
 
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let active = true;
-    fetchFaqs(token, projectId).then((items) => {
-      if (active) {
-        setFaqs(items);
-        setListError("");
-      }
-    }).catch((err) => {
-      if (!active || onAuthError(err)) return;
-      setListError("Could not load FAQs.");
-    });
-    return () => { active = false; };
-  }, [token, projectId, revision, inboxRevision, onAuthError]);
-
   async function handleAdd() {
     if (!question.trim() || !answer.trim()) {
       alert("Please fill in both question and answer");
@@ -278,7 +297,7 @@ function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
       await addFaq(token, projectId, { question: question.trim(), answer: answer.trim() });
       setQuestion("");
       setAnswer("");
-      setRevision((value) => value + 1);
+      reload();
     } catch (error) {
       if (onAuthError(error)) return;
       console.error("Error adding FAQ:", error);
@@ -293,7 +312,7 @@ function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
     
     try {
       await deleteFaq(token, projectId, id);
-      setRevision((value) => value + 1);
+      reload();
     } catch (error) {
       if (onAuthError(error)) return;
       console.error("Error deleting FAQ:", error);
@@ -301,8 +320,8 @@ function ProjectFaqs({ token, projectId, onAuthError, inboxRevision }) {
     }
   }
 
-  if (listError) return <p role="alert">{listError} <button onClick={() => setRevision((v) => v + 1)}>Retry</button></p>;
-  if (!faqs) return <p role="status">Loading FAQs…</p>;
+  if (status === "error") return <p role="alert">Could not load FAQs. <button onClick={reload}>Retry</button></p>;
+  if (status === "loading") return <p role="status">Loading FAQs…</p>;
 
   return (
     <div>
