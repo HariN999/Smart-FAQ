@@ -93,6 +93,7 @@ jobs:
             api_pid=$!
             curl --silent --fail --retry 40 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/openapi.json -o /dev/null
             ONBOARDING_DEVICE="$device" WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/first_project.cjs
+            ONBOARDING_DEVICE="$device" WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/faq_filters.cjs
           done
       - uses: actions/upload-artifact@v4
         with:
