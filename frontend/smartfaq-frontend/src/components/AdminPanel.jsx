@@ -63,6 +63,10 @@ export default function AdminPanel({ token, onLogout }) {
         <h2>Admin Dashboard</h2>
         <button className="button faq-secondary" onClick={() => onLogout()}>Logout</button>
       </div>
+      {!busy && !error && !projects.length && <div>
+        <h3>Create your first website project</h3>
+        <p>Enter your website’s name below. Next you’ll add an answer, publish it and copy the widget script for that site.</p>
+      </div>}
       <div className="project-controls">
         <label>Website project
           <select className="input" value={projectId} disabled={busy || !projects.length}
@@ -84,7 +88,6 @@ export default function AdminPanel({ token, onLogout }) {
         setBusy(true);
         setListAttempt(value => value + 1);
       }}>Retry loading projects</button>}</p>}
-      {!busy && !error && !projects.length && <p>Create your first website project to manage its FAQs.</p>}
       {projectId && <ProjectWorkspace key={projectId} project={projects.find(item => item._id === projectId)}
         section={section} setSection={setSection} token={token} onAuthError={handleAuthError} />}
     </div>
@@ -133,12 +136,19 @@ function OverviewCounts({ faqs, inbox }) {
       <div><dt>Draft FAQs</dt><dd>{total - published}</dd></div>
       <div><dt>Unresolved question groups</dt><dd>{unresolved}</dd></div>
     </dl>
-    {!total && !unresolved && <p>Add your first FAQ to get started.</p>}
+    {!total && <p>Open Manage FAQs to write your first question and answer. It will be saved as a draft.</p>}
+    {total > 0 && !published && <p>Your drafts are saved. Open Manage FAQs to review an answer and publish it for visitors.</p>}
+    {published === 1 && <p>Your widget can answer a published FAQ. Get the integration code to add it to your website.</p>}
   </>;
 }
 
 function ProjectWorkspace({ project, section, setSection, token, onAuthError }) {
   const projectId = project._id;
+  const [embedMode, setEmbedMode] = useState("floating");
+  function openFloatingScript() {
+    setEmbedMode("floating");
+    setSection("Integration");
+  }
   const faqs = useProjectList(fetchFaqs, token, projectId, onAuthError);
   const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
   return <>
@@ -155,17 +165,17 @@ function ProjectWorkspace({ project, section, setSection, token, onAuthError }) 
       <div className="dashboard-nav" aria-label="Project shortcuts">
         <button onClick={() => setSection("FAQs")}>Manage FAQs</button>
         <button onClick={() => setSection("Unanswered questions")}>Review unanswered questions</button>
-        <button onClick={() => setSection("Integration")}>Get integration code</button>
+        <button onClick={openFloatingScript}>Get integration code</button>
       </div>
     </section>}
     <div hidden={section !== "FAQs"}>
-      <ProjectFaqs list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
+      <ProjectFaqs openFloatingScript={openFloatingScript} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
     </div>
     <div hidden={section !== "Unanswered questions"}>
       <QuestionInbox list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
     </div>
     <div hidden={section !== "Integration"}>
-      <EmbedSnippet projectId={projectId} title={project.name} />
+      <EmbedSnippet mode={embedMode} setMode={setEmbedMode} projectId={projectId} title={project.name} />
     </div>
     <div hidden={section !== "Settings"}>
       <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
@@ -177,9 +187,8 @@ function escapeAttribute(value) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
-function EmbedSnippet({ projectId, title }) {
-  const [feedback, setFeedback] = useState("");
-  const [mode, setMode] = useState("floating");
+function EmbedSnippet({ projectId, title, mode, setMode }) {
+  const [feedback, setFeedback] = useState(null);
   const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
   const snippet = mode === "floating"
     ? `<script async src="${serviceUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
@@ -188,9 +197,9 @@ function EmbedSnippet({ projectId, title }) {
   async function copySnippet() {
     try {
       await navigator.clipboard.writeText(snippet);
-      setFeedback("Copied.");
+      setFeedback({ snippet, message: "Copied." });
     } catch {
-      setFeedback("Select the embed code and copy it manually.");
+      setFeedback({ snippet, message: "Select the embed code and copy it manually." });
     }
   }
 
@@ -200,7 +209,7 @@ function EmbedSnippet({ projectId, title }) {
       <label>Display
         <select className="input" value={mode} onChange={(event) => {
           setMode(event.target.value);
-          setFeedback("");
+          setFeedback(null);
         }}>
           <option value="floating">Floating button</option>
           <option value="inline">Inline FAQ</option>
@@ -212,7 +221,7 @@ function EmbedSnippet({ projectId, title }) {
         <textarea readOnly rows={3} value={snippet} onFocus={(event) => event.target.select()} />
       </label>
       <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>
-      <span role="status">{feedback}</span>
+      <span role="status">{feedback?.snippet === snippet && feedback.message}</span>
     </section>
   );
 }
@@ -243,7 +252,7 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list }) 
   );
 }
 
-function ProjectFaqs({ token, projectId, onAuthError, list }) {
+function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }) {
   const { items: faqs, setItems: setFaqs, status, reload } = list;
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -328,6 +337,7 @@ function ProjectFaqs({ token, projectId, onAuthError, list }) {
       <hr className="divider" />
 
       <h3>➕ Add New FAQ</h3>
+      {!faqs.length && <p>Write a question a visitor might ask and the answer you want them to receive.</p>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "24px" }}>
         <input
@@ -338,6 +348,7 @@ function ProjectFaqs({ token, projectId, onAuthError, list }) {
             borderRadius: "var(--radius-md)",
             border: "1px solid var(--border)"
           }}
+          aria-label="New FAQ question"
           placeholder="Question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -354,6 +365,7 @@ function ProjectFaqs({ token, projectId, onAuthError, list }) {
             fontFamily: "inherit",
             resize: "vertical"
           }}
+          aria-label="New FAQ answer"
           placeholder="Answer"
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
@@ -372,6 +384,12 @@ function ProjectFaqs({ token, projectId, onAuthError, list }) {
       <h3 style={{ marginTop: "40px", marginBottom: "16px" }}>
         📚 Existing FAQs ({faqs.length})
       </h3>
+      {faqs.length > 0 && faqs.every(faq => faq.published === false) &&
+        <p>Review a draft below, then choose Publish to make its answer available to visitors.</p>}
+      {faqs.filter(faq => faq.published !== false).length === 1 && <div className="dashboard-nav">
+        <span>Your first FAQ is published.</span>
+        <button onClick={openFloatingScript}>Get floating widget script</button>
+      </div>}
       {publicationError && <p role="alert">{publicationError}</p>}
 
       {faqs.length === 0 ? (

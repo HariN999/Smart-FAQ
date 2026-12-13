@@ -99,6 +99,8 @@ Use the setup guide in each application folder.
 
 Open the frontend at `/admin/` (locally `http://localhost:5173/admin/`) to sign in and manage projects. The frontend root `/` serves visitor search. The production frontend build includes both pages.
 
+For a new website, create its project, open **Manage FAQs**, and add a question and answer. Review the draft and choose **Publish**. Choose **Get floating widget script**, then **Copy code** in Integration and paste it before the closing body tag on your website. Returning admins can select the project and resume from its Overview.
+
 Select a website project in the dashboard and open **Settings**. Save a title, accent, welcome message and up to five suggested questions. Both embeds read the saved settings when loaded. Selecting a suggestion submits an ordinary question to that project. Existing projects use the built-in appearance until an admin saves settings.
 
 ## Embed a project on a website
