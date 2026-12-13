@@ -644,9 +644,9 @@ body::before {
 }
 
 .project-header { justify-content: space-between; margin-bottom: 1.5rem; }
-.project-controls label { display: grid; gap: .4rem; flex: 1; min-width: 0; }
+.project-controls label, .faq-filters label { display: grid; gap: .4rem; flex: 1; min-width: 0; }
 .project-controls form { flex: 2; }
-.project-controls .input { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.project-controls .input, .faq-filters .input { width: 100%; padding: .65rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); }
 
 .embed-snippet { margin-top: 1rem; }
 .embed-snippet summary { cursor: pointer; font-weight: 600; }
@@ -715,4 +715,11 @@ body::before {
   display: inline-block;
   margin-top: 1rem;
   color: var(--text-secondary);
+}
+
+.faq-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: .75rem;
+  margin-block: 1rem .5rem;
 }

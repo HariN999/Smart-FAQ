@@ -254,6 +254,8 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list }) 
 
 function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }) {
   const { items: faqs, setItems: setFaqs, status, reload } = list;
+  const [search, setSearch] = useState("");
+  const [publication, setPublication] = useState("all");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
@@ -332,6 +334,13 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
   if (status === "error") return <p role="alert">Could not load FAQs. <button onClick={reload}>Retry</button></p>;
   if (status === "loading") return <p role="status">Loading FAQs…</p>;
 
+  const query = search.trim().toLowerCase();
+  const matches = faqs.filter(faq => {
+    const state = faq.published === false ? "draft" : "published";
+    return (publication === "all" || publication === state) &&
+      (faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query));
+  });
+
   return (
     <div>
       <hr className="divider" />
@@ -382,8 +391,25 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
       </div>
 
       <h3 style={{ marginTop: "40px", marginBottom: "16px" }}>
-        📚 Existing FAQs ({faqs.length})
+        📚 Existing FAQs
       </h3>
+      {faqs.length > 0 && <>
+        <div className="faq-filters">
+          <label>Search questions and answers
+            <input className="input" type="search" value={search} disabled={Boolean(draft)}
+              onChange={event => setSearch(event.target.value)} />
+          </label>
+          <label>Publication status
+            <select className="input" value={publication} disabled={Boolean(draft)}
+              onChange={event => setPublication(event.target.value)}>
+              <option value="all">All</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+        </div>
+        <p role="status">Showing {matches.length} of {faqs.length} FAQs</p>
+      </>}
       {faqs.length > 0 && faqs.every(faq => faq.published === false) &&
         <p>Review a draft below, then choose Publish to make its answer available to visitors.</p>}
       {faqs.filter(faq => faq.published !== false).length === 1 && <div className="dashboard-nav">
@@ -397,9 +423,17 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
           <div className="empty-state-icon">📭</div>
           <p>No FAQs yet. Add your first one above!</p>
         </div>
+      ) : matches.length === 0 ? (
+        <div className="empty-state">
+          <p>No FAQs match these filters.</p>
+          <button className="button faq-secondary" onClick={() => {
+            setSearch("");
+            setPublication("all");
+          }}>Clear filters</button>
+        </div>
       ) : (
         <ul className="faq-list">
-          {faqs.map((faq) => draft?._id === faq._id ? (
+          {matches.map((faq) => draft?._id === faq._id ? (
             <li key={faq._id} className="faq-item">
               <form className="faq-editor" onSubmit={handleSave}>
                 <fieldset disabled={saving}>
@@ -407,10 +441,11 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
                     <input className="input" value={draft.question} required
                       onChange={(e) => setDraft({ ...draft, question: e.target.value })} />
                   </label>
-                  <label>Answer
-                    <textarea className="input" value={draft.answer} required
+                  <div>
+                    <label htmlFor="edit-faq-answer">Answer</label>
+                    <textarea id="edit-faq-answer" className="input" value={draft.answer} required
                       onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
-                  </label>
+                  </div>
                   <div className="faq-actions">
                     <button className="button" disabled={!draft.question.trim() || !draft.answer.trim()}>
                       {saving ? "Saving…" : "Save"}

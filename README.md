@@ -154,6 +154,8 @@ Choose a website in **Admin Dashboard → Website project**, or enter a name and
 * `PATCH /admin/faqs/{faq_id}/publication` — Set `published` to true or false
 * `DELETE /admin/faqs/{faq_id}`
 
+In **FAQs**, search by question or answer and choose **All**, **Published** or **Draft**. The matching count applies to the selected website project. Save or cancel an open edit before adjusting filters.
+
 Select **Publish** in the dashboard to make a draft searchable. **Unpublish** removes it from public search on the next question. Existing FAQs without a publication field are treated as published.
 
 ---
