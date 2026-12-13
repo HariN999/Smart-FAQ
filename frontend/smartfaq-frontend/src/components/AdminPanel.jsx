@@ -5,7 +5,11 @@ import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject,
 
 import { serviceUrl } from "../api/serviceUrl.js";
 
+const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Settings"];
+
 export default function AdminPanel({ token, onLogout }) {
+  const [section, setSection] = useState("Overview");
+  const [listAttempt, setListAttempt] = useState(0);
   const [faqRevision, setFaqRevision] = useState(0);
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState("");
@@ -29,12 +33,12 @@ export default function AdminPanel({ token, onLogout }) {
       setProjectId((items.find((p) => p._id === "default") ?? items[0])?._id ?? "");
     }).catch((err) => {
       if (!active || handleAuthError(err)) return;
-      setError("Could not load projects. Refresh to retry.");
+      setError("Could not load projects.");
     }).finally(() => {
       if (active) setBusy(false);
     });
     return () => { active = false; };
-  }, [token, handleAuthError]);
+  }, [token, handleAuthError, listAttempt]);
 
   async function handleCreate(event) {
     event.preventDefault();
@@ -68,20 +72,45 @@ export default function AdminPanel({ token, onLogout }) {
             {projects.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
           </select>
         </label>
-        <form onSubmit={handleCreate}>
+        {(section === "Overview" || !projectId) && <form onSubmit={handleCreate}>
           <label>New project name
             <input className="input" value={name} required onChange={(e) => setName(e.target.value)} />
           </label>
           <button className="button" disabled={busy || !name.trim()}>Create project</button>
-        </form>
+        </form>}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {busy && <p role="status">Loading project…</p>}
+      {error && <p role="alert">{error} {!projects.length && <button type="button" onClick={() => {
+        setError("");
+        setBusy(true);
+        setListAttempt(value => value + 1);
+      }}>Retry loading projects</button>}</p>}
+      {!busy && !error && !projects.length && <p>Create your first website project to manage its FAQs.</p>}
       {projectId && (
         <Fragment key={projectId}>
-          <WidgetSettings projectId={projectId} token={token} onAuthError={handleAuthError} />
-          <EmbedSnippet projectId={projectId} title={projects.find((project) => project._id === projectId)?.name} />
-          <QuestionInbox onDraftCreated={() => setFaqRevision((v) => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
-          <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
+          <nav className="dashboard-nav" aria-label="Project sections">
+            {sections.map(item => (
+              <button key={item} type="button" aria-current={section === item ? "page" : undefined}
+                onClick={() => setSection(item)}>{item}</button>
+            ))}
+          </nav>
+          {section === "Overview" && <section aria-label="Project overview">
+            <h3>{projects.find(project => project._id === projectId)?.name}</h3>
+            <p>Project ID <code>{projectId}</code></p>
+            <p>Manage published answers in FAQs, review visitor questions in Unanswered questions, and copy this website’s widget code from Integration.</p>
+          </section>}
+          <div hidden={section !== "FAQs"}>
+            <ProjectFaqs inboxRevision={faqRevision} token={token} projectId={projectId} onAuthError={handleAuthError} />
+          </div>
+          <div hidden={section !== "Unanswered questions"}>
+            <QuestionInbox onDraftCreated={() => setFaqRevision(v => v + 1)} token={token} projectId={projectId} onAuthError={handleAuthError} />
+          </div>
+          <div hidden={section !== "Integration"}>
+            <EmbedSnippet projectId={projectId} title={projects.find(project => project._id === projectId)?.name} />
+          </div>
+          <div hidden={section !== "Settings"}>
+            <WidgetSettings projectId={projectId} token={token} onAuthError={handleAuthError} />
+          </div>
         </Fragment>
       )}
     </div>
@@ -110,8 +139,8 @@ function EmbedSnippet({ projectId, title }) {
   }
 
   return (
-    <details className="embed-snippet">
-      <summary>Embed on your website</summary>
+    <section className="embed-snippet" aria-label="Integration">
+      <h3>Embed on your website</h3>
       <label>Display
         <select className="input" value={mode} onChange={(event) => {
           setMode(event.target.value);
@@ -128,7 +157,7 @@ function EmbedSnippet({ projectId, title }) {
       </label>
       <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>
       <span role="status">{feedback}</span>
-    </details>
+    </section>
   );
 }
 

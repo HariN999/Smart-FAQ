@@ -66,8 +66,8 @@ export default function WidgetSettings({ projectId, token, onAuthError }) {
     }
   }
 
-  return <details className="embed-snippet">
-    <summary>Widget settings</summary>
+  return <section className="embed-snippet" aria-label="Widget settings">
+    <h3>Widget settings</h3>
     {form ? <form onSubmit={save}>
       <fieldset disabled={saving}>
         <label>Widget title<input className="input" value={form.title} maxLength={80} placeholder="Use default title" onChange={(e) => change("title", e.target.value)} /></label>
@@ -84,5 +84,5 @@ export default function WidgetSettings({ projectId, token, onAuthError }) {
       </section>
     </form> : status ? <button onClick={() => { setStatus(""); setAttempt(attempt + 1); }}>Retry</button> : <p>Loading settings…</p>}
     <p role="status">{status}</p>
-  </details>;
+  </section>;
 }

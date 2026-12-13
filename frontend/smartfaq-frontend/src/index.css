@@ -734,3 +734,20 @@ body::before {
   max-width: 100%;
   flex-wrap: wrap;
 }
+
+.dashboard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: 1.25rem;
+}
+.dashboard-nav button {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: .55rem .85rem;
+  cursor: pointer;
+}
+.dashboard-nav button[aria-current] { font-weight: 700; border-color: currentColor; }
