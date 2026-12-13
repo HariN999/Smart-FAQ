@@ -24,7 +24,11 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     // Fail only the first list request to exercise recovery without losing the session.
     await page.route("**/admin/projects", route => route.fulfill({ status: 503 }), { times: 1 });
     await page.goto("http://127.0.0.1:4173");
-    await page.getByLabel("Switch to admin mode").click();
+    await page.getByLabel("Question input").waitFor();
+    assert.equal(await page.getByLabel("Password").count(), 0);
+    await page.getByRole("link", { name: "Administrator sign in" }).click();
+    assert.equal(new URL(page.url()).pathname, "/admin/");
+    assert.equal(await page.getByLabel("Question input").count(), 0);
     await page.getByLabel("Username").fill("ci");
     await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -82,6 +86,12 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     assert.deepEqual(await persisted("default"), { ...initial, title });
     assert.deepEqual(await persisted("saaram"), other);
     assert.deepEqual(writes, ["/admin/projects/default/widget-settings"]);
+    await page.reload();
+    await page.getByRole("navigation", { name: "Project sections" }).waitFor();
+    await page.getByRole("button", { name: "Logout" }).click();
+    await page.reload();
+    await page.getByRole("button", { name: "Sign in" }).waitFor();
+    assert.equal(await page.getByRole("navigation", { name: "Project sections" }).count(), 0);
     await page.close();
   }
 });
@@ -90,8 +100,7 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto("http://127.0.0.1:4173");
-  await page.getByLabel("Switch to admin mode").click();
+  await page.goto("http://127.0.0.1:4173/admin/");
   await page.getByLabel("Username").fill("ci");
   await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
