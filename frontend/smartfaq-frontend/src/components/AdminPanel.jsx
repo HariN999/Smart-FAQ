@@ -13,7 +13,8 @@ export default function AdminPanel({ token, onLogout }) {
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState("");
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [listStatus, setListStatus] = useState("loading");
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   const handleAuthError = useCallback((err) => {
@@ -29,20 +30,19 @@ export default function AdminPanel({ token, onLogout }) {
     fetchProjects(token).then((items) => {
       if (!active) return;
       setProjects(items);
+      setListStatus("ready");
       setProjectId((items.find((p) => p._id === "default") ?? items[0])?._id ?? "");
     }).catch((err) => {
       if (!active || handleAuthError(err)) return;
-      setError("Could not load projects.");
-    }).finally(() => {
-      if (active) setBusy(false);
+      setListStatus("error");
     });
     return () => { active = false; };
   }, [token, handleAuthError, listAttempt]);
 
   async function handleCreate(event) {
     event.preventDefault();
-    if (busy || !name.trim()) return;
-    setBusy(true);
+    if (listStatus !== "ready" || creating || !name.trim()) return;
+    setCreating(true);
     setError("");
     try {
       const project = await createProject(token, name.trim());
@@ -53,7 +53,7 @@ export default function AdminPanel({ token, onLogout }) {
       if (handleAuthError(err)) return;
       setError("Could not create the project. Please try again.");
     } finally {
-      setBusy(false);
+      setCreating(false);
     }
   }
 
@@ -63,31 +63,32 @@ export default function AdminPanel({ token, onLogout }) {
         <h2>Admin Dashboard</h2>
         <button className="button faq-secondary" onClick={() => onLogout()}>Logout</button>
       </div>
-      {!busy && !error && !projects.length && <div>
+      {listStatus === "ready" && !projects.length && <div>
         <h3>Create your first website project</h3>
         <p>Enter your website’s name below. Next you’ll add an answer, publish it and copy the widget script for that site.</p>
       </div>}
       <div className="project-controls">
         <label>Website project
-          <select className="input" value={projectId} disabled={busy || !projects.length}
+          <select className="input" value={projectId} disabled={listStatus !== "ready" || creating || !projects.length}
             onChange={(event) => setProjectId(event.target.value)}>
             {!projects.length && <option value="">No projects loaded</option>}
             {projects.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
           </select>
         </label>
-        {(section === "Overview" || !projectId) && <form onSubmit={handleCreate}>
+        {listStatus === "ready" && (section === "Overview" || !projectId) && <form onSubmit={handleCreate}>
           <label>New project name
             <input className="input" value={name} required onChange={(e) => setName(e.target.value)} />
           </label>
-          <button className="button" disabled={busy || !name.trim()}>Create project</button>
+          <button className="button" disabled={creating || !name.trim()}>Create project</button>
         </form>}
       </div>
-      {busy && <p role="status">Loading project…</p>}
-      {error && <p role="alert">{error} {!projects.length && <button type="button" onClick={() => {
-        setError("");
-        setBusy(true);
+      {listStatus === "loading" && <p role="status">Loading projects…</p>}
+      {listStatus === "error" && <p role="alert">Could not load projects. <button type="button" onClick={() => {
+        setListStatus("loading");
         setListAttempt(value => value + 1);
-      }}>Retry loading projects</button>}</p>}
+      }}>Retry loading projects</button></p>}
+      {creating && <p role="status">Creating project…</p>}
+      {error && <p role="alert">{error}</p>}
       {projectId && <ProjectWorkspace key={projectId} project={projects.find(item => item._id === projectId)}
         section={section} setSection={setSection} token={token} onAuthError={handleAuthError} />}
     </div>
