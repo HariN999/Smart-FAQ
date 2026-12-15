@@ -79,6 +79,8 @@ jobs:
             "${compose[@]}" up -d --wait --wait-timeout 120
             check_answer
           fi
+          # Reuse the published FAQ created above and the same authenticated installation.
+          source backend/tests/compose_recovery.sh
       - name: Show service output on failure
         if: failure()
         run: docker ps -aq --filter name=faq-ci-app | xargs -r docker logs

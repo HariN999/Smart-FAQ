@@ -275,3 +275,40 @@ MIT License
 ## 👤 Author
 
 **Hariharan Narlakanti**
+
+### Back up and restore the application database
+
+Use a maintenance window. Stop every Smart-FAQ app instance and any other writers to the selected database before the dump. Public questions can write inbox entries and cached embeddings. Keep MongoDB running. Use compatible MongoDB server and Database Tools versions for recovery. The following procedure uses the tools in the same MongoDB 8.0 image as the bundled installation.
+
+1. Prepare a private directory outside the checkout, for example `$HOME/.smartfaq/backups`, with mode 700. Set `umask 077`. Create a mode-600 `source.json` there containing one field, for example `{"uri":"mongodb://USER:ENCODED_PASSWORD@mongo:27017/?authSource=admin"}`. Replace the example credentials using a private editor. Supply the server URI without a database path. Set `database` below to the database named in the app's `MONGODB_URI` (default `smartfaq`). For external MongoDB, use its reachable address, TLS options and authentication database. The source account needs read access to all application collections and their metadata.
+2. From the repository root, choose the network that can reach the server. For bundled MongoDB, use the installation's Compose network, usually `<compose-project>_default`. Stop the app with the same Compose files and project name used at installation, for example `docker compose -f compose.yaml -f compose.mongo.yaml stop app`. For external MongoDB, use `docker compose stop app`.
+3. Make a new private archive. Run the following in a shell with `set -e` so a failed command stops the procedure.
+
+```sh
+set -e
+umask 077
+private="$HOME/.smartfaq/backups"
+database=smartfaq
+network=smart-faq_default     # substitute your actual Docker network
+archive_dir=$(mktemp -d "$private/backup.XXXXXXXX")
+archive_tool() {
+  docker run --rm -i --network "$network" \
+    -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \
+    -v "$1:/run/tools.json:ro" mongo:8.0 \
+    sh /run/archive.sh "$2" "$database" /run/tools.json
+}
+archive_tool "$private/source.json" backup > "$archive_dir/database.partial"
+mv "$archive_dir/database.partial" "$archive_dir/database.archive.gz"
+(cd "$archive_dir" && shasum -a 256 database.archive.gz > SHA256SUMS)
+```
+
+Restart the original app after a successful backup (or explicitly resume it after investigating a failed dump). Treat a partial file as incomplete. Store the archive and checksum together in protected off-host storage. The archive contains FAQ content and visitor questions. Store admin configuration, database credentials and TLS material separately in your secret backup. The database archive alone cannot recreate those credentials.
+
+**Restore drill.** Provision a fresh compatible MongoDB instance with its own storage and credentials. Keep it isolated from writers and leave the original database available. Create a separate private `target.json` pointing to the recovery server, with permissions to list and create collections, insert documents and create indexes. Set `network` to a network that can reach that server. Use the same application database name as the backup. Run from the repository root with the function above.
+
+```sh
+(cd "$archive_dir" && shasum -a 256 -c SHA256SUMS)
+archive_tool "$private/target.json" restore < "$archive_dir/database.archive.gz"
+```
+
+The restore refuses a populated destination. If it fails partway, investigate the error and repeat with a fresh empty destination. Start an isolated app using the same application version and a private configuration pointing to the recovered database. Check project names, published and draft FAQs, widget settings, grouped questions and a known public answer for each project. Keep the original installation serving until a planned cutover. For a cutover, keep writers stopped from the final backup through verification, then point the app at the verified recovery database and check `/healthz` before reopening traffic.
