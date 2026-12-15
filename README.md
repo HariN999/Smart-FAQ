@@ -118,6 +118,48 @@ Open [visitor search](http://localhost:8080/) or [administration](http://localho
 
 The Docker CI job builds from a clean checkout, starts a disposable external MongoDB, initializes the database and passes fresh credentials at runtime. Chrome signs in, creates and publishes a FAQ, retrieves the answer on the visitor page, then runs both generated embeds on another origin. See the [image workflow](.github/workflows/docker-image.yml) and [browser smoke test](backend/tests/docker_image.cjs).
 
+## Install with Docker Compose
+
+Use Docker Compose 2.30 or later. Run the image build and password setup above first, then point Compose to that private configuration. Use absolute paths and keep the configuration directory outside your checkout. The application listens on loopback at port 8080 by default. Set `SMARTFAQ_PORT` before startup to use a different port.
+
+```bash
+export SMARTFAQ_ENV_FILE="$HOME/.config/smartfaq/admin.env"
+```
+
+### Bundled MongoDB
+
+Create a private MongoDB configuration file and append its connection URI to the new application file once. The generated password is hexadecimal, so it can be used in the URI as written.
+
+```bash
+export SMARTFAQ_MONGO_ENV_FILE="$HOME/.config/smartfaq/mongo.env"
+(
+  umask 077
+  mongo_password="$(openssl rand -hex 32)"
+  printf 'MONGO_INITDB_ROOT_USERNAME=smartfaq
+MONGO_INITDB_ROOT_PASSWORD=%s
+' \
+    "$mongo_password" > "$SMARTFAQ_MONGO_ENV_FILE"
+  printf 'MONGODB_URI=mongodb://smartfaq:%s@mongo:27017/smartfaq?authSource=admin
+' \
+    "$mongo_password" >> "$SMARTFAQ_ENV_FILE"
+)
+docker compose -f compose.yaml -f compose.mongo.yaml run --rm app python migrate_default_project.py
+docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait
+```
+
+Compose waits for the bundled database before starting the application. MongoDB uses the named `mongo-data` volume and has no published host port. Use the same two Compose files and project name on subsequent runs. Ordinary `down` retains the database volume. `down -v` deletes it. The credentials in `mongo.env` initialize a fresh volume. Changing the file later requires a corresponding MongoDB password rotation.
+
+### External MongoDB
+
+Add a single `MONGODB_URI` entry to the private application file using the operator-provided address and database name. Use an address reachable from the container. Store values as plain `KEY=value` lines without shell quotes. Compose reads the file as-is, including the dollar signs in the admin password hash.
+
+```bash
+docker compose run --rm app python migrate_default_project.py
+docker compose up -d --wait
+```
+
+Initialize a clean database before serving traffic. For a database with existing data, take a backup before running initialization because the migration assigns legacy unscoped FAQs to the default project. Repeating the migration preserves existing projects and scoped FAQs. After startup, open [visitor search](http://localhost:8080/) or [administration](http://localhost:8080/admin/). Compose checks application readiness at `/healthz`, which returns HTTP 503 if MongoDB is unavailable.
+
 ## ⚙️ Setup Instructions
 
 Use the setup guide in each application folder.

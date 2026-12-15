@@ -1,0 +1,84 @@
+name: Compose installation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [bundled, external]
+    env:
+      DATABASE_MODE: ${{ matrix.database }}
+      SMARTFAQ_PORT: 18080
+      COMPOSE_PROJECT_NAME: faq-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build, initialize and verify the installation
+        run: |
+          set -eu
+          export SMARTFAQ_ENV_FILE="$RUNNER_TEMP/admin.env"
+          export SMARTFAQ_MONGO_ENV_FILE="$RUNNER_TEMP/mongo.env"
+          umask 077
+          touch "$SMARTFAQ_ENV_FILE" "$SMARTFAQ_MONGO_ENV_FILE"
+          compose=(docker compose -f compose.yaml)
+          if [[ "$DATABASE_MODE" == bundled ]]; then
+            compose+=(-f compose.mongo.yaml)
+          fi
+          "${compose[@]}" build app
+          export SMOKE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$SMOKE_PASSWORD"
+          hash="$(docker run --rm -e SMOKE_PASSWORD smartfaq:local python -c 'import os; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(os.environ["SMOKE_PASSWORD"]))')"
+          jwt="$(openssl rand -hex 32)"
+          mongo_password="$(openssl rand -hex 32)"
+          echo "::add-mask::$hash"
+          echo "::add-mask::$jwt"
+          echo "::add-mask::$mongo_password"
+          printf 'MONGO_INITDB_ROOT_USERNAME=smartfaq\nMONGO_INITDB_ROOT_PASSWORD=%s\n' "$mongo_password" > "$SMARTFAQ_MONGO_ENV_FILE"
+          db_host=mongo
+          if [[ "$DATABASE_MODE" == external ]]; then
+            db_host=external-mongo
+          fi
+          printf 'ADMIN_USERNAME=ci\nADMIN_PASSWORD_HASH=%s\nJWT_SECRET_KEY=%s\nMONGODB_URI=mongodb://smartfaq:%s@%s:27017/smartfaq?authSource=admin\n' \
+            "$hash" "$jwt" "$mongo_password" "$db_host" > "$SMARTFAQ_ENV_FILE"
+
+          if [[ "$DATABASE_MODE" == external ]]; then
+            "${compose[@]}" create app
+            docker run -d --name external-mongo --network faq-ci_default --env-file "$SMARTFAQ_MONGO_ENV_FILE" mongo:8.0
+          fi
+          "${compose[@]}" run --rm app python migrate_default_project.py
+          "${compose[@]}" up -d --wait --wait-timeout 120
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test backend/tests/docker_image.cjs
+
+          check_answer() {
+            curl --fail --silent --show-error http://localhost:18080/healthz
+            curl --fail --silent --show-error http://localhost:18080/ask \
+              -H 'Content-Type: application/json' -d '{"question":"When does the library open?","project_id":"default"}' |
+              python3 -c 'import json,sys; assert json.load(sys.stdin)["answer"] == "The library opens at nine."'
+          }
+
+          "${compose[@]}" stop app
+          "${compose[@]}" start app
+          "${compose[@]}" up -d --wait --wait-timeout 120
+          check_answer
+          "${compose[@]}" up -d --force-recreate --no-deps --wait --wait-timeout 120 app
+          check_answer
+          if [[ "$DATABASE_MODE" == bundled ]]; then
+            "${compose[@]}" down
+            "${compose[@]}" up -d --wait --wait-timeout 120
+            check_answer
+          fi
+      - name: Show service output on failure
+        if: failure()
+        run: docker ps -aq --filter name=faq-ci-app | xargs -r docker logs

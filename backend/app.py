@@ -22,6 +22,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from jose import jwt
 from database import faq_collection, project_collection, unanswered_questions
+from pymongo import timeout as mongo_timeout
 from pymongo.errors import ConnectionFailure, PyMongoError
 from migrate_default_project import DEFAULT_PROJECT_ID
 from bson import ObjectId
@@ -115,6 +116,16 @@ class AnswerResponse(BaseModel):
 # -----------------------------
 
 FRONTEND_DIST = Path(__file__).with_name("frontend-dist")
+
+
+@app.get("/healthz", include_in_schema=False)
+def health():
+    try:
+        with mongo_timeout(2):
+            project_collection.database.command("ping")
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Database temporarily unavailable.") from None
+    return {"status": "ok"}
 
 
 @app.get("/")
