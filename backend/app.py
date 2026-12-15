@@ -12,7 +12,7 @@ import inbox
 import repository
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
@@ -114,6 +114,9 @@ class AnswerResponse(BaseModel):
 # API ROUTES (Issue #9)
 # -----------------------------
 
+FRONTEND_DIST = Path(__file__).with_name("frontend-dist")
+
+
 @app.get("/")
 def root():
     """
@@ -122,6 +125,8 @@ def root():
     Returns:
         dict: Simple message confirming API status
     """
+    if FRONTEND_DIST.is_dir():
+        return FileResponse(FRONTEND_DIST / "index.html")
     return {"message": "Smart-FAQ FastAPI running"}
 
 
@@ -346,3 +351,8 @@ def delete_faq(faq_id: str, project_id=Depends(selected_project)):
     if not repository.delete_faq(faq_collection, project_id, parse_faq_id(faq_id)):
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ deleted"}
+
+
+# Match API and widget routes before looking up packaged frontend files.
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

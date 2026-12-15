@@ -7,12 +7,11 @@ import torch
 from pymongo.errors import PyMongoError
 from sentence_transformers import SentenceTransformer, util
 
+from model_config import MODEL_NAME, MODEL_REVISION
 from database import faq_collection
 from repository import searchable_faqs, store_embeddings
 
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 MODEL_KEY = f"{MODEL_NAME}@{MODEL_REVISION}"
 model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 

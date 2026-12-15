@@ -86,6 +86,38 @@ all-MiniLM-L6-v2
 
 ---
 
+## Run the Docker image with your MongoDB
+
+From a clean checkout, build the Linux AMD64 CPU image. On an ARM host, these commands require AMD64 emulation. The build downloads the pinned embedding model. The running image uses its packaged model offline.
+
+```bash
+docker build --platform linux/amd64 -t smartfaq:local .
+```
+
+Create a private configuration directory outside the checkout. Run setup once and choose the admin password at the hidden prompt. This writes the username, password hash and signing key to a file readable by its owner.
+
+```bash
+config_dir="$HOME/.config/smartfaq"
+mkdir -p "$config_dir"
+docker run --rm -it --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$config_dir,dst=/config" smartfaq:local \
+  python setup_admin.py --env-file /config/admin.env
+```
+
+Set `MONGODB_URI` in your shell to the operator-supplied URI, including the database name. MongoDB must be reachable from inside the container. For example, a MongoDB instance on your Docker Desktop host can use `mongodb://host.docker.internal:27017/smartfaq`. For an authenticated remote database, supply the connection string through your deployment’s secret configuration.
+
+Initialize the default project and indexes, then run the application with the same database. The initialization command also assigns existing unscoped FAQs to the default project. Back up an existing installation before that migration.
+
+```bash
+docker run --rm --platform linux/amd64 -e MONGODB_URI smartfaq:local python migrate_default_project.py
+docker run --rm --name smartfaq --platform linux/amd64 -p 127.0.0.1:8080:8000 \
+  -e MONGODB_URI --env-file "$config_dir/admin.env" smartfaq:local
+```
+
+Open [visitor search](http://localhost:8080/) or [administration](http://localhost:8080/admin/). Publish a FAQ in the default project to try visitor search. Each website’s integration snippets use its selected project and the origin where you open the dashboard. Open the dashboard through the externally reachable HTTPS origin when copying snippets for other sites.
+
+The Docker CI job builds from a clean checkout, starts a disposable external MongoDB, initializes the database and passes fresh credentials at runtime. Chrome signs in, creates and publishes a FAQ, retrieves the answer on the visitor page, then runs both generated embeds on another origin. See the [image workflow](.github/workflows/docker-image.yml) and [browser smoke test](backend/tests/docker_image.cjs).
+
 ## ⚙️ Setup Instructions
 
 Use the setup guide in each application folder.

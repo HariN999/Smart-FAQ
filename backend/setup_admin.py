@@ -44,8 +44,13 @@ def save_password(password, path=ENV_FILE):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--env-file", type=Path, default=ENV_FILE)
+    args = parser.parse_args()
     password = getpass("New admin password: ")
     if not password.strip() or password != getpass("Confirm password: "):
         raise SystemExit("Passwords must match and cannot be blank. Settings were not saved.")
-    save_password(password)
-    print("Saved local admin settings. Restart the API to use them.")
+    save_password(password, args.env_file)
+    print("Saved admin settings. Restart the API to use them.")
