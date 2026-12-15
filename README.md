@@ -304,7 +304,7 @@ mv "$archive_dir/database.partial" "$archive_dir/database.archive.gz"
 
 Restart the original app after a successful backup (or explicitly resume it after investigating a failed dump). Treat a partial file as incomplete. Store the archive and checksum together in protected off-host storage. The archive contains FAQ content and visitor questions. Store admin configuration, database credentials and TLS material separately in your secret backup. The database archive alone cannot recreate those credentials.
 
-**Restore drill.** Provision a fresh compatible MongoDB instance with its own storage and credentials. Keep it isolated from writers and leave the original database available. Create a separate private `target.json` pointing to the recovery server, with permissions to list and create collections, insert documents and create indexes. Set `network` to a network that can reach that server. Use the same application database name as the backup. Run from the repository root with the function above.
+**Restore drill.** Provision a fresh compatible MongoDB instance with its own storage and credentials. Wait for the recovery server to accept connections from the tools network. Keep it isolated from writers and leave the original database available. Create a separate private `target.json` pointing to the recovery server, with permissions to list and create collections, insert documents and create indexes. Set `network` to a network that can reach that server. Use the same application database name as the backup. Run from the repository root with the function above.
 
 ```sh
 (cd "$archive_dir" && shasum -a 256 -c SHA256SUMS)
