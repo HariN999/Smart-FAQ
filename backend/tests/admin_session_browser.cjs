@@ -38,6 +38,7 @@ test("admin throttles, recovers, expires and logs out", async t => {
   await page.reload();
   await signIn.waitFor();
   assert.equal(await page.evaluate(() => sessionStorage.getItem("smartfaq.adminSession")), null);
+  await username.fill("ci");
   await password.fill(process.env.WIDGET_TEST_PASSWORD);
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).waitFor();
