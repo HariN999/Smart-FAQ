@@ -48,6 +48,21 @@ so the loaded image is used. Pass `--pull never` to Compose run commands
 for the application. Preserve `SMARTFAQ_IMAGE` in the operator environment
 for subsequent commands. MongoDB images are obtained separately.
 
+## Verified preview
+
+The [Linux distribution run](https://github.com/HariN999/Smart-FAQ/actions/runs/49815820269)
+built and downloaded the same OCI artifact on independent bundled and external
+MongoDB runners. The tested tag was `smartfaq:0.6.0-preview.e2a5d6061aad`,
+with manifest digest
+`sha256:34aee4a0709cea1617de60e70766b156db819c65fdba9848abdc3e7bc9b0cb11`.
+The architecture was `linux/amd64`. Browser checks covered sign-in, FAQ
+publication, visitor search, floating and inline widgets. Both installations
+retained the answer after application recreation. The workflow also checks
+the image layers and labels after loading, and checks that runtime env files
+are absent from the image. This preview artifact expires according to the
+workflow retention policy. Registry publication and a stable release remain
+separate maintainer decisions.
+
 ## Configure the installation
 
 ## Build from source
