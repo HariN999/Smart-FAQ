@@ -21,6 +21,7 @@ test("admin throttles, recovers, expires and logs out", async t => {
   await page.getByRole("alert").filter({ hasText: "Too many attempts" }).waitFor();
   // The backend clock is covered separately with an injected clock.
   await page.waitForTimeout(61000);
+  await username.fill("ci");
   await password.fill(process.env.WIDGET_TEST_PASSWORD);
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).waitFor();
@@ -48,6 +49,7 @@ test("admin throttles, recovers, expires and logs out", async t => {
   });
   await page.reload();
   await page.getByRole("alert").filter({ hasText: "session expired" }).waitFor();
+  await username.fill("ci");
   await password.fill(process.env.WIDGET_TEST_PASSWORD);
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).click();
