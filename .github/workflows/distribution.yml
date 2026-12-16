@@ -1,0 +1,82 @@
+name: Versioned distribution
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Package the versioned Linux AMD64 image
+        run: |
+          set -euo pipefail
+          version="0.6.0-preview.${GITHUB_SHA:0:12}"
+          mkdir distribution
+          docker buildx build --platform linux/amd64 --provenance=false \
+            --label "org.opencontainers.image.version=$version" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --output type=oci,dest=distribution/smartfaq.oci.tar .
+          skopeo inspect --raw oci-archive:distribution/smartfaq.oci.tar > distribution/manifest.json
+          digest="sha256:$(sha256sum distribution/manifest.json | cut -d' ' -f1)"
+          config="$(python3 -c 'import json; print(json.load(open("distribution/manifest.json"))["config"]["digest"])')"
+          printf 'SMARTFAQ_IMAGE=smartfaq:%s\nIMAGE_DIGEST=%s\nCONFIG_DIGEST=%s\nPLATFORM=linux/amd64\n' \
+            "$version" "$digest" "$config" > distribution/image.env
+          (cd distribution && sha256sum smartfaq.oci.tar manifest.json image.env > SHA256SUMS)
+          cat distribution/image.env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smartfaq-linux-amd64
+          path: distribution/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  install:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [bundled, external]
+    env:
+      DATABASE_MODE: ${{ matrix.database }}
+      SMARTFAQ_PORT: 18080
+      COMPOSE_PROJECT_NAME: faq-distribution
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: smartfaq-linux-amd64
+          path: distribution
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Load and verify the distributed image
+        run: |
+          set -euo pipefail
+          cd distribution
+          sha256sum -c SHA256SUMS
+          source image.env
+          test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$IMAGE_DIGEST"
+          skopeo inspect --raw oci-archive:smartfaq.oci.tar > actual-manifest.json
+          cmp manifest.json actual-manifest.json
+          skopeo copy --format v2s2 oci-archive:smartfaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
+          test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Id}}')" = "$CONFIG_DIGEST"
+          test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+          docker run --rm --network none "$SMARTFAQ_IMAGE" python -c 'from pathlib import Path; assert not Path("/app/.env").exists(); assert not Path("/app/backend/.env").exists()'
+          echo "Verified $SMARTFAQ_IMAGE $IMAGE_DIGEST $PLATFORM"
+          echo "SMARTFAQ_IMAGE=$SMARTFAQ_IMAGE" >> "$GITHUB_ENV"
+      - name: Install and exercise the distributed image
+        run: bash backend/tests/distribution_install.sh

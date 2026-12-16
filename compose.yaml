@@ -1,6 +1,6 @@
 services:
   app:
-    image: smartfaq:local
+    image: ${SMARTFAQ_IMAGE:-smartfaq:local}
     build: .
     platform: linux/amd64
     env_file:
