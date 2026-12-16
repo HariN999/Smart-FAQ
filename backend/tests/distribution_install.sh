@@ -27,8 +27,11 @@ host=mongo
 if [[ "$DATABASE_MODE" == external ]]; then host=faq-distribution-external; fi
 printf 'ADMIN_USERNAME=ci\nADMIN_PASSWORD_HASH=%s\nJWT_SECRET_KEY=%s\nMONGODB_URI=mongodb://smartfaq:%s@%s:27017/smartfaq?authSource=admin\n' \
   "$hash" "$jwt" "$password" "$host" > "$SMARTFAQ_ENV_FILE"
+if [[ "$DATABASE_MODE" == bundled ]]; then
+  docker pull mongo:8.0
+fi
 if [[ "$DATABASE_MODE" == external ]]; then
-  docker network create "${COMPOSE_PROJECT_NAME}_default"
+  "${compose[@]}" create --no-build --pull never app
   docker run -d --name "$host" --network "${COMPOSE_PROJECT_NAME}_default" --env-file "$SMARTFAQ_MONGO_ENV_FILE" mongo:8.0
   docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" --env-file "$SMARTFAQ_ENV_FILE" "$SMARTFAQ_IMAGE" \
     python -c 'from database import client; client.admin.command("ping")'
