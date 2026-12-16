@@ -34,11 +34,20 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
 
   const host = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html" });
-    res.end("<!doctype html><title>Independent site</title>" + floating + inline);
+    res.end("<!doctype html><title>Independent site</title>" + floating + inline + '<iframe title="Blocked admin" src="' + origin + '/admin/"></iframe>');
   });
   await new Promise(resolve => host.listen(0, "127.0.0.1", resolve));
   t.after(() => host.close());
+  const blockedFrame = page.waitForEvent("console", {
+    predicate: message => message.text().includes("frame-ancestors") || message.text().includes("X-Frame-Options"),
+  });
   await page.goto("http://127.0.0.1:" + host.address().port);
+  await blockedFrame;
+  const adminResponse = await page.request.get(origin + "/admin/");
+  assert.equal(adminResponse.headers()["x-frame-options"], "DENY");
+  assert.equal(adminResponse.headers()["content-security-policy"], "frame-ancestors 'none'");
+  const widgetResponse = await page.request.get(origin + "/widget/");
+  assert.equal(widgetResponse.headers()["content-security-policy"], "frame-ancestors http: https:");
   await page.getByRole("button", { name: "Open website FAQ" }).click();
   for (const title of ["Ask a question", "Website FAQ"]) {
     const frame = page.frameLocator('iframe[title="' + title + '"]');

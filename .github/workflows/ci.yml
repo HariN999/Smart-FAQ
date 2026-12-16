@@ -17,6 +17,7 @@ jobs:
       run:
         working-directory: backend
     env:
+      ADMIN_TRUSTED_ORIGINS: http://127.0.0.1:4173
       SMARTFAQ_TEST_MONGO_URI: mongodb://127.0.0.1:27017
     services:
       mongodb:

@@ -14,7 +14,7 @@ import repository
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
+from browser_security import BrowserSecurityMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
@@ -63,14 +63,7 @@ class WidgetFiles(StaticFiles):
 
 app.mount("/widget", WidgetFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
 
-# Configure CORS middleware to allow cross-origin requests from frontend
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # TODO: Restrict to specific origins in production for security
-    allow_credentials=True,  # Allow cookies and authorization headers
-    allow_methods=["*"],  # Allow all HTTP methods (GET, POST, DELETE, etc.)
-    allow_headers=["*"],  # Allow all headers
-)
+app.add_middleware(BrowserSecurityMiddleware)
 
 
 @app.exception_handler(PyMongoError)
