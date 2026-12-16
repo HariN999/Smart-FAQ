@@ -232,3 +232,33 @@ This policy does not prevent token theft, XSS, direct API abuse or traffic
 floods. Those controls are tracked separately in Phase 7. Development servers
 and reverse proxies must supply their own response headers when serving the
 admin UI directly; the application applies framing headers to responses it serves.
+
+## Administrator sessions and login protection
+
+The single administrator signs in with a password checked against the
+configured PBKDF2 hash. The API issues an HS256 bearer JWT with the configured
+administrator as subject and a two-hour expiry. Protected endpoints require
+a valid signature, expiry and matching subject. Rotate `JWT_SECRET_KEY` to
+invalidate all outstanding tokens after a suspected compromise. Changing the
+password alone does not invalidate existing tokens.
+
+The dashboard stores the token in tab-scoped session storage, removes legacy
+local-storage tokens and clears its session on logout or expiry. A reload in
+the same tab retains a valid session. Closing the tab normally ends the browser
+session. Logout removes the local copy; a previously stolen token remains valid
+until expiry or signing-key rotation. Browser session restoration can retain
+session storage. Protect the dashboard against script injection and use HTTPS.
+Bearer tokens are sent explicitly in the Authorization header, not cookies.
+Browsers do not automatically attach them to cross-site requests, limiting CSRF
+exposure. CORS remains a browser access policy. Never put tokens in URLs.
+
+Five failed credential checks within a fixed 60-second window block further
+login attempts until the window ends. Responses use HTTP 429 and Retry-After.
+Successful sign-in clears the counter. The counter is shared across the
+administrator endpoint within one application process, including concurrent
+requests. It resets on restart. This intentionally avoids trusting client IP
+headers and can temporarily block the legitimate administrator during an attack.
+Run one application worker for this protection. Multiple workers or replicas
+have independent counters; use a trusted reverse-proxy login rate limit before
+scaling out. Restrict dashboard access at the proxy where practical. Avoid
+logging Authorization headers, request bodies or private environment values.

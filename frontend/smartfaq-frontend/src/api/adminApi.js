@@ -7,6 +7,7 @@ export async function adminLogin(username, password) {
     body: JSON.stringify({ username, password }),
   });
 
+  if (res.status === 429) throw new Error("Login temporarily unavailable");
   if (!res.ok) throw new Error("Login failed");
   return res.json();
 }
