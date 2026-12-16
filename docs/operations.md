@@ -191,3 +191,44 @@ Schedule a maintenance window and rehearse on separate storage first. Record the
 **If MongoDB fails:** Use the verified pre-upgrade archive on a fresh instance of the previous server version. Never attach the older server binary to the upgraded volume as a rollback shortcut. The rehearsal tests fresh-volume recovery and keeps FCV at 7.0 on the upgraded copy. It covers the standalone path only.
 
 The [upgrade rehearsal](../.github/workflows/upgrade.yml) builds the first packaged app (`f7d4235`) and the candidate revision. Its job log records the MongoDB patch versions, FCVs and image digests for each run.
+
+## Browser access and reverse proxies
+
+Serve the dashboard and API from the same HTTPS origin where possible. The
+default permits same-origin administration and grants no cross-origin admin
+access. For a separately hosted trusted dashboard, set
+`ADMIN_TRUSTED_ORIGINS` in the private runtime environment to a comma-separated
+list of exact origins, for example `https://admin.example.com`. Include the
+scheme and non-default port where applicable, with no path or trailing slash.
+For local Vite development use `http://localhost:5173` (or the exact host and
+port in your browser). Restart the backend after changing the setting. Invalid
+origins and wildcards are rejected. Do not add visitor website origins here.
+The dashboard must also be configured to point to the API origin.
+
+Admin routes use bearer authentication. CORS controls browser access to
+responses and does not authenticate callers or prevent direct HTTP requests.
+Public ask, widget assets and public widget settings remain available to
+independent sites without credentials. The admin page cannot be framed;
+public widget pages allow HTTP(S) ancestors for inline and floating embeds.
+A host site's own CSP must permit the service in its script, style, connect
+and frame policies. HTTPS hosts must use an HTTPS Smart-FAQ URL.
+
+Terminate TLS at a trusted reverse proxy, redirect HTTP to HTTPS, preserve the
+external host and scheme when forwarding, and restrict direct access to the
+application port. Configure trusted proxy headers only for your proxy addresses.
+Keep the entire response headers intact, especially Content-Security-Policy
+and X-Frame-Options. If adding a proxy CSP, ensure it permits the widget's
+frame ancestors on `/widget/`; multiple CSP policies intersect. Avoid a global
+DENY framing header on widget documents. Protect admin access and secrets at
+the deployment boundary and keep MongoDB private.
+
+### Browser threat model and limitations
+
+The policy limits malicious sites reading admin API responses in a browser
+and framing the admin interface for clickjacking. Bearer tokens and server-side
+authorization still protect admin operations. Public embeds intentionally work
+on arbitrary HTTP(S) sites, so public endpoints remain accessible to attackers.
+This policy does not prevent token theft, XSS, direct API abuse or traffic
+floods. Those controls are tracked separately in Phase 7. Development servers
+and reverse proxies must supply their own response headers when serving the
+admin UI directly; the application applies framing headers to responses it serves.

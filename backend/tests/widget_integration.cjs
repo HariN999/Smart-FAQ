@@ -25,6 +25,16 @@ test("inline and floating embeds share a host page and retrieve separate publish
   for (const [device, width, height] of [["desktop", 1280, 800], ["mobile", 390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(`http://127.0.0.1:${host.address().port}/`);
+    const blocked = await page.evaluate(async (api) => {
+      try {
+        await fetch(api + "/admin/login", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: "invalid", password: "invalid" }),
+        });
+        return false;
+      } catch { return true; }
+    }, api);
+    assert.equal(blocked, true, "untrusted origin cannot read admin responses");
     const inline = page.frameLocator('iframe[title="Website FAQ"]');
     const floating = page.frameLocator('iframe[title="Ask a question"]');
     async function ask(frame) {
