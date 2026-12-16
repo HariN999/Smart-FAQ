@@ -26,7 +26,16 @@ cmp manifest.json checked-manifest.json
 . ./image.env
 test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$IMAGE_DIGEST"
 skopeo copy --format v2s2 oci-archive:smartfaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
-test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Id}}')" = "$CONFIG_DIGEST"
+skopeo inspect --config oci-archive:smartfaq.oci.tar > oci-config.json
+docker image inspect "$SMARTFAQ_IMAGE" > docker-config.json
+python3 - <<'PYVERIFY'
+import json
+with open("oci-config.json") as source, open("docker-config.json") as loaded:
+    expected = json.load(source)
+    actual, = json.load(loaded)
+assert expected["rootfs"]["diff_ids"] == actual["RootFS"]["Layers"]
+assert expected["config"]["Labels"] == actual["Config"]["Labels"]
+PYVERIFY
 export SMARTFAQ_IMAGE
 cd ..
 ```

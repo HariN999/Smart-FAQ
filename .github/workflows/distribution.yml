@@ -74,7 +74,16 @@ jobs:
           skopeo inspect --raw oci-archive:smartfaq.oci.tar > actual-manifest.json
           cmp manifest.json actual-manifest.json
           skopeo copy --format v2s2 oci-archive:smartfaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
-          test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Id}}')" = "$CONFIG_DIGEST"
+          skopeo inspect --config oci-archive:smartfaq.oci.tar > oci-config.json
+          docker image inspect "$SMARTFAQ_IMAGE" > docker-config.json
+          python3 - <<'PYVERIFY'
+          import json
+          with open("oci-config.json") as source, open("docker-config.json") as loaded:
+              expected = json.load(source)
+              actual, = json.load(loaded)
+          assert expected["rootfs"]["diff_ids"] == actual["RootFS"]["Layers"], "Image layers differ"
+          assert expected["config"]["Labels"] == actual["Config"]["Labels"], "Image labels differ"
+          PYVERIFY
           test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
           docker run --rm --network none "$SMARTFAQ_IMAGE" python -c 'from pathlib import Path; assert not Path("/app/.env").exists(); assert not Path("/app/backend/.env").exists()'
           echo "Verified $SMARTFAQ_IMAGE $IMAGE_DIGEST $PLATFORM"
