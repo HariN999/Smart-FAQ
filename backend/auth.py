@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 from threading import Lock
 from time import monotonic, time
 
-from jose import jwt
-from jose.exceptions import JWTError
+import jwt
+from jwt.exceptions import PyJWTError as JWTError
 from passlib.hash import pbkdf2_sha256
 
 from settings import required
@@ -35,7 +35,7 @@ def create_token(username: str) -> str:
 
 def decode_token(token: str) -> dict:
     claims = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM],
-                        options={"require_exp": True, "require_sub": True})
+                        options={"require": ["exp", "sub"]})
     if claims.get("sub") != ADMIN_USERNAME or type(claims.get("exp")) is not int or claims["exp"] <= time():
         raise JWTError("Invalid token claims")
     return claims
