@@ -10,6 +10,7 @@ from public_limits import MAX_BODY_BYTES, SearchBudget
 
 class PublicLimitsTests(AdminApiCase):
     def setUp(self):
+        self.api.get_best_faq.reset_mock()
         self.budget = SearchBudget()
         self.patch = patch.object(self.api, "search_budget", self.budget)
         self.patch.start()
