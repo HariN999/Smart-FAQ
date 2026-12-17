@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-from jose import jwt
+import jwt
 
 from admin_api_case import AdminApiCase
 
