@@ -289,3 +289,21 @@ from explicitly trusted upstream proxies, strip incoming forwarding headers
 and set its own. Restrict direct access to the application. The application
 never uses X-Forwarded-For or other forwarding headers for its budget.
 Global sharing can temporarily limit legitimate traffic during a flood.
+
+## Project authorization and public visibility
+
+One installation administrator controls all projects. A valid administrator
+session grants access to all project management endpoints. The project
+parameter selects the resource context for an operation. FAQ mutations and
+inbox reviews are scoped to that context, including links to existing FAQs.
+Widget settings writes select the project in the URL.
+
+Public project IDs are routing identifiers. They are visible in widget
+snippets and REST requests and provide no authentication or secrecy.
+Public search returns matching published FAQs for the requested project.
+Legacy FAQs without a publication flag are treated as published for
+compatibility. Explicitly unpublished FAQs and malformed publication flags
+are excluded. Public widget settings expose the widget configuration for
+the selected project. The inbox and administrative FAQ lists require an
+administrator session. Do not store confidential information in published
+FAQs or public widget settings.

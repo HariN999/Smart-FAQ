@@ -24,7 +24,7 @@ def list_faqs(faqs, project_id):
 
 def searchable_faqs(faqs, project_id):
     # Legacy FAQs without a publication flag were published before drafts existed.
-    query = {"project_id": project_id, "published": {"$ne": False}}
+    query = {"project_id": project_id, "$or": [{"published": True}, {"published": {"$exists": False}}]}
     return list(faqs.find(query, {"question": 1, "answer": 1, "embedding": 1}))
 
 
