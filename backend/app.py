@@ -22,8 +22,7 @@ from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials, 
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from fastapi.exceptions import RequestValidationError
-from jose.exceptions import JWTError
-from jose import jwt
+from jwt.exceptions import PyJWTError as JWTError
 from database import faq_collection, project_collection, unanswered_questions
 from pymongo import timeout as mongo_timeout
 from pymongo.errors import ConnectionFailure, PyMongoError
