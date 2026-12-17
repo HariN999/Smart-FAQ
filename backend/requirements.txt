@@ -14,7 +14,7 @@ scikit-learn>=1.5.0             # Machine learning utilities (used by sentence-t
 pymongo>=4.8.0                  # MongoDB driver for Python
 
 # Authentication & Security
-python-jose>=3.3.0              # JWT token creation and validation
+PyJWT==2.15.1                   # HS256 JWT creation and validation
 passlib[bcrypt]>=1.7.4          # Password hashing library (not currently used, but good for future)
 
 # Production Server
