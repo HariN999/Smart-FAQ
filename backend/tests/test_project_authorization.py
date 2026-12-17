@@ -7,7 +7,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi.routing import APIRoute
-from jose import jwt
+import jwt
 from pymongo import MongoClient
 
 from admin_api_case import AdminApiCase
