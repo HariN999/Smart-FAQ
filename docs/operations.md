@@ -262,3 +262,30 @@ Run one application worker for this protection. Multiple workers or replicas
 have independent counters; use a trusted reverse-proxy login rate limit before
 scaling out. Restrict dashboard access at the proxy where practical. Avoid
 logging Authorization headers, request bodies or private environment values.
+
+
+## Public search limits
+
+POST /ask accepts at most 8,192 body bytes, 1,000 question characters
+and 128 project identifier characters. Oversized bodies receive 413 and
+invalid fields receive 422 before retrieval or inbox writes. These limits
+apply equally to REST and embedded widgets. Keep questions within these limits
+when integrating.
+
+Each application process admits up to 60 valid searches in a sliding
+60-second window and two simultaneous retrievals. All projects and clients
+share this budget. Excess requests receive 429 with Retry-After in seconds.
+Capacity rejection suggests retrying after one second. A window rejection
+reports the time until the oldest admitted request expires. Clients should
+respect this delay and avoid immediate retry loops.
+
+The limiter uses a lock and memory in the application process. It has no
+external storage dependency. An unexpected limiter failure fails the request
+with a server error before retrieval. Restarting the process resets its
+budget. With multiple workers or replicas each has an independent budget.
+For a single shared deployment-wide limit, enforce a corresponding limit at
+a trusted reverse proxy. Configure that proxy to accept client addresses only
+from explicitly trusted upstream proxies, strip incoming forwarding headers
+and set its own. Restrict direct access to the application. The application
+never uses X-Forwarded-For or other forwarding headers for its budget.
+Global sharing can temporarily limit legitimate traffic during a flood.
