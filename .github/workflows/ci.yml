@@ -87,6 +87,7 @@ jobs:
           trap 'kill "$api_pid" "$dashboard_pid" || true' EXIT
           curl --silent --fail --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:4173/ -o /dev/null
           WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/widget_preview.cjs
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/admin_session_browser.cjs
           for device in desktop mobile; do
             kill "$api_pid"
             wait "$api_pid" || true

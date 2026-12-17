@@ -1,21 +1,36 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { clearSession, readSession, saveSession } from "./api/adminSession";
 import AdminLogin from "./components/AdminLogin";
 import AdminPanel from "./components/AdminPanel";
 
 export default function AdminApp() {
-  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [session, setSession] = useState(() => readSession());
   const [sessionMessage, setSessionMessage] = useState("");
 
-  const handleLogin = useCallback((nextToken) => {
+  const handleLogin = useCallback((nextToken, expiresAt) => {
     setSessionMessage("");
-    setToken(nextToken);
+    setSession(saveSession(nextToken, expiresAt));
   }, []);
 
   const handleLogout = useCallback((message = "") => {
-    localStorage.removeItem("token");
+    clearSession();
     setSessionMessage(typeof message === "string" ? message : "");
-    setToken(null);
+    setSession(null);
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    const remaining = session.expiresAt * 1000 - Date.now();
+    const timer = setTimeout(() => handleLogout("Your session expired. Please sign in again."), Math.max(0, remaining));
+    const checkExpiry = () => {
+      if (Date.now() >= session.expiresAt * 1000) handleLogout("Your session expired. Please sign in again.");
+    };
+    window.addEventListener("focus", checkExpiry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", checkExpiry);
+    };
+  }, [session, handleLogout]);
 
   const clearSessionMessage = useCallback(() => {
     setSessionMessage("");
@@ -24,7 +39,7 @@ export default function AdminApp() {
   return (
     <main className="app-container">
       <header><h1>Smart-FAQ administration</h1></header>
-      {token ? <AdminPanel token={token} onLogout={handleLogout} /> : (
+      {session ? <AdminPanel token={session.token} onLogout={handleLogout} /> : (
         <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
       )}
     </main>

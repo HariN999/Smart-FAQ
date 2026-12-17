@@ -57,6 +57,7 @@ class BrowserSecurityMiddleware:
                 if is_admin(path):
                     headers["Content-Security-Policy"] = "frame-ancestors 'none'"
                     headers["X-Frame-Options"] = "DENY"
+                    headers["Cache-Control"] = "no-store"
                 elif path == "/widget" or path.startswith("/widget/"):
                     # Public widgets must be embeddable by independent HTTP(S) sites.
                     headers["Content-Security-Policy"] = "frame-ancestors http: https:"

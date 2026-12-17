@@ -17,9 +17,11 @@ from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
-from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials
+from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials, login_throttle
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
+from fastapi.exceptions import RequestValidationError
+from jose.exceptions import JWTError
 from jose import jwt
 from database import faq_collection, project_collection, unanswered_questions
 from pymongo import timeout as mongo_timeout
@@ -31,24 +33,16 @@ from bson import ObjectId
 logger = logging.getLogger(__name__)
 
 # Initialize HTTP Bearer security scheme for JWT token authentication
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 def verify_token(credentials=Depends(security)):
-    """
-    Dependency function to verify JWT tokens for protected routes.
-    
-    Args:
-        credentials: HTTPBearer credentials containing the JWT token
-        
-    Raises:
-        HTTPException: 403 error if token is invalid or expired
-    """
-    try:
-        # Attempt to decode and validate the JWT token
-        decode_token(credentials.credentials)
-    except Exception:
-        # If decoding fails (invalid/expired token), raise 403 Forbidden
-        raise HTTPException(status_code=403, detail="Invalid token")
+    if credentials is not None:
+        try:
+            return decode_token(credentials.credentials)
+        except (JWTError, ValueError, TypeError):
+            pass
+    raise HTTPException(status_code=401, detail="Invalid or expired session",
+                        headers={"WWW-Authenticate": "Bearer"})
 
 
 # Initialize FastAPI application with title
@@ -183,15 +177,30 @@ def ask_question(data: QuestionRequest):
 # -----------------------------
 
 class LoginRequest(BaseModel):
-    username: str = Field(min_length=1)
-    password: SecretStr = Field(min_length=1)
+    username: str = Field(min_length=1, max_length=256)
+    password: SecretStr = Field(min_length=1, max_length=1024)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path == "/admin/login":
+        return JSONResponse(status_code=422, content={"detail": "Invalid login request"})
+    from fastapi.exception_handlers import request_validation_exception_handler
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.post("/admin/login")
 def login(data: LoginRequest):
-    if not valid_credentials(data.username, data.password.get_secret_value()):
+    accepted, retry_after = login_throttle.attempt(
+        lambda: valid_credentials(data.username, data.password.get_secret_value())
+    )
+    if accepted is None:
+        raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.",
+                            headers={"Retry-After": str(retry_after)})
+    if not accepted:
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    return {"access_token": create_token(ADMIN_USERNAME)}
+    token = create_token(ADMIN_USERNAME)
+    return {"access_token": token, "expires_at": decode_token(token)["exp"]}
 
 
 @app.get("/admin/protected")

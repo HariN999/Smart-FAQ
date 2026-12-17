@@ -24,10 +24,11 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
     setLoading(true);
     try {
       const data = await adminLogin(form.get("username"), form.get("password"));
-      localStorage.setItem("token", data.access_token);
-      onLogin(data.access_token);
-    } catch {
-      setError("Login failed. Check your credentials and try again.");
+      onLogin(data.access_token, data.expires_at);
+    } catch (err) {
+      setError(err.message === "Login temporarily unavailable"
+        ? "Too many attempts. Wait one minute before trying again."
+        : "Login failed. Check your credentials and try again.");
     } finally {
       setLoading(false);
     }
