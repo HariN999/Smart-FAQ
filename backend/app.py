@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
+from public_limits import AskBodyLimit, MAX_QUESTION_CHARS, MAX_PROJECT_CHARS, search_budget
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials, login_throttle
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
@@ -57,6 +58,7 @@ class WidgetFiles(StaticFiles):
 
 app.mount("/widget", WidgetFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
 
+app.add_middleware(AskBodyLimit)
 app.add_middleware(BrowserSecurityMiddleware)
 
 
@@ -81,8 +83,8 @@ LOW_CONFIDENCE_MESSAGE = "Sorry, I couldn't find a confident answer. Try rephras
 
 class QuestionRequest(BaseModel):
     """Schema for incoming user questions."""
-    question: str
-    project_id: str = Field(default=DEFAULT_PROJECT_ID, pattern=r"\S")
+    question: str = Field(max_length=MAX_QUESTION_CHARS)
+    project_id: str = Field(default=DEFAULT_PROJECT_ID, max_length=MAX_PROJECT_CHARS, pattern=r"\S")
 
     @field_validator("question")
     @classmethod
@@ -146,7 +148,8 @@ def ask_question(data: QuestionRequest):
         3. Return answer or low confidence message
     """
     # Get the best matching FAQ from the chatbot module
-    result = get_best_faq(data.question, data.project_id)
+    with search_budget.enter():
+        result = get_best_faq(data.question, data.project_id)
 
     # Handle different return formats (with or without confidence score)
     if isinstance(result, tuple):
