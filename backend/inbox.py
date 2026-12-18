@@ -1,5 +1,5 @@
 """Project-scoped unanswered question groups and retryable review operations."""
-from datetime import timezone
+from datetime import datetime, timezone
 from itertools import groupby
 
 from bson import ObjectId
@@ -21,6 +21,7 @@ def record(collection, project_id, question, received_at):
         "$setOnInsert": {"project_id": project_id, "generation": ObjectId(), "question": question.strip()},
         "$inc": {"count": 1},
         "$max": {"received_at": received_at},
+        "$unset": {"last_generation": "", "last_decision": "", "reviewed_at": ""},
     }
     collection.update_one({"_id": key}, update, upsert=True)
 
@@ -91,7 +92,7 @@ def review(collection, faqs, project_id, generation, decision):
 
     result = collection.update_one(current, {
         "$set": {"count": 0, "generation": ObjectId(), "last_generation": generation,
-                 "last_decision": decision},
+                 "last_decision": decision, "reviewed_at": datetime.now(timezone.utc)},
         "$unset": {"pending_draft": ""}})
     if result.matched_count or collection.find_one(
         {"project_id": project_id, "last_generation": generation, "last_decision": decision}, {"_id": 1}
