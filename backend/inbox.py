@@ -68,6 +68,9 @@ def review(collection, faqs, project_id, generation, decision):
         raise HTTPException(404, "Question group not found")
     generation = ObjectId(generation)
     current = {"project_id": project_id, "generation": generation, "count": {"$gt": 0}}
+    # Guard the final write against submissions arriving during review.
+    snapshot = collection.find_one(current, {"count": 1})
+    current["count"] = snapshot["count"] if snapshot else -1
     action = decision["action"]
     if action == "link":
         faq_id = decision["faq_id"]
@@ -83,9 +86,14 @@ def review(collection, faqs, project_id, generation, decision):
             {**current, "$or": [{"pending_draft": None}, {"pending_draft": decision}]},
             {"$set": {"pending_draft": decision}})
         if reservation.matched_count:
-            faqs.update_one({"_id": generation, "project_id": project_id},
-                            {"$setOnInsert": {"question": decision["question"], "answer": decision["answer"],
-                                              "published": False}}, upsert=True)
+            try:
+                faqs.update_one({"_id": generation, "project_id": project_id},
+                                {"$setOnInsert": {"question": decision["question"], "answer": decision["answer"],
+                                                  "published": False}}, upsert=True)
+            except DuplicateKeyError:
+                # Concurrent retries can race on the same deterministic draft ID.
+                if not faqs.find_one({"_id": generation, "project_id": project_id}, {"_id": 1}):
+                    raise
         current["pending_draft"] = decision
     else:
         current["pending_draft"] = None
@@ -99,5 +107,5 @@ def review(collection, faqs, project_id, generation, decision):
     ):
         return {"message": "Question reviewed"}
     if collection.find_one({"project_id": project_id, "generation": generation}, {"_id": 1}):
-        raise HTTPException(409, "A draft save is in progress. Refresh to resume it.")
+        raise HTTPException(409, "Question changed or a draft save is in progress. Refresh and retry.")
     raise HTTPException(404, "Question group no longer open")

@@ -7,7 +7,7 @@ def cleanup(collection, project_id, now, open_days=90, reviewed_days=30, apply=F
         raise ValueError("A project, positive retention days and an aware time are required")
     # Legacy rows and reviews without a reliable review timestamp stay untouched.
     base = {"project_id": project_id, "generation": {"$exists": True},
-            "pending_draft": {"$exists": False}}
+            "pending_draft": {"$exists": False}, "legacy_loaded": {"$ne": True}}
     queries = {
         "open": {**base, "count": {"$gt": 0}, "received_at": {"$lt": now - timedelta(days=open_days)}},
         "reviewed": {**base, "count": 0, "reviewed_at": {"$lt": now - timedelta(days=reviewed_days)}},

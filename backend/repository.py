@@ -45,7 +45,12 @@ def add_faq(faqs, project_id, question, answer):
 
 
 def update_faq(faqs, project_id, faq_id, fields):
-    result = faqs.update_one({"_id": faq_id, "project_id": project_id}, {"$set": fields})
+    update = {"$set": fields}
+    if "question" in fields:
+        # Invalidate atomically with the edit. Concurrent embedding writes also
+        # match the original question and cannot attach to a different one.
+        update["$unset"] = {"embedding": ""}
+    result = faqs.update_one({"_id": faq_id, "project_id": project_id}, update)
     return result.matched_count > 0
 
 
