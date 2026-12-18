@@ -6,9 +6,13 @@ Establishes connection to MongoDB and provides access to collections.
 from settings import config
 
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
-client = MongoClient(config("MONGODB_URI", default="mongodb://localhost:27017"))
-db = client.get_default_database("smartfaq")
+try:
+    client = MongoClient(config("MONGODB_URI", default="mongodb://localhost:27017"))
+    db = client.get_default_database("smartfaq")
+except (PyMongoError, ValueError):
+    raise RuntimeError("Invalid MongoDB configuration") from None
 
 faq_collection = db["faqs"]
 project_collection = db["projects"]
