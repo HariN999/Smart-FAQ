@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
+from private_errors import PrivateErrorsMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
 from public_limits import AskBodyLimit, MAX_QUESTION_CHARS, MAX_PROJECT_CHARS, search_budget
@@ -58,6 +59,7 @@ class WidgetFiles(StaticFiles):
 app.mount("/widget", WidgetFiles(directory=Path(__file__).parent / "static" / "widget", html=True), name="widget")
 
 app.add_middleware(AskBodyLimit)
+app.add_middleware(PrivateErrorsMiddleware)
 app.add_middleware(BrowserSecurityMiddleware)
 
 
@@ -187,8 +189,7 @@ class LoginRequest(BaseModel):
 async def validation_error(request: Request, exc: RequestValidationError):
     if request.url.path == "/admin/login":
         return JSONResponse(status_code=422, content={"detail": "Invalid login request"})
-    from fastapi.exception_handlers import request_validation_exception_handler
-    return await request_validation_exception_handler(request, exc)
+    return JSONResponse(status_code=422, content={"detail": "Invalid request"})
 
 
 @app.post("/admin/login")
