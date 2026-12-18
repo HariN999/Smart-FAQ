@@ -20,6 +20,11 @@ NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
 ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)\Z")
 
 
+class PrivateArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "Invalid arguments. Use --help for usage.\n")
+
+
 class SetupError(Exception):
     """An operator-facing message containing no secret values."""
 
@@ -151,7 +156,7 @@ def hidden_password():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = PrivateArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path, default=ENV_FILE)
     commands = parser.add_subparsers(dest="action")
     init = commands.add_parser("init", help="Create credentials when absent")
@@ -175,7 +180,7 @@ def main():
                 raise SetupError("Cancelled. Nothing was changed.")
         password = hidden_password() if action in ("init", "reset-password") else None
         change(args.env_file, action, getattr(args, "username", None), password)
-        print("Administrator configuration saved. Restart all application instances.")
+        print("Administrator configuration saved. Reload configuration on all application instances.")
     except SetupError as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(1) from None
