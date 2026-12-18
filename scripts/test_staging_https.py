@@ -47,7 +47,7 @@ def main():
         def request(host, path, method="GET", data=None, token=None, client=False, headers=None):
             context = ssl.create_default_context(cafile=str(private / "server-ca.crt"))
             if client:
-                context.load_cert_chain(str(private / "admin.crt"), str(private / "admin.key"))
+                context.load_cert_chain(str(private / (client + ".crt" if isinstance(client, str) else "admin.crt")), str(private / ("admin.key" if client != "invalid" else "invalid.key")))
             conn = LocalHTTPS(host, port, context=context, timeout=30)
             hdr = dict(headers or {})
             if token:
@@ -132,6 +132,8 @@ def main():
             protected = expect(200, request(admin, "/admin/projects", token=token, client=True))
             if protected[1].get("x-frame-options") != "DENY":
                 raise AssertionError("Administrator frame protection missing")
+            from staging_boundaries import verify
+            verify(request, private, port, compose, env, ROOT, token, project)
             print("Local trusted HTTPS, mTLS, JWT, publication and widget checks passed.")
         finally:
             # Only this randomly named disposable project and its unique image are removed.
