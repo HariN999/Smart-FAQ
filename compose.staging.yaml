@@ -1,0 +1,55 @@
+name: smartfaq-staging
+services:
+  app:
+    image: ${SMARTFAQ_STAGING_IMAGE:-smartfaq:staging}
+    build: .
+    platform: linux/amd64
+    env_file:
+      - path: ${SMARTFAQ_STAGING_DIR:?Set an absolute private staging directory}/app.env
+        format: raw
+    networks: [edge, database]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+  mongo:
+    image: mongo:8.0
+    env_file:
+      - path: ${SMARTFAQ_STAGING_DIR:?Set an absolute private staging directory}/mongo.env
+        format: raw
+    volumes:
+      - mongo-data:/data/db
+      - ./deploy/staging/mongo-init.js:/docker-entrypoint-initdb.d/01-user.js:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'const d=db.getSiblingDB(\"smartfaq_staging\"); quit(d.auth(\"smartfaq_app\", process.env.SMARTFAQ_MONGO_APP_PASSWORD) ? 0 : 1)'"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 20
+  proxy:
+    image: caddy:2.10.2-alpine
+    ports:
+      - "127.0.0.1:${SMARTFAQ_STAGING_PORT:-8443}:443"
+    volumes:
+      - ./deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SMARTFAQ_STAGING_DIR:?Set an absolute private staging directory}/admin-ca.crt:/etc/caddy/admin-ca.crt:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    depends_on:
+      app:
+        condition: service_healthy
+networks:
+  edge:
+  database:
+    internal: true
+volumes:
+  mongo-data:
+  caddy-data:
+  caddy-config:
