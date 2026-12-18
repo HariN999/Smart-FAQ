@@ -1,0 +1,27 @@
+name: Retrieval benchmark
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build packaged AMD64 application locally
+        run: docker build --platform linux/amd64 -t smartfaq:benchmark .
+      - name: Run disposable HTTP benchmark
+        env:
+          BENCH_COMMIT: ${{ github.sha }}
+          SMARTFAQ_BENCH_IMAGE: smartfaq:benchmark
+        run: python3 benchmarks/http_retrieval.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-benchmark
+          path: benchmark-results.json
+          if-no-files-found: warn
+          retention-days: 30
