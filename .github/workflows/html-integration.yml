@@ -1,0 +1,32 @@
+name: Independent HTML HTTPS integration
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  html-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3-tools
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+      - name: Verify independent HTTPS website
+        env:
+          STAGING_SCREENSHOTS: ${{ runner.temp }}/html-screenshots
+        run: NODE_PATH="$RUNNER_TEMP/browser/node_modules" python3 scripts/test_staging_https.py --html-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-html-https
+          path: ${{ runner.temp }}/html-screenshots/*.png
+          if-no-files-found: warn
