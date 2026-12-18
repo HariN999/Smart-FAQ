@@ -25,7 +25,7 @@ There is no automatic deletion or migration on upgrade. Existing records stay
 in place until an operator explicitly runs an approved cleanup. Reviewed
 groups without a recorded review timestamp and legacy per-submission records
 are skipped. Review those separately and approve a migration or deletion
-procedure before changing them. Pending drafts are also skipped so review
+procedure before changing them. Groups imported from legacy records and pending drafts are also skipped so review
 recovery can finish.
 
 Preview one project first, then obtain approval for the matching live data.
