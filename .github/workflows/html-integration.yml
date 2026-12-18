@@ -20,8 +20,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libnss3-tools
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+      - name: Build independent React fixture
+        run: |
+          npm ci --prefix frontend/smartfaq-frontend
+          ln -s "$GITHUB_WORKSPACE/frontend/smartfaq-frontend/node_modules" examples/react-site/node_modules
+          frontend/smartfaq-frontend/node_modules/.bin/vite build examples/react-site --outDir "$RUNNER_TEMP/react-fixture"
       - name: Verify independent HTTPS website
         env:
+          REACT_FIXTURE_DIR: ${{ runner.temp }}/react-fixture
           STAGING_SCREENSHOTS: ${{ runner.temp }}/html-screenshots
         run: NODE_PATH="$RUNNER_TEMP/browser/node_modules" python3 scripts/test_staging_https.py --html-browser
       - uses: actions/upload-artifact@v4
