@@ -46,6 +46,9 @@ exports.verify = async function ({ browser, admin, origin, project, htmlUrl, dir
       await page.goto(htmlUrl);
       let frame = page.frameLocator('iframe[title="Library FAQ"]');
       await frame.getByText("Welcome HTML").waitFor();
+      await frame.getByRole("heading", { name: "HTML help" }).waitFor();
+      await frame.getByRole("button", { name: q }).waitFor();
+      assert.equal(await frame.locator("html").evaluate(el => el.style.getPropertyValue("--faq-accent")), "#225566");
       await frame.getByLabel("Your question").fill(q);
       await frame.getByLabel("Your question").press("Enter");
       await frame.getByText("HTML library answer.").waitFor();
@@ -63,6 +66,7 @@ exports.verify = async function ({ browser, admin, origin, project, htmlUrl, dir
       await open.press("Enter");
       const floating = page.frameLocator('iframe[title="Ask a question"]');
       await floating.getByText("Welcome React").waitFor();
+      await page.getByRole("dialog", { name: "React help" }).waitFor();
       if (process.env.STAGING_SCREENSHOTS) {
         fs.mkdirSync(process.env.STAGING_SCREENSHOTS, { recursive: true });
         await page.screenshot({ path: path.join(process.env.STAGING_SCREENSHOTS, "react-" + width + ".png") });
