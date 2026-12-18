@@ -1,7 +1,7 @@
 # Phase 7 closeout assessment
 
-Assessment covers the eight Phase 7 issues. Issues #98–104 are merged and
-closed. Issue #105 is awaiting review of PR #113.
+Assessment covers the eight Phase 7 issues. Issues #98–105 are merged and
+closed. PR #113 merged at 3eddff9.
 
 | Issue | Evidence | Assessment |
 |---|---|---|
@@ -12,7 +12,7 @@ closed. Issue #105 is awaiting review of PR #113.
 | [#102](https://github.com/HariN999/Smart-FAQ/issues/102) | [PR #110](https://github.com/HariN999/Smart-FAQ/pull/110) | Locked dependency audits and secret scanning |
 | [#103](https://github.com/HariN999/Smart-FAQ/issues/103) | [PR #111](https://github.com/HariN999/Smart-FAQ/pull/111) | Explicit retention and backup guidance |
 | [#104](https://github.com/HariN999/Smart-FAQ/issues/104) | [PR #112](https://github.com/HariN999/Smart-FAQ/pull/112) | Bounded concurrency and recovery tests |
-| [#105](https://github.com/HariN999/Smart-FAQ/issues/105) | [PR #113](https://github.com/HariN999/Smart-FAQ/pull/113) | [Measured HTTP benchmark](retrieval-performance.md), review pending |
+| [#105](https://github.com/HariN999/Smart-FAQ/issues/105) | [PR #113](https://github.com/HariN999/Smart-FAQ/pull/113) | [Measured HTTP benchmark](retrieval-performance.md), complete |
 
 ## Remaining risks and Phase 8 readiness
 
@@ -21,7 +21,7 @@ HTTP errors. At 1,000 FAQs, first search took about 2 seconds and concurrent
 warm p95 reached 393 ms. Concurrency 8 produced substantial 429 responses.
 See the benchmark report for sample sizes, hardware and memory.
 
-Review #105 before declaring Phase 7 complete. No further implementation
+Phase 7 is complete. No further implementation
 blocker was demonstrated for a small, single-worker pilot. Production
 capacity remains unverified. Before a public launch, validate sustained load,
 memory headroom, the real corpus and proxy limits on the target host.
