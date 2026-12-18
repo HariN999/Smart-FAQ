@@ -1,0 +1,9 @@
+# Local staging security boundaries
+
+Run `python3 scripts/test_staging_https.py` with Docker, Compose and OpenSSL. The disposable test verifies trusted HTTPS, TLS 1.2 and 1.3, hostname and CA validation, missing, untrusted and expired client certificates, JWT enforcement, spoofed forwarding and Host headers, path variations, private container port bindings, and public widget headers and CORS.
+
+The public hostname forwards only health, ask, widget and project widget-settings routes. The administrator hostname requires a certificate signed by the private staging CA. Application login and JWT checks remain necessary. Caddy's client authentication enables strict SNI/Host matching. The app and MongoDB have no host port bindings. Containers on the private networks and the Docker host remain trusted.
+
+Public widgets allow independent HTTP(S) framing and credential-free cross-origin requests. Admin responses deny framing and use no-store. The application enforces request-body and question limits for ask and a process-local search budget. Caddy has no additional configured request body limit. Before external deployment, assess proxy-wide body, connection and timeout limits, login request abuse, certificate issuance and revocation, host firewall rules and aggregate limits across workers. Do not trust client-supplied forwarding headers.
+
+The local certificate authority is for testing only. Protect its private key and client keys. A compromised client certificate remains valid until expiry unless the trust configuration is replaced. Public DNS, public CA renewal, external browser embedding, host firewall enforcement and sustained traffic have not been verified here. HTTP header checks do not substitute for browser integration tests in later Phase 8 issues. No external infrastructure is provisioned by this test.
