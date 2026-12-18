@@ -13,7 +13,7 @@ def run_browser(private, port, project, token, root):
         run(["openssl", *map(str, args)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     ext = private / "site.ext"
-    ext.write_text("subjectAltName=DNS:independent.localhost\n"
+    ext.write_text("subjectAltName=DNS:independent.localhost,DNS:react.localhost\n"
                    "basicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n")
     openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", private / "site.key",
             "-out", private / "site.csr", "-subj", "/CN=independent.localhost")
