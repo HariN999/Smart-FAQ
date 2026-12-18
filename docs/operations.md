@@ -240,7 +240,7 @@ configured PBKDF2 hash. The API issues an HS256 bearer JWT with the configured
 administrator as subject and a two-hour expiry. Protected endpoints require
 a valid signature, expiry and matching subject. Rotate `JWT_SECRET_KEY` to
 invalidate all outstanding tokens after a suspected compromise. Changing the
-password alone does not invalidate existing tokens.
+password alone does not invalidate existing tokens. The recovery utility rotates the key on password reset. See the [administrator recovery guide](admin-recovery.md).
 
 The dashboard stores the token in tab-scoped session storage, removes legacy
 local-storage tokens and clears its session on logout or expiry. A reload in

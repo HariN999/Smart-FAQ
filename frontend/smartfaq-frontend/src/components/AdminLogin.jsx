@@ -51,6 +51,10 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
       <button type="submit" className="button" disabled={loading}>
         {loading ? "Signing in…" : "Sign in"}
       </button>
+      <details>
+        <summary>Forgot credentials?</summary>
+        <p>Installation owners can reset access from the terminal. Follow the <a href="https://github.com/HariN999/Smart-FAQ/blob/main/docs/admin-recovery.md" target="_blank" rel="noreferrer">administrator recovery guide</a>.</p>
+      </details>
     </form>
   );
 }

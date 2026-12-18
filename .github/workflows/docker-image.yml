@@ -37,6 +37,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test backend/tests/docker_image.cjs
+      - name: Verify terminal administrator recovery with disposable data
+        run: python3 backend/tests/docker_admin_recovery.py
       - name: Show application output on failure
         if: failure()
         run: docker logs faq || true

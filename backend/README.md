@@ -37,17 +37,14 @@ The command creates the default project if needed and prints how many FAQs recei
 
 ## Configure admin login
 
-From the backend directory, run this once and repeat it to change the password.
+From the backend directory, run `python setup_admin.py init` and enter a
+password at the hidden prompts. Run `python setup_admin.py status` to check
+configuration. See the [administrator recovery guide](../docs/admin-recovery.md)
+for password resets, username changes, key rotation and Docker instructions.
 
-```bash
-python setup_admin.py
-```
-
-Enter the password twice at the hidden prompts. The command creates a private `.env` file with username `admin`, a PBKDF2 password hash and a random JWT signing key. It preserves existing usernames, signing keys and MongoDB settings. Restart the API after changes. Existing tokens remain valid until expiry unless you rotate the signing key.
-
-The API, migration and seed commands load settings from `backend/.env` automatically. See [the example](.env.example) for supported keys. Use one `KEY=value` per line. You can add `MONGODB_URI` to use an external database. Git ignores the private file. Environment variables take precedence, so start a fresh terminal if you previously exported credentials.
-
-For deployment, use the hosting service's environment settings and HTTPS. Set `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` and a `JWT_SECRET_KEY` of at least 32 bytes.
+The API loads `.env` automatically. Environment variables take precedence.
+Keep the file private and out of version control. Reload configuration after
+changes.
 
 ## Start the API
 
