@@ -134,6 +134,10 @@ def main():
                 raise AssertionError("Administrator frame protection missing")
             from staging_boundaries import verify
             verify(request, private, port, compose, env, ROOT, token, project)
+            import sys
+            if "--html-browser" in sys.argv[1:]:
+                from html_browser_setup import run_browser
+                run_browser(private, port, project, token, ROOT)
             print("Local trusted HTTPS, mTLS, JWT, publication and widget checks passed.")
         finally:
             # Only this randomly named disposable project and its unique image are removed.
