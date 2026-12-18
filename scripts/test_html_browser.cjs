@@ -31,7 +31,8 @@ async function main() {
         port: process.env.STAGING_TEST_PORT, path: route, method,
         ca: fs.readFileSync(path.join(dir, "server-ca.crt")),
         cert: fs.readFileSync(path.join(dir, "admin.crt")), key: fs.readFileSync(path.join(dir, "admin.key")),
-        headers: { Authorization: "Bearer " + process.env.STAGING_TEST_TOKEN,
+        headers: { Host: "admin.faq.localhost:" + process.env.STAGING_TEST_PORT,
+          Authorization: "Bearer " + process.env.STAGING_TEST_TOKEN,
           "Content-Type": "application/json" } }, res => {
         let text = ""; res.on("data", chunk => text += chunk);
         res.on("end", () => res.statusCode === 200 ? resolve(JSON.parse(text)) : reject(Error("Admin HTTP " + res.statusCode)));
