@@ -1,0 +1,27 @@
+{
+  admin off
+  skip_install_trust
+  auto_https disable_redirects
+}
+
+https://faq.localhost {
+  tls internal
+  @public path /healthz /ask /widget /widget/* /projects/*/widget-settings
+  handle @public {
+    reverse_proxy app:8000
+  }
+  handle {
+    respond "Not found" 404
+  }
+}
+
+https://admin.faq.localhost {
+  tls {
+    issuer internal
+    client_auth {
+      mode require_and_verify
+      trust_pool file /etc/caddy/admin-ca.crt
+    }
+  }
+  reverse_proxy app:8000
+}
