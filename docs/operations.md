@@ -61,18 +61,38 @@ for subsequent commands. MongoDB images are obtained separately.
 
 ## Verified preview
 
-The [Linux distribution run](https://github.com/HariN999/Smart-FAQ/actions/runs/49815820269)
-built and downloaded the same OCI artifact on independent bundled and external
-MongoDB runners. The tested tag was `smartfaq:0.6.0-preview.e2a5d6061aad`,
-with manifest digest
-`sha256:34aee4a0709cea1617de60e70766b156db819c65fdba9848abdc3e7bc9b0cb11`.
-The architecture was `linux/amd64`. Browser checks covered sign-in, FAQ
-publication, visitor search, floating and inline widgets. Both installations
-retained the answer after application recreation. The workflow also checks
-the image layers and labels after loading, and checks that runtime env files
-are absent from the image. This preview artifact expires according to the
-workflow retention policy. Registry publication and a stable release remain
-separate maintainer decisions.
+The primary verified installation evidence is
+[final distribution run 50495837909](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909).
+It tested merge commit `781ce7f9b504460d45593c5d3eb66c18fe28f821` and produced
+[package artifact 17312727265](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/artifacts/17312727265)
+for `linux/amd64`.
+
+- Preview image `smartfaq:0.6.0-preview.781ce7f9b504`
+- Manifest digest `sha256:830864bb06a4509eff898e0b67568a18f799608d1a506c7f84bba77d2086862d`
+- Configuration digest `sha256:1efa0fd56aacc7d39d85d0cc3296963141b389c8655ea1ea94a63946432f8567`
+
+The [bundled](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894330)
+and [external](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894305)
+MongoDB jobs downloaded and verified the same OCI artifact and operator
+files on separate Linux AMD64 runners. Both passed secure administrator
+initialization, health checks, dashboard and FAQ operations, floating and
+inline widget integration, inbox resolution, restart persistence, independent
+backup restoration, password recovery and safe uninstall/reinstall. Neither
+installation built the application. The workflow verifies image layers and
+labels after loading.
+
+Earlier successful runs
+[50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836)
+and [49815820269](https://github.com/HariN999/Smart-FAQ/actions/runs/49815820269)
+are historical verification of earlier preview artifacts. Use the primary
+run above to identify the verified standalone package. Its artifact expires
+according to the seven-day workflow retention policy.
+
+The verified installation used disposable data and loopback HTTP.
+Independent human acceptance remains outstanding, and Phase 8 is not fully
+accepted. Public deployment, production capacity and public release readiness
+remain unverified. Registry publication and a stable release remain separate
+maintainer decisions. See the [Phase 8 closeout assessment](phase-8-closeout.md).
 
 ## Configure the installation
 

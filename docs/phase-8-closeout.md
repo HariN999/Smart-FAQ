@@ -13,7 +13,7 @@ closed. #123 remains open pending independent human verification and approval.
 | [#120](https://github.com/HariN999/Smart-FAQ/issues/120) | Merged [#128](https://github.com/HariN999/Smart-FAQ/pull/128); [browser publication, fallback and inbox evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50482881896) | Synthetic questions and projects |
 | [#121](https://github.com/HariN999/Smart-FAQ/issues/121) | Merged [#129](https://github.com/HariN999/Smart-FAQ/pull/129); [restart and isolated restore evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50484330408) | Single-node MongoDB rehearsal; operator-specific retention and cutover unverified |
 | [#122](https://github.com/HariN999/Smart-FAQ/issues/122) | Merged [#130](https://github.com/HariN999/Smart-FAQ/pull/130); [performance report](staging-performance.md) | Sustained eight-client traffic rejected 93–95% with HTTP 429; zero unexpected errors does not establish production capacity. 2 vCPU / 4 GiB is an unverified planning estimate |
-| [#123](https://github.com/HariN999/Smart-FAQ/issues/123) | Standalone package and automated independent-installation rehearsal passed in [distribution run 50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836); PR review pending | Independent developer acceptance remains outstanding |
+| [#123](https://github.com/HariN999/Smart-FAQ/issues/123) | Standalone package and automated independent-installation rehearsal passed in [final distribution run 50495837909](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909); PR review pending | Independent developer acceptance remains outstanding |
 
 ## Independent installation friction review
 
@@ -45,18 +45,25 @@ operator command or application behavior changed to bypass the failure.
 
 ## Automated rehearsal evidence
 
-[Versioned distribution run 50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836)
-tested PR head `bca1c2d945154cf740d1de4a5a7007f04f632298` (the following
-documentation update does not alter the test or application).
-It produced the preview image `smartfaq:0.6.0-preview.efb649e865cf`
-and manifest digest
-`sha256:1c8597c1d4a6d78869c8c81fc003505e480d589a23f24132caed9c74fb01aa37`.
-The [package artifact](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/artifacts/17312432954)
+The primary verified installation evidence is
+[final distribution run 50495837909](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909).
+It tested merge commit `781ce7f9b504460d45593c5d3eb66c18fe28f821` for PR head
+`68bdf95ee1fe090c44fb3fa6d15208b9e42b23ba` and produced the Linux AMD64 preview
+image `smartfaq:0.6.0-preview.781ce7f9b504` with manifest digest
+`sha256:830864bb06a4509eff898e0b67568a18f799608d1a506c7f84bba77d2086862d` and configuration digest
+`sha256:1efa0fd56aacc7d39d85d0cc3296963141b389c8655ea1ea94a63946432f8567`.
+
+The [package artifact 17312727265](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/artifacts/17312727265)
 is retained for seven days. Both independent Linux AMD64 runners verified
 the archive, manifest, configuration digest, image layers, labels, platform
 and operator-file checksums before installing. Neither built the app.
 
-| Operation | [Bundled](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/job/155806750366) | [External](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/job/155806750316) |
+[Earlier successful run 50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836)
+is historical rehearsal evidence for `smartfaq:0.6.0-preview.efb649e865cf`
+and [artifact 17312432954](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/artifacts/17312432954).
+Its manifest digest and artifact differ from the primary verified package.
+
+| Operation | [Bundled](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894330) | [External](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894305) |
 |---|---|---|
 | Secure initialization, authenticated MongoDB, migration, health | Passed | Passed |
 | Dashboard, independent project, draft/edit/publish/unpublish | Passed | Passed |
@@ -68,7 +75,7 @@ and operator-file checksums before installing. Neither built the app.
 | Hidden password reset, old password and JWT rejected | Passed | Passed |
 | Ordinary Compose down retains volume; same package reinstall restores access | Passed | Passed |
 
-The successful revision passed all 17 CI jobs, including the existing HTTPS
+The final tested revision passed all 17 CI jobs, including the existing HTTPS
 security, integration, persistence, performance and upgrade rehearsals.
 The package rehearsal used loopback HTTP and independently generated data,
 credentials and storage. Existing local HTTPS evidence remains separate.
