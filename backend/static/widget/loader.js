@@ -10,7 +10,8 @@
   url.searchParams.set("v", "2");
 
   function mount() {
-    if (document.getElementById("smartfaq-launcher")) return;
+    if (!script.isConnected || document.getElementById("smartfaq-launcher")) return;
+    const lifetime = new AbortController();
     const host = document.createElement("div");
     host.id = "smartfaq-launcher";
     const root = host.attachShadow({ mode: "open" });
@@ -43,7 +44,7 @@
     document.body.append(host);
 
     const settingsUrl = new URL("../projects/" + encodeURIComponent(project) + "/widget-settings", url);
-    fetch(settingsUrl, { credentials: "omit", cache: "no-store" }).then(async (response) => {
+    fetch(settingsUrl, { credentials: "omit", cache: "no-store", signal: lifetime.signal }).then(async (response) => {
       if (!response.ok) return;
       const settings = await response.json();
       if (settings.title) root.getElementById("title").textContent = settings.title;
@@ -85,7 +86,9 @@
     window.addEventListener("message", (event) => {
       if (!panel.hidden && event.origin === url.origin && event.source === frame?.contentWindow
           && event.data === "smartfaq:minimize") show(false);
-    });
+    }, { signal: lifetime.signal });
+    // Allow framework components to dispose only the launcher created by this script.
+    script.smartfaqUnmount = () => { lifetime.abort(); host.remove(); };
   }
 
   if (document.body) mount();

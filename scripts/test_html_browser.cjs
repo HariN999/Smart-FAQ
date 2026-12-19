@@ -35,7 +35,7 @@ async function main() {
           Authorization: "Bearer " + process.env.STAGING_TEST_TOKEN,
           "Content-Type": "application/json" } }, res => {
         let text = ""; res.on("data", chunk => text += chunk);
-        res.on("end", () => res.statusCode === 200 ? resolve(JSON.parse(text)) : reject(Error("Admin HTTP " + res.statusCode)));
+        res.on("end", () => [200, 201].includes(res.statusCode) ? resolve(JSON.parse(text)) : reject(Error("Admin HTTP " + res.statusCode)));
       });
       req.on("error", reject); req.end(body);
     });
@@ -77,6 +77,10 @@ async function main() {
         await inline.getByText("We now open at ten.").waitFor();
       }
       await page.close();
+    }
+    if (process.env.REACT_FIXTURE_DIR) {
+      await require("./test_react_browser.cjs").verify({ browser, admin, origin, project, dir,
+        htmlUrl: "https://independent.localhost:" + server.address().port + "/" });
     }
     console.log("Independent HTML HTTPS browser checks passed at desktop and mobile widths.");
   } finally {
