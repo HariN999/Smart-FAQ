@@ -1,0 +1,6 @@
+# Benchmark-only CPU thread settings. All network and authentication boundaries come from staging.
+services:
+  app:
+    environment:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
