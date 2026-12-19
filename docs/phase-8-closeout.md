@@ -13,7 +13,7 @@ closed. #123 remains open pending independent human verification and approval.
 | [#120](https://github.com/HariN999/Smart-FAQ/issues/120) | Merged [#128](https://github.com/HariN999/Smart-FAQ/pull/128); [browser publication, fallback and inbox evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50482881896) | Synthetic questions and projects |
 | [#121](https://github.com/HariN999/Smart-FAQ/issues/121) | Merged [#129](https://github.com/HariN999/Smart-FAQ/pull/129); [restart and isolated restore evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50484330408) | Single-node MongoDB rehearsal; operator-specific retention and cutover unverified |
 | [#122](https://github.com/HariN999/Smart-FAQ/issues/122) | Merged [#130](https://github.com/HariN999/Smart-FAQ/pull/130); [performance report](staging-performance.md) | Sustained eight-client traffic rejected 93–95% with HTTP 429; zero unexpected errors does not establish production capacity. 2 vCPU / 4 GiB is an unverified planning estimate |
-| [#123](https://github.com/HariN999/Smart-FAQ/issues/123) | Proposed standalone package and automated independent-installation rehearsal, pending CI and review | Independent developer acceptance remains outstanding |
+| [#123](https://github.com/HariN999/Smart-FAQ/issues/123) | Standalone package and automated independent-installation rehearsal passed in [distribution run 50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836); PR review pending | Independent developer acceptance remains outstanding |
 
 ## Independent installation friction review
 
@@ -37,12 +37,45 @@ versioned package. Repository checkout is for test driver scripts only. A
 browser driver automates documented dashboard operations and Python drives
 the hidden prompts, checks API responses and compares database snapshots.
 Neither test driver is required for normal operation. No tester feedback
-has been obtained. CI results and any unexpected interventions must be recorded with the PR
-evidence. Initial distribution run 50494461855 verified package integrity,
+has been obtained. CI results and unexpected interventions are recorded here and in the PR. Initial distribution run 50494461855 verified package integrity,
 credential setup and startup in both modes, then timed out in the browser
 driver: the row selector depended on rendered question text that becomes an
 input value during editing. The driver now selects the visible editor. No
 operator command or application behavior changed to bypass the failure.
+
+## Automated rehearsal evidence
+
+[Versioned distribution run 50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836)
+tested PR head `bca1c2d945154cf740d1de4a5a7007f04f632298` (the following
+documentation update does not alter the test or application).
+It produced the preview image `smartfaq:0.6.0-preview.efb649e865cf`
+and manifest digest
+`sha256:1c8597c1d4a6d78869c8c81fc003505e480d589a23f24132caed9c74fb01aa37`.
+The [package artifact](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/artifacts/17312432954)
+is retained for seven days. Both independent Linux AMD64 runners verified
+the archive, manifest, configuration digest, image layers, labels, platform
+and operator-file checksums before installing. Neither built the app.
+
+| Operation | [Bundled](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/job/155806750366) | [External](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836/job/155806750316) |
+|---|---|---|
+| Secure initialization, authenticated MongoDB, migration, health | Passed | Passed |
+| Dashboard, independent project, draft/edit/publish/unpublish | Passed | Passed |
+| Widget settings, generated floating and inline embeds | Passed | Passed |
+| Published retrieval, fallback and inbox link | Passed | Passed |
+| Stop/restart, retained project, FAQ, settings and inbox | Passed | Passed |
+| Quiesced backup, checksum and separate restore | Passed | Passed |
+| Exact snapshot of documents and indexes, original unchanged, occupied destination rejected | Passed | Passed |
+| Hidden password reset, old password and JWT rejected | Passed | Passed |
+| Ordinary Compose down retains volume; same package reinstall restores access | Passed | Passed |
+
+The successful revision passed all 17 CI jobs, including the existing HTTPS
+security, integration, persistence, performance and upgrade rehearsals.
+The package rehearsal used loopback HTTP and independently generated data,
+credentials and storage. Existing local HTTPS evidence remains separate.
+There was no undocumented operator intervention on the successful automated
+run. The CI harness provisions disposable resources, drives the documented
+operator steps and checks results. This does not prove that a first-time
+human understands the instructions without assistance.
 
 ## Independent human acceptance (outstanding)
 
@@ -69,8 +102,8 @@ Do not record passwords, tokens, private URIs or visitor data.
 ## Readiness
 
 Technical evidence supports a controlled single-worker pilot with the
-documented constraints, subject to successful package rehearsal and human
-acceptance. Public internet deployment, public certificate management, real
+documented constraints, with the automated package rehearsal successful; independent human
+acceptance remains outstanding. Public internet deployment, public certificate management, real
 operator data, sustained production capacity and public release readiness
 remain unverified. No hosting, domain, stable image publication, release tag
 or Phase 9 work is authorized. Phase 8 cannot be declared fully accepted
