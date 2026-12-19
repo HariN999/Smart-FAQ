@@ -1,0 +1,74 @@
+# Phase 8 closeout assessment
+
+Phase 8 automated staging and package verification are separate from external
+deployment and independent human acceptance. Issues #116–122 are merged and
+closed. #123 remains open pending independent human verification and approval.
+
+| Issue | Implementation and evidence | Remaining limitation |
+|---|---|---|
+| [#116](https://github.com/HariN999/Smart-FAQ/issues/116) | Merged [#124](https://github.com/HariN999/Smart-FAQ/pull/124); [trusted local HTTPS](https://github.com/HariN999/Smart-FAQ/actions/runs/50309921104) | Local CA, loopback only; no public DNS or hosting |
+| [#117](https://github.com/HariN999/Smart-FAQ/issues/117) | Merged [#125](https://github.com/HariN999/Smart-FAQ/pull/125); [TLS/mTLS, JWT, framing and private port checks](https://github.com/HariN999/Smart-FAQ/actions/runs/50328589507) | No external firewall, public certificate or adversarial traffic validation |
+| [#118](https://github.com/HariN999/Smart-FAQ/issues/118) | Merged [#126](https://github.com/HariN999/Smart-FAQ/pull/126); [independent HTML browser evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50336291156) | Local trusted HTTPS and synthetic site |
+| [#119](https://github.com/HariN999/Smart-FAQ/issues/119) | Merged [#127](https://github.com/HariN999/Smart-FAQ/pull/127); [React lifecycle and project isolation](https://github.com/HariN999/Smart-FAQ/actions/runs/50357979426) | Example React integration only |
+| [#120](https://github.com/HariN999/Smart-FAQ/issues/120) | Merged [#128](https://github.com/HariN999/Smart-FAQ/pull/128); [browser publication, fallback and inbox evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50482881896) | Synthetic questions and projects |
+| [#121](https://github.com/HariN999/Smart-FAQ/issues/121) | Merged [#129](https://github.com/HariN999/Smart-FAQ/pull/129); [restart and isolated restore evidence](https://github.com/HariN999/Smart-FAQ/actions/runs/50484330408) | Single-node MongoDB rehearsal; operator-specific retention and cutover unverified |
+| [#122](https://github.com/HariN999/Smart-FAQ/issues/122) | Merged [#130](https://github.com/HariN999/Smart-FAQ/pull/130); [performance report](staging-performance.md) | Sustained eight-client traffic rejected 93–95% with HTTP 429; zero unexpected errors does not establish production capacity. 2 vCPU / 4 GiB is an unverified planning estimate |
+| [#123](https://github.com/HariN999/Smart-FAQ/issues/123) | Proposed standalone package and automated independent-installation rehearsal, pending CI and review | Independent developer acceptance remains outstanding |
+
+## Independent installation friction review
+
+The previous artifact contained only the OCI archive, manifest and image
+metadata. Its guide required a matching source checkout to obtain Compose
+files and the backup helper. The revised archive includes checksummed
+operator files and guides; no checkout is needed for normal installation.
+The old prerequisite list included Git and omitted the host Python 3
+requirement for integrity verification. The revised guide distinguishes
+operator prerequisites from CI browser test tooling. The old bundled
+instructions used `--pull never` without an explicit initial MongoDB pull.
+The external database address and network example was also incomplete for
+an independently managed Docker database. The revised guide describes
+the separate network overlay and named storage, authenticated reachability
+check, hidden administrator initialization, backup and restore, credential
+recovery and safe uninstallation. The preview remains loopback-only; the
+controlled HTTPS staging guide describes the separately tested boundary.
+
+The automated rehearsal uses fresh runners to download and verify the same
+versioned package. Repository checkout is for test driver scripts only. A
+browser driver automates documented dashboard operations and Python drives
+the hidden prompts, checks API responses and compares database snapshots.
+Neither test driver is required for normal operation. No tester feedback
+has been obtained. CI results and any unexpected interventions must be
+recorded with the PR evidence.
+
+## Independent human acceptance (outstanding)
+
+Ask a consenting developer who has not built Smart-FAQ to use a clean Linux
+AMD64 machine with disposable storage. Give them the verified preview
+artifact and its included operator guide. Do not provide undocumented commands
+or developer credentials. Record the artifact digest, platform, completed
+steps, time, confusing instructions, errors, questions, and every intervention.
+Do not record passwords, tokens, private URIs or visitor data.
+
+- [ ] Verify archive and image integrity, prerequisites and local image loading.
+- [ ] Install with bundled MongoDB using new private credentials; check health and dashboard.
+- [ ] Repeat with independently authenticated MongoDB and separate persistent storage.
+- [ ] Create a new project; create, edit, publish and unpublish a FAQ.
+- [ ] Save widget settings; integrate floating and inline widgets on a separate local site.
+- [ ] Verify published answers, fallback group and inbox resolution.
+- [ ] Stop and restart; confirm the projects, FAQs, settings and inbox persist.
+- [ ] Back up while writers are stopped; verify checksum and restore into independent empty storage.
+- [ ] Recover administrator password with the utility; check new login and rejected old session.
+- [ ] Safely uninstall without deleting persistent storage; reinstall and verify data.
+- [ ] Review upgrade/rollback, HTTPS/security, limitations and troubleshooting guidance.
+- [ ] Record independent acceptance or unresolved blockers and obtain approval before closing #123.
+
+## Readiness
+
+Technical evidence supports a controlled single-worker pilot with the
+documented constraints, subject to successful package rehearsal and human
+acceptance. Public internet deployment, public certificate management, real
+operator data, sustained production capacity and public release readiness
+remain unverified. No hosting, domain, stable image publication, release tag
+or Phase 9 work is authorized. Phase 8 cannot be declared fully accepted
+until #123's independent human requirement is satisfied or explicitly revised
+by the project owner.

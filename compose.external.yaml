@@ -1,0 +1,8 @@
+# Optional network for an independently operated Docker database.
+services:
+  app:
+    networks: [default, external-db]
+networks:
+  external-db:
+    external: true
+    name: ${SMARTFAQ_EXTERNAL_NETWORK:?Set the independent MongoDB network}
