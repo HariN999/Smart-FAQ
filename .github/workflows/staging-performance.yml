@@ -1,0 +1,25 @@
+name: Staging performance validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure isolated HTTPS staging
+        env:
+          BENCH_COMMIT: ${{ github.sha }}
+        run: python3 benchmarks/staging_performance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-performance
+          path: staging-performance.json
+          if-no-files-found: warn
+          retention-days: 30
