@@ -88,7 +88,7 @@ all-MiniLM-L6-v2
 
 ## Self-hosting
 
-The [operator guide](docs/operations.md) covers versioned image installation, bundled or external MongoDB, administrator setup, upgrades, backup and recovery. The [distribution workflow](.github/workflows/distribution.yml) verifies preview artifacts on clean Linux runners.
+The [operator guide](docs/operations.md) covers versioned image installation, bundled or external MongoDB, administrator setup, upgrades, backup and recovery. Download the revision-matched preview package with Compose files and guides; normal installation requires no source checkout or frontend build tools. The [distribution workflow](https://github.com/HariN999/Smart-FAQ/actions/workflows/distribution.yml) verifies preview artifacts on clean Linux runners.
 
 ## ⚙️ Setup Instructions
 

@@ -36,24 +36,25 @@ does not connect to MongoDB.
 ## Docker and Compose
 
 Use the same private directory used during installation. Mount the directory
-so the utility can replace its file atomically. Replace the image name with
-the installed local image.
+so the utility can replace its file atomically. Keep the verified installed image in `SMARTFAQ_IMAGE`. Use the same
+private configuration and Compose project name as installation.
 
 ```sh
 config_dir="$HOME/.config/smartfaq"
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/config" smartfaq:local \
+  --mount "type=bind,src=$config_dir,dst=/config" "$SMARTFAQ_IMAGE" \
   python setup_admin.py --env-file /config/admin.env status
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/config" smartfaq:local \
+  --mount "type=bind,src=$config_dir,dst=/config" "$SMARTFAQ_IMAGE" \
   python setup_admin.py --env-file /config/admin.env reset-password
 ```
 
 Recreate the application container with the updated env file. A plain Docker
 restart keeps the old environment. With Compose, retain the same project,
 files and volumes and recreate only the app, for example
-`docker compose -f compose.yaml -f compose.mongo.yaml up -d --no-deps --force-recreate app`
-for the bundled MongoDB setup. For external MongoDB use `compose.yaml` alone.
+`docker compose -f compose.yaml -f compose.mongo.yaml up -d --no-build --pull never --no-deps --force-recreate --wait app`
+for the bundled MongoDB setup. For external MongoDB use the same Compose files as installation, including
+`compose.external.yaml` if using the separate Docker network.
 Keep the existing `SMARTFAQ_ENV_FILE` and image settings. Do not remove volumes.
 
 ## Externally managed secrets
