@@ -37,8 +37,12 @@ versioned package. Repository checkout is for test driver scripts only. A
 browser driver automates documented dashboard operations and Python drives
 the hidden prompts, checks API responses and compares database snapshots.
 Neither test driver is required for normal operation. No tester feedback
-has been obtained. CI results and any unexpected interventions must be
-recorded with the PR evidence.
+has been obtained. CI results and any unexpected interventions must be recorded with the PR
+evidence. Initial distribution run 50494461855 verified package integrity,
+credential setup and startup in both modes, then timed out in the browser
+driver: the row selector depended on rendered question text that becomes an
+input value during editing. The driver now selects the visible editor. No
+operator command or application behavior changed to bypass the failure.
 
 ## Independent human acceptance (outstanding)
 

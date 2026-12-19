@@ -209,7 +209,7 @@ Restart the original app after a successful backup (or explicitly resume it afte
 archive_tool "$private/target.json" restore < "$archive_dir/database.archive.gz"
 ```
 
-The restore refuses a populated destination. If it fails partway, investigate the error and repeat with a fresh empty destination. Start an isolated app using the same application version and a private configuration pointing to the recovered database. Check project names, published and draft FAQs, widget settings, grouped questions and a known public answer for each project. Keep the original installation serving until a planned cutover. For a cutover, keep writers stopped from the final backup through verification, then point the app at the verified recovery database and check `/healthz` before reopening traffic.
+Do not run the default-project migration or start the target app before the restore; the destination must be empty. The restore refuses a populated destination. If it fails partway, investigate the error and repeat with a fresh empty destination. Start an isolated app using the same application version and a private configuration pointing to the recovered database. Check project names, published and draft FAQs, widget settings, grouped questions and a known public answer for each project. Keep the original installation serving until a planned cutover. For a cutover, keep writers stopped from the final backup through verification, then point the app at the verified recovery database and check `/healthz` before reopening traffic.
 
 ## Stop, restart and uninstall safely
 

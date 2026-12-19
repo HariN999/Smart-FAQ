@@ -29,8 +29,9 @@ async function main() {
     await page.getByRole("button", { name: /Add FAQ/ }).click();
     const row = page.locator(".faq-item").filter({ hasText: question });
     await row.getByRole("button", { name: "Edit", exact: true }).click();
-    await row.getByLabel("Answer", { exact: true }).fill(answer);
-    await row.getByRole("button", { name: "Save", exact: true }).click();
+    const editor = page.locator(".faq-editor:visible");
+    await editor.getByLabel("Answer", { exact: true }).fill(answer);
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
     await row.getByText(answer, { exact: true }).waitFor();
     await row.getByRole("button", { name: "Publish", exact: true }).click();
     await row.getByRole("button", { name: "Unpublish", exact: true }).click();
