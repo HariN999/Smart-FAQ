@@ -93,6 +93,7 @@ exports.verify = async function ({ browser, admin, origin, project, htmlUrl, dir
     const reactInbox = await admin("GET", "/admin/unanswered-questions?project_id=" + id);
     assert.ok(reactInbox.some(x => x.question === "Private collection vault code"));
     assert.ok(!htmlInbox.some(x => x.question === "Private collection vault code"));
+    await require("./test_publication_browser.cjs").verifyWorkflow({ browser, admin, origin, project, id, htmlUrl, reactUrl });
     console.log("React and HTML HTTPS isolation, lifecycle and inbox checks passed.");
   } finally {
     await new Promise(resolve => server.close(resolve));
