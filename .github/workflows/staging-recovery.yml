@@ -1,0 +1,16 @@
+name: Staging persistence and recovery
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse disposable HTTPS backup and restore
+        run: python3 scripts/test_staging_recovery.py
