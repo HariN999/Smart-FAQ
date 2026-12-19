@@ -138,6 +138,9 @@ def main():
             if "--html-browser" in sys.argv[1:]:
                 from html_browser_setup import run_browser
                 run_browser(private, port, project, token, ROOT)
+                if os.environ.get("REACT_FIXTURE_DIR"):
+                    with (ROOT / "scripts" / "verify_publication_state.js").open() as checks:
+                        run(compose + ["exec", "-T", "mongo", "mongosh", "--quiet"], stdin=checks)
             print("Local trusted HTTPS, mTLS, JWT, publication and widget checks passed.")
         finally:
             # Only this randomly named disposable project and its unique image are removed.
