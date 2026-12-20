@@ -218,8 +218,15 @@ function OverviewCounts({ faqs, inbox, openSection, openFloatingScript }) {
     unresolved ? "Review unanswered questions" : "Integrate your FAQ";
   const guidance = !total ? "Open Manage FAQs to write your first question and answer. It will be saved as a draft." :
     !published ? "Your drafts are saved. Open Manage FAQs to review an answer and publish it for visitors." :
+    unresolved ? "Published answers are available to visitors. Review unanswered questions to identify gaps in this project's FAQs." :
     published === 1 ? "Your widget can answer a published FAQ. Get the integration code to add it to your website." :
-    "Published answers are available to visitors. Manage your FAQs, review unanswered questions or get the integration code.";
+    "Published answers are available to visitors. Get the integration code to add the widget to your website.";
+  const actions = [
+    { key: "faqs", label: "Manage FAQs", run: () => openSection("FAQs") },
+    { key: "inbox", label: "Review unanswered questions", run: () => openSection("Unanswered questions") },
+    { key: "integration", label: "Get integration code", run: openFloatingScript },
+  ];
+  const orderedActions = [actions.find(action => action.key === primary), ...actions.filter(action => action.key !== primary)];
 
   return <>
     {failed ? <div className="counts-feedback" role="alert">
@@ -239,12 +246,9 @@ function OverviewCounts({ faqs, inbox, openSection, openFloatingScript }) {
         <h3>{title}</h3>
         <p>{guidance}</p>
         <div className="overview-actions" aria-label="Project shortcuts">
-          <button className={`button${primary === "faqs" ? "" : " faq-secondary"}`}
-            onClick={() => openSection("FAQs")}>Manage FAQs</button>
-          <button className={`button${primary === "inbox" ? "" : " faq-secondary"}`}
-            onClick={() => openSection("Unanswered questions")}>Review unanswered questions</button>
-          <button className={`button${primary === "integration" ? "" : " faq-secondary"}`}
-            onClick={openFloatingScript}>Get integration code</button>
+          {orderedActions.map(action => <button key={action.key}
+            className={`button${primary === action.key ? "" : " faq-secondary"}`}
+            onClick={action.run}>{action.label}</button>)}
         </div>
       </div>
     </>}

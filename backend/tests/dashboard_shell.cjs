@@ -132,6 +132,31 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
             }
           } else {
             await counts(page, [2, 1, 1, 1]);
+            if (version === "after") {
+              assert.match(await page.locator(".overview-next p").textContent(), /Review unanswered questions to identify gaps/);
+              assert.equal(await page.locator(".overview-actions button").first().textContent(), "Review unanswered questions");
+              const ratios = await page.evaluate(() => {
+                const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => x / 255)
+                  .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+                  .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
+                const ratio = (a, b) => {
+                  const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+                  return (values[0] + .05) / (values[1] + .05);
+                };
+                const nav = getComputedStyle(document.querySelector(".section-nav button[aria-current]"));
+                const primary = getComputedStyle(document.querySelector(".overview-actions button"));
+                const metric = document.querySelector(".metric-published");
+                return {
+                  activeText: ratio(nav.color, nav.backgroundColor),
+                  activeBoundary: ratio(nav.borderTopColor, nav.backgroundColor),
+                  primaryText: ratio(primary.color, primary.backgroundColor),
+                  metricText: ratio(getComputedStyle(metric.querySelector("dt")).color, getComputedStyle(metric).backgroundColor),
+                };
+              });
+              assert.ok(ratios.activeText >= 4.5 && ratios.activeBoundary >= 3 &&
+                ratios.primaryText >= 4.5 && ratios.metricText >= 4.5, JSON.stringify(ratios));
+              console.log("Dashboard contrast at", width, "px:", ratios);
+            }
             await screenshot("overview");
             const picker = page.getByLabel("Website project");
             await picker.selectOption("regional");
