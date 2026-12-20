@@ -24,11 +24,11 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     // Fail only the first list request to exercise recovery without losing the session.
     await page.route("**/admin/projects", route => route.fulfill({ status: 503 }), { times: 1 });
     await page.goto("http://127.0.0.1:4173");
-    await page.getByLabel("Question input").waitFor();
+    await page.getByLabel("Your question").waitFor();
     assert.equal(await page.getByLabel("Password").count(), 0);
     await page.getByRole("link", { name: "Administrator sign in" }).click();
     assert.equal(new URL(page.url()).pathname, "/admin/");
-    assert.equal(await page.getByLabel("Question input").count(), 0);
+    assert.equal(await page.getByLabel("Your question").count(), 0);
     await page.getByLabel("Username").fill("ci");
     await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();

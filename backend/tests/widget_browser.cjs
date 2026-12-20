@@ -14,6 +14,7 @@ async function capture(page, name) {
 
 const service = "https://faq.example/widget/";
 const assets = path.join(__dirname, "../static/widget");
+const fallback = "Sorry, I couldn't find a confident answer. Try rephrasing your question.";
 
 for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
   test(`floating FAQ on ${project} at ${width}px`, async (t) => {
@@ -48,7 +49,17 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
         if (requests.at(-1).question === "Retry this" && requests.filter((r) => r.question === "Retry this").length === 1)
           return route.abort();
         if (requests.at(-1).question === "Unknown topic")
-          return route.fulfill({ json: { answer: "Sorry, I could not find a relevant FAQ." } });
+          return route.fulfill({ json: { answer: fallback, confidence: 0.1 } });
+        if (requests.at(-1).question === "Too many requests" && requests.filter(r => r.question === "Too many requests").length === 1)
+          return route.fulfill({ status: 429, headers: { "Retry-After": "2" }, json: { detail: "private detail" } });
+        if (requests.at(-1).question === "Throttle without header")
+          return route.fulfill({ status: 429, body: "" });
+        if (requests.at(-1).question === "Server error")
+          return route.fulfill({ status: 503, json: { answer: "private detail" } });
+        if (requests.at(-1).question === "Invalid data")
+          return route.fulfill({ json: { confidence: 0.9 } });
+        if (requests.at(-1).question === "Invalid response")
+          return route.fulfill({ contentType: "text/html", body: "<html>bad</html>" });
         return route.fulfill({ json: { answer } });
       }
       const file = url.pathname === "/widget/" ? "index.html" : path.basename(url.pathname);
@@ -87,7 +98,8 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
     assert.equal(await question.inputValue(), "");
     await question.fill("Unknown topic");
     await question.press("Enter");
-    await frame.getByText("Sorry, I could not find a relevant FAQ.").waitFor();
+    await frame.getByText(fallback).waitFor();
+    assert.equal(await question.inputValue(), "Unknown topic");
     await question.fill("Retry this");
     await question.press("Enter");
     await frame.getByRole("status").filter({ hasText: "Try sending" }).waitFor();
@@ -95,6 +107,37 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
     await question.press("Enter");
     await frame.getByText(answer).nth(1).waitFor();
     assert.equal(await frame.locator(".bubble.user").count(), 3);
+    await question.fill("Too many requests");
+    await question.press("Enter");
+    const feedback = frame.getByRole("status");
+    const send = frame.getByRole("button", { name: "Send question" });
+    await feedback.filter({ hasText: /Too many requests. Wait at least/ }).waitFor();
+    assert.equal(await question.inputValue(), "Too many requests");
+    assert.ok(await send.isDisabled());
+    const count = requests.length;
+    await question.press("Enter");
+    await question.evaluate(el => el.form.requestSubmit());
+    assert.equal(requests.length, count);
+    await feedback.filter({ hasText: /You can try again now/ }).waitFor();
+    assert.equal(requests.length, count, "No automatic retry");
+    assert.ok(await send.isEnabled());
+    await question.press("Enter");
+    await frame.getByText(answer).nth(2).waitFor();
+    assert.equal(requests.length, count + 1);
+    assert.equal(await frame.locator(".bubble.user").count(), 4, "Retry must not duplicate the question bubble");
+    for (const [text, expected] of [
+      ["Throttle without header", /Too many requests. Please wait/],
+      ["Server error", /unexpected error/],
+      ["Invalid data", /unreadable response/],
+      ["Invalid response", /unreadable response/],
+    ]) {
+      await question.fill(text);
+      await question.press("Enter");
+      await feedback.filter({ hasText: expected }).waitFor();
+      assert.equal(await question.inputValue(), text);
+      assert.ok(await send.isEnabled());
+      assert.equal(await frame.getByText("private detail").count(), 0);
+    }
     assert.ok(requests.every((r) => Object.keys(r).sort().join(",") === "project_id,question"));
     await page.getByRole("button", { name: "Close and clear FAQ" }).click();
     assert.equal(await page.locator("iframe").count(), 0);
@@ -112,5 +155,18 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
       view.requestAnimationFrame(() => view.requestAnimationFrame(resolve));
     }));
     await capture(page, width === 320 ? "inline-mobile" : "inline-desktop");
+    const inlineQuestion = inline.getByLabel("Your question");
+    for (const [text, expected] of [
+      ["Unknown topic", fallback],
+      ["Throttle without header", /Too many requests. Please wait/],
+      ["Server error", /unexpected error/],
+      ["Invalid data", /unreadable response/],
+    ]) {
+      await inlineQuestion.fill(text);
+      await inlineQuestion.press("Enter");
+      await inline.getByRole("status").filter({ hasText: expected }).waitFor();
+      assert.equal(await inlineQuestion.inputValue(), text);
+    }
+    assert.ok(requests.every(r => r.project_id === project && Object.keys(r).sort().join(",") === "project_id,question"));
   });
 }

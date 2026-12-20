@@ -75,6 +75,35 @@ test("inline and floating embeds share a host page and retrieve separate publish
     await ask(floating);
     await floating.getByText("Saaram summarizes Telugu news articles.").waitFor();
     await capture("floating");
+
+    await page.getByRole("button", { name: "Minimize FAQ" }).click();
+
+    // A single intercepted 429 on the actual embedded page, followed by
+    // a manual retry against the live project's public /ask.
+    // This exercises browser handling, not the backend limiter (covered separately).
+    let throttled = 0;
+    await page.route(api + "/ask", async route => {
+      throttled += 1;
+      assert.deepEqual(route.request().postDataJSON(), {
+        project_id: "default", question: "What does this website do?",
+      });
+      assert.equal(route.request().headers().authorization, undefined);
+      return route.fulfill({ status: 429, headers: { "Retry-After": "2" }, json: { detail: "Search rate limit exceeded" } });
+    }, { times: 1 });
+    const input = inline.getByLabel("Your question");
+    const send = inline.getByRole("button", { name: "Send question" });
+    const suggestion = inline.getByRole("button", { name: "What does this website do?" });
+    await ask(inline);
+    await inline.getByRole("status").filter({ hasText: /Too many requests. Wait at least/ }).waitFor();
+    assert.equal(await input.inputValue(), "What does this website do?");
+    assert.ok(await send.isDisabled());
+    assert.ok(await suggestion.isDisabled());
+    await input.press("Enter");
+    await inline.getByRole("status").filter({ hasText: /You can try again now/ }).waitFor();
+    assert.equal(throttled, 1);
+    assert.ok(await suggestion.isEnabled());
+    await input.press("Enter");
+    await inline.getByText("This website provides a searchable FAQ.").waitFor();
     await page.close();
   }
 });

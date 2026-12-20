@@ -10,6 +10,39 @@ const historyLog = document.querySelector("#history");
 let busy = false;
 let lastFailedQuestion;
 let submitted = false;
+let retryAt = null;
+const noMatchAnswer = "Sorry, I couldn't find a confident answer. Try rephrasing your question.";
+
+// Mirrors the standalone visitor UI: accept delta-seconds or an HTTP-date.
+function retryAfterDeadline(header, now = Date.now()) {
+  const value = header?.trim();
+  if (!value) return null;
+  const deadline = /^\d+$/.test(value)
+    ? now + Number(value) * 1000
+    : /^[a-z]/i.test(value) ? Date.parse(value) : NaN;
+  return Number.isSafeInteger(deadline) ? Math.max(now, deadline) : null;
+}
+
+function throttle(header) {
+  retryAt = retryAfterDeadline(header);
+  if (retryAt === null) {
+    result.textContent = "Too many requests. Please wait a moment before trying again.";
+    return;
+  }
+  function schedule() {
+    const remaining = retryAt - Date.now();
+    if (remaining <= 0) {
+      retryAt = null;
+      result.textContent = "Too many requests earlier. You can try again now.";
+      updateButton();
+      return;
+    }
+    result.textContent = "Too many requests. Wait at least " + Math.ceil(remaining / 1000) + " seconds before trying again.";
+    // Unlock manual retry only. Never send a request from this timer.
+    setTimeout(schedule, Math.min(remaining, 2147483647));
+  }
+  schedule();
+}
 
 function message(speaker, text) {
   const bubble = document.createElement("p");
@@ -24,7 +57,10 @@ function message(speaker, text) {
 }
 
 function updateButton() {
-  button.disabled = busy || !projectId || !input.value.trim();
+  button.disabled = Boolean(previewOrigin) || busy || retryAt !== null || !projectId || !input.value.trim();
+  for (const choice of document.querySelectorAll("#suggestions button")) {
+    choice.disabled = Boolean(previewOrigin) || busy || retryAt !== null || !projectId;
+  }
 }
 
 let greeting;
@@ -62,7 +98,7 @@ function renderSettings(settings) {
     choice.type = "button";
     choice.textContent = question;
     choice.addEventListener("click", () => {
-      if (busy) return;
+      if (busy || retryAt !== null) return;
       input.value = question;
       updateButton();
       input.focus();
@@ -70,6 +106,7 @@ function renderSettings(settings) {
     });
     suggestions.append(choice);
   }
+  updateButton();
 }
 
 if (previewOrigin) {
@@ -93,7 +130,7 @@ input.addEventListener("input", updateButton);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const question = input.value.trim();
-  if (previewOrigin || busy || !projectId || !question) return;
+  if (previewOrigin || busy || retryAt !== null || !projectId || !question) return;
 
   submitted = true;
   busy = true;
@@ -102,25 +139,48 @@ form.addEventListener("submit", async (event) => {
   if (floating && question !== lastFailedQuestion) message("user", question);
   result.textContent = "Searching…";
   try {
-    const response = await fetch("../ask", {
-      method: "POST", credentials: "omit",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ project_id: projectId, question }),
-    });
-    if (!response.ok) throw new Error("Request failed");
-    const { answer } = await response.json();
-    if (typeof answer !== "string" || !answer.trim()) throw new Error("Missing answer");
+    let response;
+    try {
+      response = await fetch("../ask", {
+        method: "POST", credentials: "omit",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: projectId, question }),
+      });
+    } catch {
+      lastFailedQuestion = question;
+      result.textContent = "Could not reach the FAQ service. Check your connection. Try sending your question again.";
+      return;
+    }
+
+    if (!response.ok) {
+      lastFailedQuestion = question;
+      if (response.status === 429) {
+        throttle(response.headers.get("Retry-After"));
+      } else if ([400, 413, 422].includes(response.status)) {
+        result.textContent = "The FAQ service could not accept this question. Check or shorten it and try again.";
+      } else {
+        result.textContent = "The FAQ service returned an unexpected error. Please try again later.";
+      }
+      return;
+    }
+
+    let data;
+    try { data = await response.json(); } catch { /* Invalid response body. */ }
+    // The widget only consumes the answer; retain answer-only compatibility.
+    if (typeof data?.answer !== "string" || !data.answer.trim()) {
+      lastFailedQuestion = question;
+      result.textContent = "The FAQ service returned an unreadable response. Please try again later.";
+      return;
+    }
+    const answer = data.answer;
     if (floating) {
       message("assistant", answer);
-      input.value = "";
+      if (answer !== noMatchAnswer) input.value = "";
       result.textContent = "";
     } else {
       result.textContent = answer;
     }
     lastFailedQuestion = undefined;
-  } catch {
-    lastFailedQuestion = question;
-    result.textContent = "Could not reach the FAQ service. Try sending your question again.";
   } finally {
     busy = false;
     input.readOnly = false;
