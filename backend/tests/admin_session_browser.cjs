@@ -49,7 +49,13 @@ test("admin throttles, recovers, expires and logs out", async t => {
     sessionStorage.setItem(key, JSON.stringify(session));
   });
   await page.reload();
-  await page.getByRole("alert").filter({ hasText: "session expired" }).waitFor();
+  const expiry = page.getByRole("alert").filter({ hasText: "session expired" });
+  await expiry.waitFor();
+  // Recovery guidance must survive the previous five-second dismissal timer.
+  await page.waitForTimeout(5500);
+  assert.ok(await expiry.isVisible());
+  await page.getByRole("button", { name: "Dismiss message" }).click();
+  assert.equal(await expiry.count(), 0);
   await username.fill("ci");
   await password.fill(process.env.WIDGET_TEST_PASSWORD);
   await signIn.click();

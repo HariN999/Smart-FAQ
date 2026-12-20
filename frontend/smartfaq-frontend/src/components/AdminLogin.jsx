@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { adminLogin } from "../api/adminApi";
 
 export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSessionMessage }) {
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!sessionMessage || !onDismissSessionMessage) return;
-    const timer = setTimeout(onDismissSessionMessage, 5000);
-    return () => clearTimeout(timer);
-  }, [sessionMessage, onDismissSessionMessage]);
 
   const clearFeedback = () => {
     if (error) setError("");
@@ -37,8 +31,8 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
   const feedback = error || sessionMessage;
 
   return (
-    <form className="card admin-login" onSubmit={handleLogin}>
-      <h2>Admin sign in</h2>
+    <form className="card admin-login" aria-labelledby="sign-in-heading" onSubmit={handleLogin}>
+      <h2 id="sign-in-heading">Admin sign in</h2>
       <label>
         Username
         <input name="username" autoComplete="username" required onChange={clearFeedback} />
@@ -47,7 +41,10 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
         Password
         <input name="password" type="password" autoComplete="current-password" required onChange={clearFeedback} />
       </label>
-      {feedback && <p role="alert">{feedback}</p>}
+      {feedback && <div>
+        <p role="alert">{feedback}</p>
+        {sessionMessage && !error && <button type="button" className="button faq-secondary" onClick={onDismissSessionMessage}>Dismiss message</button>}
+      </div>}
       <button type="submit" className="button" disabled={loading}>
         {loading ? "Signing in…" : "Sign in"}
       </button>

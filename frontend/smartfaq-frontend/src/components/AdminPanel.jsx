@@ -346,54 +346,25 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
     <div>
       <hr className="divider" />
 
-      <h3>➕ Add New FAQ</h3>
+      <h3>Add New FAQ</h3>
       {!faqs.length && <p>Write a question a visitor might ask and the answer you want them to receive.</p>}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "24px" }}>
-        <input
-          className="input"
-          style={{ 
-            background: "var(--bg-secondary)", 
-            padding: "14px 16px",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)"
-          }}
-          aria-label="New FAQ question"
-          placeholder="Question"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-        />
-
-        <textarea
-          className="input"
-          style={{ 
-            background: "var(--bg-secondary)", 
-            padding: "14px 16px",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
-            minHeight: "100px",
-            fontFamily: "inherit",
-            resize: "vertical"
-          }}
-          aria-label="New FAQ answer"
-          placeholder="Answer"
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-        />
-
-        <button 
-          className="button" 
-          onClick={handleAdd}
-          disabled={loading || !question.trim() || !answer.trim()}
-          style={{ alignSelf: "flex-start" }}
-        >
-          {loading ? "Adding..." : "✅ Add FAQ"}
+      <div className="faq-create">
+        <label>New FAQ question
+          <input className="input" placeholder="Question" value={question}
+            onChange={(e) => setQuestion(e.target.value)} />
+        </label>
+        <label>New FAQ answer
+          <textarea className="input" placeholder="Answer" value={answer}
+            onChange={(e) => setAnswer(e.target.value)} />
+        </label>
+        <button className="button" onClick={handleAdd}
+          disabled={loading || !question.trim() || !answer.trim()}>
+          {loading ? "Adding…" : "Add FAQ"}
         </button>
       </div>
 
-      <h3 style={{ marginTop: "40px", marginBottom: "16px" }}>
-        📚 Existing FAQs
-      </h3>
+      <h3>Existing FAQs</h3>
       {faqs.length > 0 && <>
         <div className="faq-filters">
           <label>Search questions and answers
@@ -421,7 +392,6 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
 
       {faqs.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">📭</div>
           <p>No FAQs yet. Add your first one above!</p>
         </div>
       ) : matches.length === 0 ? (
