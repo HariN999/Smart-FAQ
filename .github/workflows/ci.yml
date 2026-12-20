@@ -129,3 +129,38 @@ jobs:
           name: widget-screenshots
           path: ${{ runner.temp }}/widget-screenshots/*.png
           if-no-files-found: error
+      - name: Capture and verify visual foundations with fixture data
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          candidate="$RUNNER_TEMP/foundations-after"
+          VITE_SMARTFAQ_URL=same-origin npm run build -- --outDir "$candidate"
+          cp -R ../../backend/static/widget "$candidate/widget"
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            baseline="$RUNNER_TEMP/foundations-base"
+            mkdir -p "$baseline"
+            git archive "$BASE_SHA" frontend/smartfaq-frontend backend/static/widget | tar -x -C "$baseline"
+            base_frontend="$baseline/frontend/smartfaq-frontend"
+            ln -s "$PWD/node_modules" "$base_frontend/node_modules"
+            VITE_SMARTFAQ_URL=same-origin npm run build --prefix "$base_frontend"
+            cp -R "$baseline/backend/static/widget" "$base_frontend/dist/widget"
+            python -m http.server 4174 --bind 127.0.0.1 --directory "$base_frontend/dist" > "$RUNNER_TEMP/foundations-before.log" 2>&1 &
+            before_pid=$!
+            export FOUNDATIONS_BEFORE_URL=http://127.0.0.1:4174
+          fi
+          python -m http.server 4175 --bind 127.0.0.1 --directory "$candidate" > "$RUNNER_TEMP/foundations-after.log" 2>&1 &
+          after_pid=$!
+          trap 'kill "$after_pid" ${before_pid:-} 2>/dev/null || true' EXIT
+          export FOUNDATIONS_AFTER_URL=http://127.0.0.1:4175
+          curl --silent --fail --retry 10 --retry-all-errors --retry-delay 1 "$FOUNDATIONS_AFTER_URL/admin/" -o /dev/null
+          if [ -n "${FOUNDATIONS_BEFORE_URL:-}" ]; then
+            curl --silent --fail --retry 10 --retry-all-errors --retry-delay 1 "$FOUNDATIONS_BEFORE_URL/admin/" -o /dev/null
+          fi
+          FOUNDATIONS_SCREENSHOTS="$RUNNER_TEMP/foundations-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/visual_foundations.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase9-visual-foundations
+          path: ${{ runner.temp }}/foundations-screenshots/*.png
+          if-no-files-found: warn

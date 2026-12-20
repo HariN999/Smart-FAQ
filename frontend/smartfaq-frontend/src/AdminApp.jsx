@@ -38,7 +38,13 @@ export default function AdminApp() {
 
   return (
     <main className="app-container">
-      <header><h1>Smart-FAQ administration</h1></header>
+      <header className={`admin-brand${session ? "" : " sign-in-brand"}`}>
+        <img src="/smartfaq-mark.svg" alt="" width="40" height="40" />
+        <div>
+          <h1>Smart-FAQ</h1>
+          <p>Administration</p>
+        </div>
+      </header>
       {session ? <AdminPanel token={session.token} onLogout={handleLogout} /> : (
         <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
       )}
