@@ -79,18 +79,16 @@ async function contrast(page) {
     const button = getComputedStyle(document.querySelector(".admin-login .button"));
     const field = document.querySelector("input");
     const input = getComputedStyle(field);
-    const placeholder = getComputedStyle(field, "::placeholder");
     const card = getComputedStyle(document.querySelector(".card"));
     const focus = getComputedStyle(field).outlineColor;
     return {
       primaryText: ratio(button.color, button.backgroundColor),
-      placeholder: ratio(placeholder.color, input.backgroundColor),
       fieldText: ratio(input.color, input.backgroundColor),
       boundary: ratio(input.borderTopColor, card.backgroundColor),
       focus: ratio(focus, card.backgroundColor),
     };
   });
-  assert.ok(ratios.primaryText >= 4.5 && ratios.placeholder >= 4.5 && ratios.fieldText >= 4.5, JSON.stringify(ratios));
+  assert.ok(ratios.primaryText >= 4.5 && ratios.fieldText >= 4.5, JSON.stringify(ratios));
   assert.ok(ratios.boundary >= 3 && ratios.focus >= 3, JSON.stringify(ratios));
   console.log("Computed contrast", ratios);
 }
@@ -136,7 +134,18 @@ test("before/after admin screenshots and accessible visual foundations", async t
         await page.getByText("Showing 2 of 2 FAQs").waitFor();
         if (version === "after") {
           await withinPage(page);
-          assert.ok(await page.getByLabel("New FAQ question").isVisible());
+          const question = page.getByLabel("New FAQ question");
+          assert.ok(await question.isVisible());
+          const placeholderRatio = await question.evaluate(el => {
+            const luminance = value => value.match(/[\d.]+/g).slice(0, 3).map(Number)
+              .map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+              .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+            const colors = [getComputedStyle(el, "::placeholder").color, getComputedStyle(el).backgroundColor]
+              .map(luminance).sort((a, b) => b - a);
+            return (colors[0] + .05) / (colors[1] + .05);
+          });
+          assert.ok(placeholderRatio >= 4.5, "Visible FAQ placeholder contrast: " + placeholderRatio);
+          console.log("Computed FAQ placeholder contrast", placeholderRatio);
           const search = page.getByRole("searchbox", { name: "Search questions and answers" });
           await search.focus();
           await search.press("Tab");
