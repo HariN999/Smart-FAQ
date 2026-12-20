@@ -140,7 +140,7 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             baseline="$RUNNER_TEMP/foundations-base"
             mkdir -p "$baseline"
-            git archive "$BASE_SHA" frontend/smartfaq-frontend backend/static/widget | tar -x -C "$baseline"
+            git -C "$GITHUB_WORKSPACE" archive "$BASE_SHA" frontend/smartfaq-frontend backend/static/widget | tar -x -C "$baseline"
             base_frontend="$baseline/frontend/smartfaq-frontend"
             ln -s "$PWD/node_modules" "$base_frontend/node_modules"
             VITE_SMARTFAQ_URL=same-origin npm run build --prefix "$base_frontend"
