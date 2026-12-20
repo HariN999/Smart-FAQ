@@ -23,7 +23,7 @@ class WidgetTests(AdminApiCase):
         self.assertEqual(page.status_code, 200)
         assets = WidgetAssets()
         assets.feed(page.text)
-        self.assertCountEqual(assets.paths, ["widget.js?v=3", "widget.css?v=2"])
+        self.assertCountEqual(assets.paths, ["widget.js?v=4", "widget.css?v=3"])
         for path in assets.paths:
             self.assertEqual(self.client.get(urljoin(str(page.url), path)).status_code, 200)
 
@@ -36,7 +36,7 @@ class WidgetTests(AdminApiCase):
 
     def test_widget_documents_and_dependencies_revalidate_after_upgrades(self):
         for path in ("?project_id=default", "loader.js", "loader.css?v=2",
-                     "widget.js?v=3", "widget.css?v=2", "tokens.css"):
+                     "widget.js?v=4", "widget.css?v=3", "tokens.css"):
             with self.subTest(path=path):
                 response = self.client.get("/widget/" + path)
                 self.assertEqual(response.status_code, 200)
