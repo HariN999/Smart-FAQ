@@ -17,7 +17,9 @@ button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; str
 button:focus-visible, #history:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
 #result, .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
 #result { color: var(--faq-muted); }
-#result:empty, #history:empty { display: none; }
+/* Keep the status live region present for subsequent announcements. */
+#result:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#history:empty { display: none; }
 footer { font-size: .72rem; color: var(--faq-muted); text-align: center; }
 footer strong { font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

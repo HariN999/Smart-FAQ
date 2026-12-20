@@ -28,8 +28,8 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   assert.ok(inline.includes(origin + "/widget/?project_id=default"));
 
   await page.goto(origin);
-  await page.getByLabel("Question input").fill(question);
-  await page.getByLabel("Submit question").click();
+  await page.getByLabel("Your question").fill(question);
+  await page.getByRole("button", { name: "Search FAQs" }).click();
   await page.getByText(answer, { exact: true }).waitFor();
 
   const host = createServer((req, res) => {
