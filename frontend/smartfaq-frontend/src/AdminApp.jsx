@@ -36,17 +36,23 @@ export default function AdminApp() {
     setSessionMessage("");
   }, []);
 
+  const brand = (
+    <div className={`admin-brand${session ? "" : " sign-in-brand"}`}>
+      <img src="/smartfaq-mark.svg" alt="" width="40" height="40" />
+      <div>
+        <h1>Smart-FAQ</h1>
+        <p>Administration</p>
+      </div>
+    </div>
+  );
+
   return (
-    <main className="app-container">
-      <header className={`admin-brand${session ? "" : " sign-in-brand"}`}>
-        <img src="/smartfaq-mark.svg" alt="" width="40" height="40" />
-        <div>
-          <h1>Smart-FAQ</h1>
-          <p>Administration</p>
-        </div>
-      </header>
-      {session ? <AdminPanel token={session.token} onLogout={handleLogout} /> : (
-        <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
+    <main className={`app-container${session ? " admin-workspace" : ""}`}>
+      {session ? <AdminPanel brand={brand} token={session.token} onLogout={handleLogout} /> : (
+        <>
+          <header>{brand}</header>
+          <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
+        </>
       )}
     </main>
   );

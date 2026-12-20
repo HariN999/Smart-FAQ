@@ -19,20 +19,25 @@ test("recover the full project list before creating a third project", async t =>
   await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   const create = page.getByRole("button", { name: "Create project", exact: true });
+  const newProject = page.getByRole("button", { name: "New project", exact: true });
   try {
     await page.getByText("Loading projects…", { exact: true }).waitFor();
     assert.equal(await create.count(), 0);
+    assert.equal(await newProject.count(), 0);
   } finally {
     release();
   }
   const retry = page.getByRole("button", { name: "Retry loading projects" });
   await retry.waitFor();
   assert.equal(await create.count(), 0);
+  assert.equal(await newProject.count(), 0);
   assert.equal(await page.getByRole("heading", { name: "Create your first website project" }).count(), 0);
   await retry.click();
 
   const picker = page.getByLabel("Website project");
   const options = picker.locator("option");
+  await newProject.waitFor();
+  await newProject.click();
   await create.waitFor();
   const original = await options.allTextContents();
   assert.deepEqual(original.slice().sort(), ["Support", "Visitor guide"]);

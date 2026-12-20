@@ -75,6 +75,17 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     await frame.getByRole("heading", { name: initial.title }).waitFor();
     assert.equal(await frame.getByText("Where do I start?").count(), 0);
     await page.getByLabel("Widget title").fill("Unsaved title");
+    page.once("dialog", async dialog => {
+      assert.match(dialog.message(), /unfinished edits/i);
+      await dialog.dismiss();
+    });
+    await project.selectOption("saaram");
+    assert.equal(await project.inputValue(), "default");
+    assert.equal(await page.getByLabel("Widget title").inputValue(), "Unsaved title");
+    page.once("dialog", async dialog => {
+      assert.match(dialog.message(), /unfinished edits/i);
+      await dialog.accept();
+    });
     await project.selectOption("saaram");
     await open(other.title);
     await project.selectOption("default");
@@ -114,9 +125,10 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
     }, expected);
   }
   await counts([1, 1, 0, 0]);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("New project name").fill("Overview lifecycle");
   await page.getByRole("button", { name: "Create project" }).click();
-  await overview.getByRole("heading", { name: "Overview lifecycle" }).waitFor();
+  await page.getByRole("region", { name: "Current project" }).getByRole("heading", { name: "Overview lifecycle" }).waitFor();
   await counts([0, 0, 0, 0]);
   await overview.getByText("Open Manage FAQs to write your first question and answer. It will be saved as a draft.").waitFor();
   const id = await page.getByLabel("Website project").inputValue();

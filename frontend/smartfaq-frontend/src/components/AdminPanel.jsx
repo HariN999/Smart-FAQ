@@ -1,13 +1,15 @@
 import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+
+import { ProjectEditsContext, useProjectEdits } from "../hooks/useProjectEdits";
 
 import { serviceUrl } from "../api/serviceUrl.js";
 
 const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Settings"];
 
-export default function AdminPanel({ token, onLogout }) {
+export default function AdminPanel({ brand, token, onLogout }) {
   const [section, setSection] = useState("Overview");
   const [listAttempt, setListAttempt] = useState(0);
   const [projects, setProjects] = useState([]);
@@ -16,6 +18,34 @@ export default function AdminPanel({ token, onLogout }) {
   const [listStatus, setListStatus] = useState("loading");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [showCreator, setShowCreator] = useState(false);
+  const projectHeading = useRef(null);
+  const creatorButton = useRef(null);
+  const creatorInput = useRef(null);
+  const focusProject = useRef(false);
+  const unsaved = useRef(new Set());
+  const registerEdit = useCallback(id => {
+    unsaved.current.add(id);
+    const entries = unsaved.current;
+    return () => entries.delete(id);
+  }, []);
+
+  function confirmLeaveProject(signingOut = false) {
+    return (unsaved.current.size === 0 && (!signingOut || !name.trim())) || window.confirm(
+      "You have unfinished edits. Leaving this project or signing out can discard unsaved changes. Requests already sent may still complete. Continue?"
+    );
+  }
+
+  useEffect(() => {
+    if (showCreator) creatorInput.current?.focus();
+  }, [showCreator]);
+
+  useEffect(() => {
+    if (focusProject.current) {
+      focusProject.current = false;
+      projectHeading.current?.focus();
+    }
+  }, [projectId]);
 
   const handleAuthError = useCallback((err) => {
     if (err instanceof AdminAuthError) {
@@ -41,13 +71,16 @@ export default function AdminPanel({ token, onLogout }) {
 
   async function handleCreate(event) {
     event.preventDefault();
-    if (listStatus !== "ready" || creating || !name.trim()) return;
+    if (listStatus !== "ready" || creating || !name.trim() || !confirmLeaveProject()) return;
     setCreating(true);
     setError("");
     try {
       const project = await createProject(token, name.trim());
       setProjects((items) => [...items, project]);
+      focusProject.current = true;
       setProjectId(project._id);
+      setSection("Overview");
+      setShowCreator(false);
       setName("");
     } catch (err) {
       if (handleAuthError(err)) return;
@@ -57,41 +90,96 @@ export default function AdminPanel({ token, onLogout }) {
     }
   }
 
-  return (
-    <div className="card">
-      <div className="project-header">
-        <h2>Admin Dashboard</h2>
-        <button className="button faq-secondary" onClick={() => onLogout()}>Logout</button>
+  const project = projects.find(item => item._id === projectId);
+  const firstProject = listStatus === "ready" && !projects.length;
+  const createForm = (
+    <form className="project-create-form" id="project-create-form" onSubmit={handleCreate}>
+      <label>New project name
+        <input ref={creatorInput} className="input" value={name} required readOnly={creating}
+          onChange={(event) => setName(event.target.value)} />
+      </label>
+      <div className="project-create-actions">
+        <button className="button" type="submit" disabled={creating || !name.trim()}>
+          {creating ? "Creating…" : "Create project"}
+        </button>
+        {!firstProject && <button type="button" className="button faq-secondary" disabled={creating}
+          onClick={() => {
+            setShowCreator(false);
+            setName("");
+            setError("");
+            creatorButton.current?.focus();
+          }}>Cancel</button>}
       </div>
-      {listStatus === "ready" && !projects.length && <div>
-        <h3>Create your first website project</h3>
-        <p>Enter your website’s name below. Next you’ll add an answer, publish it and copy the widget script for that site.</p>
-      </div>}
-      <div className="project-controls">
-        <label>Website project
-          <select className="input" value={projectId} disabled={listStatus !== "ready" || creating || !projects.length}
-            onChange={(event) => setProjectId(event.target.value)}>
-            {!projects.length && <option value="">No projects loaded</option>}
-            {projects.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
-          </select>
-        </label>
-        {listStatus === "ready" && (section === "Overview" || !projectId) && <form onSubmit={handleCreate}>
-          <label>New project name
-            <input className="input" value={name} required onChange={(e) => setName(e.target.value)} />
-          </label>
-          <button className="button" disabled={creating || !name.trim()}>Create project</button>
-        </form>}
-      </div>
-      {listStatus === "loading" && <p role="status">Loading projects…</p>}
-      {listStatus === "error" && <p role="alert">Could not load projects. <button type="button" onClick={() => {
-        setListStatus("loading");
-        setListAttempt(value => value + 1);
-      }}>Retry loading projects</button></p>}
       {creating && <p role="status">Creating project…</p>}
       {error && <p role="alert">{error}</p>}
-      {projectId && <ProjectWorkspace key={projectId} project={projects.find(item => item._id === projectId)}
-        section={section} setSection={setSection} token={token} onAuthError={handleAuthError} />}
-    </div>
+    </form>
+  );
+
+  return (
+    <>
+      <header className="dashboard-topbar">
+        {brand}
+        <button className="button faq-secondary" onClick={() => {
+          if (confirmLeaveProject(true)) onLogout();
+        }}>Logout</button>
+      </header>
+
+      {listStatus !== "ready" && <section className="card workspace-state" aria-label="Website projects">
+        <h2>Website projects</h2>
+        {listStatus === "loading" ? <p role="status">Loading projects…</p> : <>
+          <p role="alert">Could not load projects. Retry before creating or managing a website project.</p>
+          <button className="button faq-secondary" type="button" onClick={() => {
+            setListStatus("loading");
+            setListAttempt(value => value + 1);
+          }}>Retry loading projects</button>
+        </>}
+      </section>}
+
+      {firstProject && <section className="card first-project" aria-labelledby="first-project-heading">
+        <div>
+          <h2 id="first-project-heading">Create your first website project</h2>
+          <p>Keep each website’s FAQs, unanswered questions and widget settings in its own project.</p>
+          {createForm}
+        </div>
+        <div className="onboarding-guide">
+          <h3>From project to published answers</h3>
+          <ol>
+            <li><strong>Create a project.</strong> Give your website a recognizable name.</li>
+            <li><strong>Write a draft FAQ.</strong> Add a question and its answer.</li>
+            <li><strong>Publish the answer.</strong> Only published FAQs are available to visitors.</li>
+            <li><strong>Integrate the widget.</strong> Copy the code to your website.</li>
+          </ol>
+        </div>
+      </section>}
+
+      {project && <>
+        <section className="card project-context" aria-label="Current project">
+          <div className="project-context-name">
+            <p className="project-context-label">Current project</p>
+            <h2 ref={projectHeading} tabIndex={-1}>{project.name}</h2>
+            <p className="project-id">Project ID <code>{projectId}</code></p>
+          </div>
+          <div className="project-switch">
+            <label>Website project
+              <select value={projectId} disabled={creating} onChange={(event) => {
+                const next = event.target.value;
+                if (next !== projectId && confirmLeaveProject()) setProjectId(next);
+              }}>
+                {projects.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
+              </select>
+            </label>
+            <button ref={creatorButton} type="button" className="button faq-secondary"
+              aria-expanded={showCreator} aria-controls="project-create-form" disabled={creating}
+              onClick={() => setShowCreator(value => !value)}>New project</button>
+          </div>
+          <div className="project-create-panel" hidden={!showCreator}>{createForm}</div>
+        </section>
+        <ProjectEditsContext.Provider value={registerEdit}>
+          <ProjectWorkspace key={projectId} project={project}
+            section={section} setSection={setSection} token={token} onAuthError={handleAuthError} locked={creating} />
+        </ProjectEditsContext.Provider>
+      </>}
+    </>
   );
 }
 
@@ -119,69 +207,100 @@ function useProjectList(fetchItems, token, projectId, onAuthError) {
   return { items, setItems, status, reload };
 }
 
-function OverviewCounts({ faqs, inbox }) {
-  if (faqs.status === "error" || inbox.status === "error") {
-    return <p role="alert">Could not load project counts. <button onClick={() => {
-      if (faqs.status === "error") faqs.reload();
-      if (inbox.status === "error") inbox.reload();
-    }}>Retry counts</button></p>;
-  }
-  if (faqs.status === "loading" || inbox.status === "loading") return <p role="status">Loading project counts…</p>;
+function OverviewCounts({ faqs, inbox, openSection, openFloatingScript }) {
+  const failed = faqs.status === "error" || inbox.status === "error";
+  const loading = faqs.status === "loading" || inbox.status === "loading";
   const total = faqs.items.length;
   const published = faqs.items.filter(faq => faq.published !== false).length;
   const unresolved = inbox.items.length;
+  const primary = !published ? "faqs" : unresolved ? "inbox" : "integration";
+  const title = !total ? "Write your first FAQ" : !published ? "Publish an answer" :
+    unresolved ? "Review unanswered questions" : "Integrate your FAQ";
+  const guidance = !total ? "Open Manage FAQs to write your first question and answer. It will be saved as a draft." :
+    !published ? "Your drafts are saved. Open Manage FAQs to review an answer and publish it for visitors." :
+    published === 1 ? "Your widget can answer a published FAQ. Get the integration code to add it to your website." :
+    "Published answers are available to visitors. Manage your FAQs, review unanswered questions or get the integration code.";
+
   return <>
-    <dl className="overview-counts">
-      <div><dt>Total FAQs</dt><dd>{total}</dd></div>
-      <div><dt>Published FAQs</dt><dd>{published}</dd></div>
-      <div><dt>Draft FAQs</dt><dd>{total - published}</dd></div>
-      <div><dt>Unresolved question groups</dt><dd>{unresolved}</dd></div>
-    </dl>
-    {!total && <p>Open Manage FAQs to write your first question and answer. It will be saved as a draft.</p>}
-    {total > 0 && !published && <p>Your drafts are saved. Open Manage FAQs to review an answer and publish it for visitors.</p>}
-    {published === 1 && <p>Your widget can answer a published FAQ. Get the integration code to add it to your website.</p>}
+    {failed ? <div className="counts-feedback" role="alert">
+      <p>Could not load project counts. Retry to see the current project’s totals.</p>
+      <button type="button" className="button faq-secondary" onClick={() => {
+        if (faqs.status === "error") faqs.reload();
+        if (inbox.status === "error") inbox.reload();
+      }}>Retry counts</button>
+    </div> : loading ? <p className="counts-feedback" role="status">Loading project counts…</p> : <>
+      <dl className="overview-counts">
+        <div><dt>Total FAQs</dt><dd>{total}</dd></div>
+        <div className="metric-published"><dt>Published FAQs</dt><dd>{published}</dd></div>
+        <div><dt>Draft FAQs</dt><dd>{total - published}</dd></div>
+        <div><dt>Unresolved question groups</dt><dd>{unresolved}</dd></div>
+      </dl>
+      <div className="overview-next">
+        <h3>{title}</h3>
+        <p>{guidance}</p>
+        <div className="overview-actions" aria-label="Project shortcuts">
+          <button className={`button${primary === "faqs" ? "" : " faq-secondary"}`}
+            onClick={() => openSection("FAQs")}>Manage FAQs</button>
+          <button className={`button${primary === "inbox" ? "" : " faq-secondary"}`}
+            onClick={() => openSection("Unanswered questions")}>Review unanswered questions</button>
+          <button className={`button${primary === "integration" ? "" : " faq-secondary"}`}
+            onClick={openFloatingScript}>Get integration code</button>
+        </div>
+      </div>
+    </>}
   </>;
 }
 
-function ProjectWorkspace({ project, section, setSection, token, onAuthError }) {
+function ProjectWorkspace({ project, section, setSection, token, onAuthError, locked }) {
   const projectId = project._id;
   const [embedMode, setEmbedMode] = useState("floating");
+  const heading = useRef(null);
+  const focusNext = useRef(false);
+  function openSection(next) {
+    if (next === section) heading.current?.focus();
+    else {
+      focusNext.current = true;
+      setSection(next);
+    }
+  }
+  useEffect(() => {
+    if (focusNext.current) {
+      focusNext.current = false;
+      heading.current?.focus();
+    }
+  }, [section]);
   function openFloatingScript() {
     setEmbedMode("floating");
-    setSection("Integration");
+    openSection("Integration");
   }
   const faqs = useProjectList(fetchFaqs, token, projectId, onAuthError);
   const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
-  return <>
-    <nav className="dashboard-nav" aria-label="Project sections">
+  return <div className="dashboard-shell" inert={locked || undefined}>
+    <nav className="section-nav" aria-label="Project sections">
       {sections.map(item => (
         <button key={item} type="button" aria-current={section === item ? "page" : undefined}
-          onClick={() => setSection(item)}>{item}</button>
+          aria-controls="project-section-content" onClick={() => openSection(item)}>{item}</button>
       ))}
     </nav>
-    {section === "Overview" && <section aria-label="Project overview">
-      <h3>{project.name}</h3>
-      <p>Project ID <code>{projectId}</code></p>
-      <OverviewCounts faqs={faqs} inbox={inbox} />
-      <div className="dashboard-nav" aria-label="Project shortcuts">
-        <button onClick={() => setSection("FAQs")}>Manage FAQs</button>
-        <button onClick={() => setSection("Unanswered questions")}>Review unanswered questions</button>
-        <button onClick={openFloatingScript}>Get integration code</button>
+    <div className="card section-content" id="project-section-content" aria-labelledby="section-heading">
+      <h2 className="section-heading" id="section-heading" tabIndex={-1} ref={heading}>{section}</h2>
+      {section === "Overview" && <section aria-label="Project overview">
+        <OverviewCounts faqs={faqs} inbox={inbox} openSection={openSection} openFloatingScript={openFloatingScript} />
+      </section>}
+      <div hidden={section !== "FAQs"}>
+        <ProjectFaqs openFloatingScript={openFloatingScript} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
       </div>
-    </section>}
-    <div hidden={section !== "FAQs"}>
-      <ProjectFaqs openFloatingScript={openFloatingScript} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
+      <div hidden={section !== "Unanswered questions"}>
+        <QuestionInbox list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
+      </div>
+      <div hidden={section !== "Integration"}>
+        <EmbedSnippet mode={embedMode} setMode={setEmbedMode} projectId={projectId} title={project.name} />
+      </div>
+      <div hidden={section !== "Settings"}>
+        <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
+      </div>
     </div>
-    <div hidden={section !== "Unanswered questions"}>
-      <QuestionInbox list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
-    </div>
-    <div hidden={section !== "Integration"}>
-      <EmbedSnippet mode={embedMode} setMode={setEmbedMode} projectId={projectId} title={project.name} />
-    </div>
-    <div hidden={section !== "Settings"}>
-      <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
-    </div>
-  </>;
+  </div>;
 }
 
 function escapeAttribute(value) {
@@ -231,9 +350,7 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list }) 
   const { items: questions, setItems: setQuestions, status, reload: refresh } = list;
   return (
     <section aria-label="Unanswered questions">
-      <hr className="divider" />
-      <div className="project-header">
-        <h3>Unanswered questions</h3>
+      <div className="project-header inbox-refresh">
         <button className="button faq-secondary" disabled={status === "loading"} onClick={refresh}>Refresh</button>
       </div>
       {status === "loading" && <p role="status">Loading questions…</p>}
@@ -265,6 +382,7 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [publicationError, setPublicationError] = useState("");
+  useProjectEdits(Boolean(question || answer || draft || loading || saving));
 
   async function handlePublicationToggle(faq) {
     setPublicationError("");
@@ -344,8 +462,6 @@ function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }
 
   return (
     <div>
-      <hr className="divider" />
-
       <h3>Add New FAQ</h3>
       {!faqs.length && <p>Write a question a visitor might ask and the answer you want them to receive.</p>}
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useProjectEdits } from "../hooks/useProjectEdits";
 import { fetchWidgetSettings, saveWidgetSettings } from "../api/adminApi";
 
 import { serviceUrl } from "../api/serviceUrl";
@@ -27,6 +28,7 @@ export default function WidgetSettings({ projectId, token, onAuthError }) {
   useEffect(updatePreview, [updatePreview]);
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
+  useProjectEdits(Boolean(saving || (form && saved && JSON.stringify(form) !== JSON.stringify(saved))));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
