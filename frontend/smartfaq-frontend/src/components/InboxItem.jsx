@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useProjectEdits } from "../hooks/useProjectEdits";
 import { fetchFaqs, reviewQuestion } from "../api/adminApi";
 
 export default function InboxItem({ item, token, projectId, onAuthError, onReviewed }) {
@@ -10,6 +11,7 @@ export default function InboxItem({ item, token, projectId, onAuthError, onRevie
   const [faqId, setFaqId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useProjectEdits(Boolean(busy || (!pending && action) || (pending && (question !== pending.question || answer !== pending.answer))));
 
   async function chooseLink() {
     setBusy(true);

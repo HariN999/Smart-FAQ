@@ -16,6 +16,11 @@ async function main() {
     await page.getByLabel("Username").fill("admin");
     await page.getByLabel("Password").fill(process.env.TEST_ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
+    // A packaged installation may already have the default website project.
+    // Follow the dedicated creation action in that case; an empty list has the form open.
+    const newProject = page.getByRole("button", { name: "New project", exact: true });
+    await newProject.or(page.getByRole("heading", { name: "Create your first website project" })).waitFor();
+    if (await newProject.isVisible()) await newProject.click();
     await page.getByLabel("New project name").fill("Independent library");
     await page.getByRole("button", { name: "Create project" }).click();
     await page.getByRole("heading", { name: "Independent library", exact: true }).waitFor();

@@ -17,6 +17,7 @@ test("FAQ filters combine text and publication state within one project", async 
   const picker = page.getByLabel("Website project");
   await page.getByRole("navigation", { name: "Project sections" }).waitFor();
   const firstProject = await picker.inputValue();
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("New project name").fill("Support");
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByRole("heading", { name: "Support", exact: true }).waitFor();

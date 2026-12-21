@@ -1,0 +1,268 @@
+// Screenshots of actual baseline and candidate production builds. Fixture API only.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const { chromium } = require("playwright-core");
+
+const before = process.env.FOUNDATIONS_BEFORE_URL;
+const after = process.env.FOUNDATIONS_AFTER_URL;
+const output = process.env.FOUNDATIONS_SCREENSHOTS;
+const longName = "International Documentation and Customer Support — RegionalWebsiteProject";
+const projects = [{ _id: "default", name: "Visitor guide" }, { _id: "regional", name: longName }];
+const settings = { title: "Visitor guide", welcome: "How can we help?", accent: "#6044b8", foreground: "#ffffff", suggestions: [] };
+const rows = {
+  default: [
+    { _id: "one", question: "When does support open?", answer: "Weekdays, nine to five.", published: true },
+    { _id: "two", question: "How do I update my account?", answer: "Open account settings.", published: false },
+  ],
+  regional: [{ _id: "three", question: "Where is the regional office?", answer: "On the second floor.", published: true }],
+};
+const groups = {
+  default: [{ id: "inbox-one", question: "How do I contact the team?", count: 2, received_at: "2026-12-19T00:00:00Z" }],
+};
+
+async function fixture(page, origin, { empty = false, failFirstList = null, firstCounts = null, failRegional = false } = {}) {
+  let items = empty ? [] : [...projects];
+  let listAttempts = 0;
+  const reads = [];
+  await page.route("**/*", async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === "/admin/login") {
+      return route.fulfill({ json: { access_token: "fixture-token", expires_at: Math.floor(Date.now() / 1000) + 3600 } });
+    }
+    if (url.pathname === "/admin/projects") {
+      if (req.method() === "POST") {
+        const project = { _id: "first-created", name: req.postDataJSON().name };
+        items = [...items, project];
+        return route.fulfill({ json: project });
+      }
+      if (++listAttempts === 1 && failFirstList) {
+        await failFirstList;
+        return route.fulfill({ status: 503 });
+      }
+      return route.fulfill({ json: items });
+    }
+    if (url.pathname === "/admin/faqs" || url.pathname === "/admin/unanswered-questions") {
+      const id = url.searchParams.get("project_id");
+      reads.push({ id, path: url.pathname });
+      if (firstCounts && id === "default") await firstCounts;
+      if (id === "regional" && url.pathname === "/admin/faqs" && failRegional) {
+        failRegional = false;
+        return route.fulfill({ status: 503 });
+      }
+      return route.fulfill({ json: (url.pathname === "/admin/faqs" ? rows : groups)[id] || [] });
+    }
+    if (/^\/projects\/[^/]+\/widget-settings$/.test(url.pathname)) return route.fulfill({ json: settings });
+    return route.continue();
+  });
+  return reads;
+}
+
+async function login(page, origin) {
+  await page.goto(origin + "/admin/");
+  await page.getByLabel("Username").fill("fixture-admin");
+  await page.getByLabel("Password").fill("fixture-only");
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function counts(page, expected) {
+  await page.waitForFunction(values => {
+    const cells = [...document.querySelectorAll(".overview-counts dd")];
+    return cells.length === 4 && cells.every((cell, i) => Number(cell.textContent) === values[i]);
+  }, expected);
+}
+
+async function fit(page) {
+  const measure = await page.evaluate(() => {
+    const out = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+      .flatMap(el => {
+        const r = el.getBoundingClientRect();
+        const card = el.closest(".card, .section-nav");
+        const c = card?.getBoundingClientRect();
+        return r.left < -1 || r.right > innerWidth + 1 || r.height < 43.5 ||
+          (c && (r.left < c.left - 1 || r.right > c.right + 1)) ? [el.textContent.trim() || el.tagName] : [];
+      });
+    return { width: innerWidth, scroll: document.documentElement.scrollWidth, out };
+  });
+  assert.ok(measure.scroll <= measure.width, JSON.stringify(measure));
+  assert.deepEqual(measure.out, [], JSON.stringify(measure));
+}
+
+async function context(page, name) {
+  await page.getByRole("region", { name: "Current project" }).getByRole("heading", { name, exact: true }).waitFor();
+}
+
+test("dashboard and first-project before/after screenshots at 320, 375, 768 and 1280px", async t => {
+  assert.ok(after && output, "Set fixture server and screenshot paths");
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  for (const width of [320, 375, 768, 1280]) {
+    for (const [version, origin] of [["before", before], ["after", after]]) {
+      if (!origin) continue;
+      for (const empty of [true, false]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+        try {
+          await fixture(page, origin, { empty });
+          await login(page, origin);
+          const screenshot = label => page.screenshot({
+            path: path.join(output, `shell-${version}-${width}-${label}.png`),
+            fullPage: true, animations: "disabled",
+          });
+          if (empty) {
+            await page.getByRole("heading", { name: "Create your first website project" }).waitFor();
+            await screenshot("first-project");
+            if (version === "after") {
+              await fit(page);
+              assert.equal(await page.getByRole("navigation", { name: "Project sections" }).count(), 0);
+              assert.ok(await page.getByRole("button", { name: "Create project" }).isDisabled());
+            }
+            await page.getByLabel("New project name").fill("First website");
+            await page.getByRole("button", { name: "Create project" }).click();
+            await counts(page, [0, 0, 0, 0]);
+            await page.getByRole("region", { name: "Project overview" }).getByText(/write your first question and answer/i).waitFor();
+            await screenshot("new-project-overview");
+            if (version === "after") {
+              await context(page, "First website");
+              await fit(page);
+              assert.equal(await page.getByLabel("Website project").inputValue(), "first-created");
+            }
+          } else {
+            await counts(page, [2, 1, 1, 1]);
+            if (version === "after") {
+              assert.match(await page.locator(".overview-next p").textContent(), /Review unanswered questions to identify gaps/);
+              assert.equal(await page.locator(".overview-actions button").first().textContent(), "Review unanswered questions");
+              const ratios = await page.evaluate(() => {
+                const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => x / 255)
+                  .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+                  .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
+                const ratio = (a, b) => {
+                  const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+                  return (values[0] + .05) / (values[1] + .05);
+                };
+                const nav = getComputedStyle(document.querySelector(".section-nav button[aria-current]"));
+                const primary = getComputedStyle(document.querySelector(".overview-actions button"));
+                const metric = document.querySelector(".metric-published");
+                return {
+                  activeText: ratio(nav.color, nav.backgroundColor),
+                  activeBoundary: ratio(nav.borderTopColor, nav.backgroundColor),
+                  primaryText: ratio(primary.color, primary.backgroundColor),
+                  metricText: ratio(getComputedStyle(metric.querySelector("dt")).color, getComputedStyle(metric).backgroundColor),
+                };
+              });
+              assert.ok(ratios.activeText >= 4.5 && ratios.activeBoundary >= 3 &&
+                ratios.primaryText >= 4.5 && ratios.metricText >= 4.5, JSON.stringify(ratios));
+              console.log("Dashboard contrast at", width, "px:", ratios);
+            }
+            await screenshot("overview");
+            const picker = page.getByLabel("Website project");
+            await picker.selectOption("regional");
+            await counts(page, [1, 1, 0, 0]);
+            await page.getByRole("heading", { name: longName, exact: true }).waitFor();
+            await screenshot("long-project");
+            if (version === "after") {
+              await fit(page);
+              await context(page, longName);
+              assert.equal(await picker.locator("option").count(), 2);
+              const nav = page.getByRole("navigation", { name: "Project sections" });
+              assert.equal(await nav.getByRole("button").count(), 5);
+              await nav.getByRole("button", { name: "Overview" }).focus();
+              await page.keyboard.press("Tab");
+              const faqButton = nav.getByRole("button", { name: "FAQs", exact: true });
+              assert.ok(await faqButton.evaluate(el => el === document.activeElement && el.matches(":focus-visible") &&
+                parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+              await page.keyboard.press("Enter");
+              const heading = page.locator("#section-heading");
+              assert.equal(await heading.textContent(), "FAQs");
+              assert.ok(await heading.evaluate(el => el === document.activeElement));
+              assert.equal(await faqButton.getAttribute("aria-current"), "page");
+              assert.equal(await nav.locator("[aria-current]").count(), 1);
+              await page.getByText("Where is the regional office?", { exact: true }).waitFor();
+              await fit(page);
+              for (const name of ["Unanswered questions", "Integration", "Settings"]) {
+                await nav.getByRole("button", { name, exact: true }).click();
+                await context(page, longName);
+                assert.equal(await heading.textContent(), name);
+                assert.ok(await heading.evaluate(el => el === document.activeElement));
+                assert.equal(await nav.getByRole("button", { name, exact: true }).getAttribute("aria-current"), "page");
+                if (name === "Settings") await page.getByLabel("Accent color").waitFor();
+                await fit(page);
+              }
+              await page.getByRole("button", { name: "New project", exact: true }).click();
+              assert.ok(await page.getByLabel("New project name").evaluate(el => el === document.activeElement));
+              await fit(page);
+              await screenshot("project-creation");
+              await page.getByRole("button", { name: "Cancel", exact: true }).click();
+              assert.ok(await page.getByRole("button", { name: "New project", exact: true }).evaluate(el => el === document.activeElement));
+            }
+          }
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test("project-list and count recovery, no redundant reads, and guarded project switches", async t => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 375, height: 844 } });
+  const list = Promise.withResolvers();
+  const loading = Promise.withResolvers();
+  const reads = await fixture(page, after, { failFirstList: list.promise, firstCounts: loading.promise, failRegional: true });
+  await login(page, after);
+  await page.getByText("Loading projects…", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "New project" }).count(), 0);
+  list.resolve();
+  await page.getByRole("alert").filter({ hasText: "Could not load projects" }).waitFor();
+  await page.getByRole("button", { name: "Retry loading projects" }).click();
+  await page.getByText("Loading project counts…", { exact: true }).waitFor();
+  const picker = page.getByLabel("Website project");
+  await picker.focus();
+  assert.equal(await page.locator(".overview-counts").count(), 0);
+  loading.resolve();
+  await counts(page, [2, 1, 1, 1]);
+  assert.ok(await picker.evaluate(el => el === document.activeElement), "Background loading must not move focus");
+  const initialReads = reads.length;
+  const nav = page.getByRole("navigation", { name: "Project sections" });
+  const open = name => nav.getByRole("button", { name, exact: true }).click();
+  await open("FAQs");
+  const question = page.getByLabel("New FAQ question");
+  await question.fill("Unfinished question");
+  await open("Overview");
+  await open("FAQs");
+  assert.equal(await question.inputValue(), "Unfinished question", "Section changes preserve same-project form");
+  assert.equal(reads.length, initialReads, "Section navigation must share existing list reads");
+  page.once("dialog", async dialog => {
+    assert.match(dialog.message(), /unfinished edits/i);
+    await dialog.dismiss();
+  });
+  await picker.selectOption("regional");
+  assert.equal(await picker.inputValue(), "default");
+  assert.equal(await question.inputValue(), "Unfinished question");
+  assert.equal(reads.length, initialReads);
+  page.once("dialog", async dialog => {
+    assert.match(dialog.message(), /unfinished edits/i);
+    await dialog.accept();
+  });
+  await picker.selectOption("regional");
+  await context(page, longName);
+  assert.equal(await nav.getByRole("button", { name: "FAQs" }).getAttribute("aria-current"), "page");
+  await open("Overview");
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load project counts" });
+  await alert.waitFor();
+  assert.equal(await page.locator(".overview-counts").count(), 0);
+  await alert.getByRole("button", { name: "Retry counts" }).click();
+  await counts(page, [1, 1, 0, 0]);
+  assert.equal(reads.filter(read => read.id === "regional" && read.path === "/admin/faqs").length, 2);
+  assert.equal(reads.filter(read => read.id === "regional" && read.path === "/admin/unanswered-questions").length, 1);
+  await open("FAQs");
+  assert.equal(await question.inputValue(), "", "Confirmed switch resets the project form");
+  await page.getByText("Where is the regional office?", { exact: true }).waitFor();
+  assert.equal(await page.getByText("When does support open?", { exact: true }).count(), 0);
+  await fit(page);
+});
