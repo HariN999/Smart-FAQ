@@ -147,11 +147,11 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
   await openOverview();
   await counts([1, 0, 1, 0]);
   await overview.getByRole("button", { name: "Manage FAQs" }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).click();
   await openOverview();
   await counts([1, 1, 0, 0]);
   await overview.getByRole("button", { name: "Manage FAQs" }).click();
-  await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+  await page.getByRole("button", { name: /^Unpublish(?: FAQ)?:/ }).click();
   await openOverview();
   await counts([1, 0, 1, 0]);
   await overview.getByRole("button", { name: "Manage FAQs" }).click();

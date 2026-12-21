@@ -33,14 +33,14 @@ async function main() {
     await page.getByLabel("New FAQ answer").fill("The library opens at nine.");
     await page.getByRole("button", { name: /Add FAQ/ }).click();
     const row = page.locator(".faq-item").filter({ hasText: question });
-    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    await row.getByRole("button", { name: /^Edit(?: FAQ)?:/ }).click();
     const editor = page.locator(".faq-editor:visible");
     await editor.getByLabel("Answer", { exact: true }).fill(answer);
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await row.getByText(answer, { exact: true }).waitFor();
-    await row.getByRole("button", { name: "Publish", exact: true }).click();
-    await row.getByRole("button", { name: "Unpublish", exact: true }).click();
-    await row.getByRole("button", { name: "Publish", exact: true }).waitFor();
+    await row.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).click();
+    await row.getByRole("button", { name: /^Unpublish(?: FAQ)?:/ }).click();
+    await row.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).waitFor();
     const ask = async query => {
       const response = await page.request.post(origin + "/ask", { data: { project_id: id, question: query } });
       assert.equal(response.status(), 200);
@@ -48,15 +48,15 @@ async function main() {
     };
     assert.match(await ask(question), /couldn't find a confident answer/i);
     assert.match(await ask("Are lunar telescopes available?"), /couldn't find a confident answer/i);
-    await row.getByRole("button", { name: "Publish", exact: true }).click();
-    await row.getByRole("button", { name: "Unpublish", exact: true }).waitFor();
+    await row.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).click();
+    await row.getByRole("button", { name: /^Unpublish(?: FAQ)?:/ }).waitFor();
     assert.equal(await ask(question), answer);
     await section("Unanswered questions");
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
     const group = page.locator(".inbox-item").filter({ hasText: question });
     await group.getByRole("button", { name: "Link existing FAQ" }).click();
     await group.getByLabel("Existing FAQ").selectOption({ label: question });
-    await group.getByRole("button", { name: "Link FAQ", exact: true }).click();
+    await group.getByRole("button", { name: /^Link FAQ(?: FAQ)?:/ }).click();
     await group.waitFor({ state: "detached" });
     await page.locator(".inbox-item").filter({ hasText: "Are lunar telescopes available?" }).waitFor();
     await section("Settings");

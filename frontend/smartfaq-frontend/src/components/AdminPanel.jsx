@@ -1,7 +1,9 @@
 import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
+import ProjectFaqs from "./ProjectFaqs";
+import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs, addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs } from "../api/adminApi";
 
 import { ProjectEditsContext, useProjectEdits } from "../hooks/useProjectEdits";
 
@@ -279,6 +281,8 @@ function ProjectWorkspace({ project, section, setSection, token, onAuthError, lo
   }
   const faqs = useProjectList(fetchFaqs, token, projectId, onAuthError);
   const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
+  const operation = useReviewOperation();
+  useProjectEdits(operation.current !== null);
   return <div className="dashboard-shell" inert={locked || undefined}>
     <nav className="section-nav" aria-label="Project sections">
       {sections.map(item => (
@@ -292,10 +296,10 @@ function ProjectWorkspace({ project, section, setSection, token, onAuthError, lo
         <OverviewCounts faqs={faqs} inbox={inbox} openSection={openSection} openFloatingScript={openFloatingScript} />
       </section>}
       <div hidden={section !== "FAQs"}>
-        <ProjectFaqs openFloatingScript={openFloatingScript} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
+        <ProjectFaqs openFloatingScript={openFloatingScript} operation={operation} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
       </div>
       <div hidden={section !== "Unanswered questions"}>
-        <QuestionInbox list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
+        <QuestionInbox operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
       </div>
       <div hidden={section !== "Integration"}>
         <EmbedSnippet mode={embedMode} setMode={setEmbedMode} projectId={projectId} title={project.name} />
@@ -350,226 +354,47 @@ function EmbedSnippet({ projectId, title, mode, setMode }) {
   );
 }
 
-function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list }) {
+function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list, operation }) {
   const { items: questions, setItems: setQuestions, status, reload: refresh } = list;
+  const [feedback, setFeedback] = useState("");
+  const dirty = useRef(new Set());
+  const { scope, move } = useReviewFocus();
+  const registerDirty = useCallback((id, value) => {
+    if (value) dirty.current.add(id);
+    else dirty.current.delete(id);
+  }, []);
   return (
-    <section aria-label="Unanswered questions">
-      <div className="project-header inbox-refresh">
-        <button className="button faq-secondary" disabled={status === "loading"} onClick={refresh}>Refresh</button>
+    <section ref={scope} className="review-workspace" aria-label="Unanswered questions">
+      <div className="review-list-header">
+        <div>
+          <h3 tabIndex={-1} data-inbox-heading>Question groups</h3>
+          <p>Review questions that did not match a published FAQ. Create a draft, link an existing FAQ, or dismiss the group.</p>
+        </div>
+        <button className="button faq-secondary" disabled={status === "loading" || operation.current !== null} onClick={() => {
+          if (dirty.current.size && !window.confirm("Refresh the inbox and discard unfinished review inputs? Pending drafts saved by the service can be resumed.")) return;
+          setFeedback("");
+          refresh();
+        }}>Refresh</button>
       </div>
+      <p className="review-feedback" role="status">{feedback}</p>
       {status === "loading" && <p role="status">Loading questions…</p>}
       {status === "error" && <p role="alert">Could not load unanswered questions. Try Refresh.</p>}
       {status === "ready" && (questions.length ? (
         <ul className="faq-list">
           {questions.map((item) => (
-            <InboxItem key={item.id} item={item} token={token} projectId={projectId}
-              onAuthError={onAuthError} onReviewed={(action) => {
+            <InboxItem key={item.id} item={item} token={token} projectId={projectId} operation={operation}
+              registerDirty={registerDirty} onAuthError={onAuthError} onReviewed={(action, origin) => {
+                move("[data-inbox-heading]", origin);
                 setQuestions((items) => items.filter((row) => row.id !== item.id));
+                setFeedback({ draft: "Draft saved. Publish it in FAQs when ready.", link: "Question group linked to the FAQ.", dismiss: "Question group dismissed." }[action]);
                 if (action === "draft") onDraftCreated();
               }} />
           ))}
         </ul>
-      ) : <p>No unanswered questions for this project yet.</p>)}
+      ) : <div className="empty-state review-empty">
+        <h3>No unanswered questions</h3>
+        <p>No unanswered questions for this project yet. New unmatched visitor questions will appear here.</p>
+      </div>)}
     </section>
-  );
-}
-
-function ProjectFaqs({ token, projectId, onAuthError, list, openFloatingScript }) {
-  const { items: faqs, setItems: setFaqs, status, reload } = list;
-  const [search, setSearch] = useState("");
-  const [publication, setPublication] = useState("all");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const [draft, setDraft] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [editError, setEditError] = useState("");
-  const [publicationError, setPublicationError] = useState("");
-  useProjectEdits(Boolean(question || answer || draft || loading || saving));
-
-  async function handlePublicationToggle(faq) {
-    setPublicationError("");
-    try {
-      await setFaqPublication(token, projectId, faq._id, !faq.published);
-      setFaqs((items) => items.map((item) =>
-        item._id === faq._id ? { ...item, published: !faq.published } : item
-      ));
-    } catch (err) {
-      if (onAuthError(err)) return;
-      setPublicationError("Could not update FAQ publication status. Please try again.");
-    }
-  }
-
-  async function handleSave(event) {
-    event.preventDefault();
-    const changes = { question: draft.question.trim(), answer: draft.answer.trim() };
-    setSaving(true);
-    setEditError("");
-    try {
-      await updateFaq(token, projectId, draft._id, changes);
-      setFaqs((items) => items.map((item) =>
-        item._id === draft._id ? { ...item, ...changes } : item
-      ));
-      setDraft(null);
-    } catch (err) {
-      if (onAuthError(err)) return;
-      setEditError("Could not save this FAQ. Your edits are still here.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleAdd() {
-    if (!question.trim() || !answer.trim()) {
-      alert("Please fill in both question and answer");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await addFaq(token, projectId, { question: question.trim(), answer: answer.trim() });
-      setQuestion("");
-      setAnswer("");
-      reload();
-    } catch (error) {
-      if (onAuthError(error)) return;
-      console.error("Error adding FAQ:", error);
-      alert("Failed to add FAQ. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleDelete(id) {
-    if (!confirm("Are you sure you want to delete this FAQ?")) return;
-    
-    try {
-      await deleteFaq(token, projectId, id);
-      reload();
-    } catch (error) {
-      if (onAuthError(error)) return;
-      console.error("Error deleting FAQ:", error);
-      alert("Failed to delete FAQ. Please try again.");
-    }
-  }
-
-  if (status === "error") return <p role="alert">Could not load FAQs. <button onClick={reload}>Retry</button></p>;
-  if (status === "loading") return <p role="status">Loading FAQs…</p>;
-
-  const query = search.trim().toLowerCase();
-  const matches = faqs.filter(faq => {
-    const state = faq.published === false ? "draft" : "published";
-    return (publication === "all" || publication === state) &&
-      (faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query));
-  });
-
-  return (
-    <div>
-      <h3>Add New FAQ</h3>
-      {!faqs.length && <p>Write a question a visitor might ask and the answer you want them to receive.</p>}
-
-      <div className="faq-create">
-        <label>New FAQ question
-          <input className="input" placeholder="Question" value={question}
-            onChange={(e) => setQuestion(e.target.value)} />
-        </label>
-        <label>New FAQ answer
-          <textarea className="input" placeholder="Answer" value={answer}
-            onChange={(e) => setAnswer(e.target.value)} />
-        </label>
-        <button className="button" onClick={handleAdd}
-          disabled={loading || !question.trim() || !answer.trim()}>
-          {loading ? "Adding…" : "Add FAQ"}
-        </button>
-      </div>
-
-      <h3>Existing FAQs</h3>
-      {faqs.length > 0 && <>
-        <div className="faq-filters">
-          <label>Search questions and answers
-            <input className="input" type="search" value={search} disabled={Boolean(draft)}
-              onChange={event => setSearch(event.target.value)} />
-          </label>
-          <label>Publication status
-            <select className="input" value={publication} disabled={Boolean(draft)}
-              onChange={event => setPublication(event.target.value)}>
-              <option value="all">All</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-            </select>
-          </label>
-        </div>
-        <p role="status">Showing {matches.length} of {faqs.length} FAQs</p>
-      </>}
-      {faqs.length > 0 && faqs.every(faq => faq.published === false) &&
-        <p>Review a draft below, then choose Publish to make its answer available to visitors.</p>}
-      {faqs.filter(faq => faq.published !== false).length === 1 && <div className="dashboard-nav">
-        <span>Your first FAQ is published.</span>
-        <button onClick={openFloatingScript}>Get floating widget script</button>
-      </div>}
-      {publicationError && <p role="alert">{publicationError}</p>}
-
-      {faqs.length === 0 ? (
-        <div className="empty-state">
-          <p>No FAQs yet. Add your first one above!</p>
-        </div>
-      ) : matches.length === 0 ? (
-        <div className="empty-state">
-          <p>No FAQs match these filters.</p>
-          <button className="button faq-secondary" onClick={() => {
-            setSearch("");
-            setPublication("all");
-          }}>Clear filters</button>
-        </div>
-      ) : (
-        <ul className="faq-list">
-          {matches.map((faq) => draft?._id === faq._id ? (
-            <li key={faq._id} className="faq-item">
-              <form className="faq-editor" onSubmit={handleSave}>
-                <fieldset disabled={saving}>
-                  <label>Question
-                    <input className="input" value={draft.question} required
-                      onChange={(e) => setDraft({ ...draft, question: e.target.value })} />
-                  </label>
-                  <div>
-                    <label htmlFor="edit-faq-answer">Answer</label>
-                    <textarea id="edit-faq-answer" className="input" value={draft.answer} required
-                      onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
-                  </div>
-                  <div className="faq-actions">
-                    <button className="button" disabled={!draft.question.trim() || !draft.answer.trim()}>
-                      {saving ? "Saving…" : "Save"}
-                    </button>
-                    <button className="button faq-secondary" type="button" onClick={() => setDraft(null)}>Cancel</button>
-                  </div>
-                </fieldset>
-                {editError && <p role="alert">{editError}</p>}
-              </form>
-            </li>
-          ) : (
-            <li key={faq._id} className="faq-item">
-              <div className="faq-copy">
-                <div className="faq-question">{faq.question}</div>
-                <p>{faq.published ? "Published" : "Draft"}</p>
-                <p className="faq-answer">{faq.answer}</p>
-              </div>
-              <div className="faq-actions">
-                <button className="button faq-secondary" disabled={Boolean(draft)} onClick={() => handlePublicationToggle(faq)}>
-                  {faq.published ? "Unpublish" : "Publish"}
-                </button>
-                <button className="button faq-secondary" disabled={Boolean(draft)} onClick={() => {
-                  setDraft({ ...faq });
-                  setEditError("");
-                }}>Edit</button>
-                <button className="button button-danger" onClick={() => handleDelete(faq._id)}>
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }

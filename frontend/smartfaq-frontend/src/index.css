@@ -482,3 +482,139 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   white-space: nowrap;
   border-width: 0;
 }
+
+/* FAQ editing and inbox review — use the shared administrator tokens. */
+.review-workspace { min-width: 0; }
+.review-workspace h3, .review-workspace h4, .review-workspace h5 {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.review-workspace h4 { font-size: 16px; font-weight: 650; }
+.review-workspace h5 { font-size: 14px; font-weight: 650; }
+.review-workspace .review-form, .review-workspace .review-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+.review-workspace .review-form { margin-bottom: var(--space-8); }
+.review-form > div:first-child p, .review-list-header p {
+  font-size: 14px;
+  margin: var(--space-1) 0 0;
+}
+.review-form > label { margin-bottom: calc(-1 * var(--space-2)); }
+.review-form textarea, .review-editor textarea { min-height: 112px; }
+.review-form .faq-actions, .review-editor .faq-actions { justify-content: flex-start; }
+.review-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.review-list-header > div { flex: 1 1 15rem; min-width: 0; }
+.review-workspace .review-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.review-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+.review-card-heading .faq-question { flex: 1 1 13rem; min-width: 0; }
+.review-card .faq-answer {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.publication-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.publication-badge.is-published {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.publication-badge.is-draft {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.review-card > .faq-actions {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.review-workspace .review-helper, .review-workspace .review-progress,
+.review-workspace .review-feedback, .review-workspace [role="alert"] {
+  margin: 0;
+  font-size: 14px;
+}
+.review-workspace .review-progress {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--primary);
+  color: var(--primary-hover);
+  background: var(--primary-soft);
+}
+.review-workspace .review-feedback:not(:empty) {
+  margin-block: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--success);
+  background: var(--success-soft);
+  border-radius: var(--radius-md);
+}
+.review-workspace .review-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+.review-workspace .review-note p, .review-workspace .review-empty p { margin: 0; }
+.review-workspace .review-empty {
+  margin-block: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+.review-workspace .review-empty h3 { margin-bottom: var(--space-2); }
+.review-workspace .review-empty button { margin-top: var(--space-3); }
+.review-workspace .review-list-error { display: grid; gap: var(--space-3); justify-items: start; }
+.review-workspace :where([tabindex="-1"]):focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.review-editor select { text-overflow: ellipsis; }
+.review-card .inbox-meta { margin: 0; }
+@media (max-width: 400px) {
+  .review-workspace .review-form, .review-workspace .review-editor,
+  .review-workspace .review-card { padding: var(--space-3); }
+  .review-card-heading .faq-question { flex-basis: 100%; }
+  .review-workspace .faq-actions > .button { flex: 1 1 100%; }
+}
