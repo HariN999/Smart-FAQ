@@ -1,5 +1,7 @@
 # Smart-FAQ roadmap to v1.0.0
 
+> **21 December 2026 — roadmap reconciliation (D0 review):** The proposed [definitive product roadmap](docs/product-roadmap.md) defines the design-first direction and approval gates; the [D0 audit](docs/d0-audit.md) records the current verified state. Treat the dated milestones below as a historical implementation ledger, not a current production-readiness or release claim. Phase 8 technical implementation exists, but issue #123 independent human acceptance remains outstanding. PR #143 remains separately reviewable and unmerged. No production deployment, stable release or later design milestone is approved by this note.
+
 **Intelligent FAQs for every website.** Smart-FAQ is a free, MIT-licensed, self-hosted FAQ platform. A website owner installs it once, creates a project for each website and manages approved answers from one dashboard. Each installation owner controls the database, infrastructure and visitor-question data.
 
 As of December 9, 2026, the local MVP supports the full cycle from visitor fallback to published answer. The inline iframe has been demonstrated on an independent local website. Public HTTPS deployment, independent installation and stable-release verification are still ahead.
