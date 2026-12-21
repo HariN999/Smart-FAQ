@@ -98,8 +98,11 @@ export default function InboxItem({ item, token, projectId, onAuthError, onRevie
           : "Save this question and your answer as a private draft and resolve this group. Publish the FAQ separately when ready."}</p>
         <label>FAQ question<input data-draft-question className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={question}
           onChange={event => setQuestion(event.target.value)} /></label>
-        <label>Answer<textarea className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
-          onChange={event => setAnswer(event.target.value)} /></label>
+        <div className="review-field">
+          <label htmlFor={errorId + "-answer"}>Answer</label>
+          <textarea id={errorId + "-answer"} className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
+            onChange={event => setAnswer(event.target.value)} />
+        </div>
       </>}
       {action === "link" && <>
         <h5>Link an existing FAQ</h5>

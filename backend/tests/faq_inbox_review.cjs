@@ -193,6 +193,7 @@ async function runBefore(page, width, data) {
   await inbox(page, dismissQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByLabel("Website project").selectOption("regional");
   await button(inbox(page, noFaqQuestion), "Link existing FAQ").click();
+  await inbox(page, noFaqQuestion).getByLabel("Existing FAQ").waitFor();
   await shot("inbox-no-eligible-faq");
   await inbox(page, noFaqQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByLabel("Website project").selectOption("empty");

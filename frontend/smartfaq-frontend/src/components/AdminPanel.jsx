@@ -370,8 +370,9 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list, op
           <h3 tabIndex={-1} data-inbox-heading>Question groups</h3>
           <p>Review questions that did not match a published FAQ. Create a draft, link an existing FAQ, or dismiss the group.</p>
         </div>
-        <button className="button faq-secondary" disabled={status === "loading" || operation.current !== null} onClick={() => {
+        <button className="button faq-secondary" disabled={status === "loading" || operation.current !== null} onClick={event => {
           if (dirty.current.size && !window.confirm("Refresh the inbox and discard unfinished review inputs? Pending drafts saved by the service can be resumed.")) return;
+          move("[data-inbox-heading]", event.currentTarget);
           setFeedback("");
           refresh();
         }}>Refresh</button>

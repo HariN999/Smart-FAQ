@@ -216,8 +216,11 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
                 <p className="review-helper">{published(faq) ? "Saving changes keeps this FAQ published." : "Saving changes keeps this FAQ a draft."}</p>
                 <label>Question<input className="input" value={draft.question} required readOnly={saving(id)}
                   data-edit-question onChange={event => setDraft({ ...draft, question: event.target.value })} /></label>
-                <label>Answer<textarea className="input" value={draft.answer} required readOnly={saving(id)}
-                  onChange={event => setDraft({ ...draft, answer: event.target.value })} /></label>
+                <div className="review-field">
+                  <label htmlFor={"edit-answer-" + id}>Answer</label>
+                  <textarea id={"edit-answer-" + id} className="input" value={draft.answer} required readOnly={saving(id)}
+                    onChange={event => setDraft({ ...draft, answer: event.target.value })} />
+                </div>
                 {error && <p id={errorId} role="alert" tabIndex={-1}>{error.message}</p>}
                 {saving(id) && <p className="review-progress" role="status">Saving changes…</p>}
                 <div className="faq-actions">

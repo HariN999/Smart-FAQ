@@ -618,3 +618,5 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .review-card-heading .faq-question { flex-basis: 100%; }
   .review-workspace .faq-actions > .button { flex: 1 1 100%; }
 }
+
+.review-workspace .review-field { display: grid; gap: var(--space-2); min-width: 0; }
