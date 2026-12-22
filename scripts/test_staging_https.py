@@ -27,8 +27,8 @@ class LocalHTTPS(http.client.HTTPSConnection):
 
 
 def main():
-    name = "smartfaq-stage-test-" + uuid.uuid4().hex[:12]
-    image = "smartfaq:" + name
+    name = "intellifaq-stage-test-" + uuid.uuid4().hex[:12]
+    image = "intellifaq:" + name
     with socket.socket() as port_socket:
         port_socket.bind(("127.0.0.1", 0))
         port = port_socket.getsockname()[1]

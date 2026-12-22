@@ -28,7 +28,7 @@ archive_tool "$private/$db_host.json" backup > "$private/database.archive.gz"
 
 docker run -d --name recovery-mongo --network "$network" \
   --env-file "$SMARTFAQ_MONGO_ENV_FILE" mongo:8.0
-docker run --rm --network "$network" smartfaq:local python -c \
+docker run --rm --network "$network" intellifaq:local python -c \
   'from pymongo import MongoClient; MongoClient("mongodb://recovery-mongo:27017", serverSelectionTimeoutMS=60000).admin.command("ping")'
 archive_tool "$private/recovery-mongo.json" restore < "$private/database.archive.gz"
 if archive_tool "$private/recovery-mongo.json" restore < "$private/database.archive.gz" 2>"$private/refusal.log"; then

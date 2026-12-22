@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/smartfaq-frontend
+        working-directory: frontend/intellifaq-frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

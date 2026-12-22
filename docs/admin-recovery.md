@@ -1,6 +1,6 @@
 # Administrator setup and recovery
 
-Smart-FAQ has one administrator per installation. Control of the private
+IntelliFAQ has one administrator per installation. Control of the private
 configuration file or secret manager authorizes credential recovery. The
 website has no password-reset endpoint. Keep configuration in a private
 directory and back up secrets separately from MongoDB.

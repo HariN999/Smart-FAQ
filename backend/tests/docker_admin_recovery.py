@@ -14,8 +14,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-IMAGE = os.environ.get("SMARTFAQ_TEST_IMAGE", "smartfaq:smoke")
-PREFIX = "smartfaq-admin-test-" + uuid.uuid4().hex[:10]
+IMAGE = os.environ.get("SMARTFAQ_TEST_IMAGE", "intellifaq:smoke")
+PREFIX = "intellifaq-admin-test-" + uuid.uuid4().hex[:10]
 NETWORK, MONGO, APP, UTILITY = [PREFIX + suffix for suffix in ("-net", "-mongo", "-app", "-cli")]
 
 

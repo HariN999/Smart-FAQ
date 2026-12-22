@@ -1,5 +1,5 @@
 """
-Smart FAQ API - Main Application File
+IntelliFAQ API - Main Application File
 This FastAPI application provides endpoints for FAQ question answering and admin management.
 """
 
@@ -47,7 +47,7 @@ def verify_token(credentials=Depends(security)):
 
 
 # Initialize FastAPI application with title
-app = FastAPI(title="Smart-FAQ API")
+app = FastAPI(title="IntelliFAQ API")
 class WidgetFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
@@ -128,7 +128,7 @@ def root():
     """
     if FRONTEND_DIST.is_dir():
         return FileResponse(FRONTEND_DIST / "index.html")
-    return {"message": "Smart-FAQ FastAPI running"}
+    return {"message": "IntelliFAQ FastAPI running"}
 
 
 @app.post("/ask", response_model=AnswerResponse)

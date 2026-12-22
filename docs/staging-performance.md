@@ -44,10 +44,10 @@ The workflow uploads the raw JSON as an artifact for 30 days.
 
 ## Observed results — final run
 
-[CI run 50488198685](https://github.com/HariN999/Smart-FAQ/actions/runs/50488198685)
+[CI run 50488198685](https://github.com/HariN999/intellifaq/actions/runs/50488198685)
 tested merge commit `6f44890290e60290ee8170f42af9016281233790` for PR head
 `75683200975212d66ebad1544dd17af473d16531` (the measurement precedes this
-documentation correction). The [raw JSON artifact](https://github.com/HariN999/Smart-FAQ/actions/runs/50488198685/artifacts/17309537911)
+documentation correction). The [raw JSON artifact](https://github.com/HariN999/intellifaq/actions/runs/50488198685/artifacts/17309537911)
 contains request timings, resource samples, image IDs and configuration.
 Artifacts expire after 30 days.
 
@@ -124,10 +124,10 @@ steady-state memory leak conclusion.
 
 ## Earlier run comparison
 
-[CI run 50487469262](https://github.com/HariN999/Smart-FAQ/actions/runs/50487469262)
+[CI run 50487469262](https://github.com/HariN999/intellifaq/actions/runs/50487469262)
 tested merge commit `4142beea461560c2034ff1410d1690642c87c346` on a shared AMD EPYC 9V74 runner
 with 4 logical CPUs and 16,367,504 kB RAM. Its
-[raw artifact](https://github.com/HariN999/Smart-FAQ/actions/runs/50487469262/artifacts/17310065517)
+[raw artifact](https://github.com/HariN999/intellifaq/actions/runs/50487469262/artifacts/17310065517)
 contains the earlier samples.
 
 | FAQs | Earlier cold s | First ms | Warm ms | Sustained 429 rate |

@@ -1,10 +1,10 @@
-# SMART-FAQ — DEFINITIVE PRODUCT ROADMAP
+# IntelliFAQ — DEFINITIVE PRODUCT ROADMAP
 
 > Maintainer product direction, 21 December 2026. This document preserves the definitive design-first roadmap. The [D0 audit](d0-audit.md) records verified repository facts, discrepancies and constraints. D0 is the only authorized milestone at present; subsequent gates require explicit approval. The historic [development roadmap](../ROADMAP.md) remains an implementation ledger. In particular, the existing February 2026 `v1.0.0` tag requires a separate future versioning decision; this plan does not authorize changing it.
 
 ## 1. Executive objective
 
-Transform Smart-FAQ from its existing functional MVP into a complete, recognizable, professional open-source product.
+Transform IntelliFAQ from its existing functional MVP into a complete, recognizable, professional open-source product.
 
 The final product must have:
 
@@ -32,7 +32,7 @@ This roadmap establishes the definitive product direction. Reconcile it with the
 
 ## 2. Product identity
 
-Product name: Smart-FAQ
+Product name: IntelliFAQ
 
 Category: Open-source, self-hosted semantic FAQ platform.
 
@@ -50,7 +50,7 @@ Core philosophy:
 
 **Install once. Integrate anywhere. Manage centrally. Own your data.**
 
-Smart-FAQ enables website visitors to retrieve relevant answers from an administrator-controlled published knowledge base using semantic similarity.
+IntelliFAQ enables website visitors to retrieve relevant answers from an administrator-controlled published knowledge base using semantic similarity.
 
 Its differentiation includes:
 
@@ -67,13 +67,13 @@ Its differentiation includes:
 - Data ownership.
 - Open-source transparency.
 
-Smart-FAQ is not:
+IntelliFAQ is not:
 
 - A generic generative chatbot.
 - An LLM wrapper.
 - A mandatory cloud service.
 - A subscription-only customer support platform.
-- A service requiring an external Smart-FAQ account.
+- A service requiring an external IntelliFAQ account.
 
 Do not introduce unrelated features or change the core product category without explicit approval.
 
@@ -81,7 +81,7 @@ Do not introduce unrelated features or change the core product category without 
 
 ## 3. Product ecosystem
 
-Smart-FAQ consists of three distinct experiences under one shared identity.
+IntelliFAQ consists of three distinct experiences under one shared identity.
 
 ### Experience A — Public product website
 
@@ -111,9 +111,9 @@ Prefer static hosting where practical.
 
 Ordinary website and documentation access must not require authentication.
 
-The official website must never become a mandatory runtime dependency for independent Smart-FAQ installations.
+The official website must never become a mandatory runtime dependency for independent IntelliFAQ installations.
 
-### Experience B — Installed Smart-FAQ application
+### Experience B — Installed IntelliFAQ application
 
 The complete installable application includes:
 
@@ -153,7 +153,7 @@ Both must be:
 - Compatible with supported HTML and React integrations.
 - Isolated appropriately from host-page styling.
 
-The widgets must communicate with the Smart-FAQ instance belonging to their administrator.
+The widgets must communicate with the IntelliFAQ instance belonging to their administrator.
 
 They must not require our official website or our demonstration deployment.
 
@@ -161,7 +161,7 @@ They must not require our official website or our demonstration deployment.
 
 ## 4. Repository architecture
 
-Maintain a single public Smart-FAQ repository initially.
+Maintain a single public IntelliFAQ repository initially.
 
 The repository should contain:
 
@@ -181,7 +181,7 @@ The repository should contain:
 The following is a proposed logical structure:
 
 ```text
-Smart-FAQ/
+IntelliFAQ/
 ├── backend/
 ├── frontend/
 ├── website/
@@ -269,7 +269,7 @@ Do not rely on source-code secrecy for application security.
 
 ## 6. Deployment architecture
 
-Smart-FAQ follows a self-hosted distribution model.
+IntelliFAQ follows a self-hosted distribution model.
 
 ### Our deployment A — Official public website
 
@@ -286,7 +286,7 @@ Contains:
 
 Prefer inexpensive static hosting where suitable.
 
-### Our deployment B — Complete Smart-FAQ application
+### Our deployment B — Complete IntelliFAQ application
 
 Contains:
 
@@ -305,11 +305,11 @@ The administration interface and administrative APIs must be protected by authen
 
 Our instance will eventually manage three separate projects:
 
-1. Smart-FAQ official website.
+1. IntelliFAQ official website.
 2. Saaram.
 3. ResearchCompass.
 
-All three websites must use one Smart-FAQ installation while preserving project isolation.
+All three websites must use one IntelliFAQ installation while preserving project isolation.
 
 This provides genuine evidence of the product philosophy.
 
@@ -323,7 +323,7 @@ Do not assume project isolation alone eliminates all shared-resource risks.
 
 Other developers must be able to:
 
-- Obtain Smart-FAQ from the public repository or supported distribution.
+- Obtain IntelliFAQ from the public repository or supported distribution.
 - Install it locally.
 - Deploy it on their own infrastructure.
 - Configure their own domain and HTTPS.
@@ -340,7 +340,7 @@ Do not introduce mandatory telemetry, cloud accounts or centralized runtime serv
 
 ### Future commercial model
 
-A managed Smart-FAQ cloud service may be considered separately in the future.
+A managed IntelliFAQ cloud service may be considered separately in the future.
 
 It is not part of v1.0.0.
 
@@ -353,7 +353,7 @@ Do not implement subscription billing, mandatory registration, cloud tenancy or 
 The complete adoption experience is:
 
 ```text
-Discover Smart-FAQ
+Discover IntelliFAQ
         ↓
 Understand the product
         ↓
@@ -392,7 +392,7 @@ Clearly distinguish installation, deployment, configuration and integration.
 
 A localhost installation cannot serve ordinary public website visitors unless it is made appropriately accessible.
 
-Production integration snippets must reference the correct deployed Smart-FAQ address.
+Production integration snippets must reference the correct deployed IntelliFAQ address.
 
 Verify how the existing implementation derives its public integration URLs.
 
@@ -415,7 +415,7 @@ Do not imply that deploying a Docker image automatically transfers local databas
 
 ## 8. Existing engineering foundation
 
-Smart-FAQ already contains substantial functional engineering work.
+IntelliFAQ already contains substantial functional engineering work.
 
 Inspect and preserve existing capabilities, including:
 
@@ -502,7 +502,7 @@ Do not continue ordinary Phase 9 visual implementation until the relevant design
 
 ### Objective
 
-Establish the verified current state of Smart-FAQ and reconcile the existing roadmap with the definitive product vision.
+Establish the verified current state of IntelliFAQ and reconcile the existing roadmap with the definitive product vision.
 
 ### Technical audit
 
@@ -617,7 +617,7 @@ Do not begin production visual implementation.
 
 ### Objective
 
-Establish a recognizable Smart-FAQ identity.
+Establish a recognizable IntelliFAQ identity.
 
 Take inspiration from:
 
@@ -679,7 +679,7 @@ Avoid:
 Evaluate each concept for:
 
 - Recognizability.
-- Relevance to Smart-FAQ.
+- Relevance to IntelliFAQ.
 - Simplicity.
 - Small-size legibility.
 - Accessibility.
@@ -953,7 +953,7 @@ Validate all commands and examples.
 
 Do not invent package installation methods, one-click deployment support or integration APIs.
 
-Make documentation clear enough for a developer unfamiliar with Smart-FAQ to complete an independent deployment.
+Make documentation clear enough for a developer unfamiliar with IntelliFAQ to complete an independent deployment.
 
 ---
 
@@ -1126,7 +1126,7 @@ Obtain explicit approval of production architecture, hosting provider and budget
 
 ## 19. Phase D9 — Real-world deployment
 
-After explicit infrastructure authorization, deploy the official website and our Smart-FAQ instance.
+After explicit infrastructure authorization, deploy the official website and our IntelliFAQ instance.
 
 ### Official website deployment
 
@@ -1141,7 +1141,7 @@ Verify:
 - Installation instructions.
 - Deployment instructions.
 
-### Smart-FAQ application deployment
+### IntelliFAQ application deployment
 
 Verify:
 
@@ -1158,7 +1158,7 @@ Verify:
 
 Create separate projects for:
 
-1. Smart-FAQ official website.
+1. IntelliFAQ official website.
 2. Saaram.
 3. ResearchCompass.
 
@@ -1523,7 +1523,7 @@ Do not include secret values.
 
 ### H. Next milestone
 
-Explain how Phase D1 will produce three original Smart-FAQ visual directions.
+Explain how Phase D1 will produce three original IntelliFAQ visual directions.
 
 Identify required design tools and deliverables.
 
@@ -1549,7 +1549,7 @@ Wait for explicit authorization before proceeding to Phase D1.
 
 # FINAL PRODUCT STANDARD
 
-Smart-FAQ must become a complete, distinctive, secure and independently deployable open-source product.
+IntelliFAQ must become a complete, distinctive, secure and independently deployable open-source product.
 
 The official website must help developers discover and understand it.
 

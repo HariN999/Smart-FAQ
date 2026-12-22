@@ -8,5 +8,5 @@ __pycache__/
 *.pkl
 *.pt
 .DS_Store
-frontend/smartfaq-frontend/node_modules/
-frontend/smartfaq-frontend/dist/
+frontend/intellifaq-frontend/node_modules/
+frontend/intellifaq-frontend/dist/

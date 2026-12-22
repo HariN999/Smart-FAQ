@@ -1,4 +1,4 @@
-# Contributing to Smart-FAQ
+# Contributing to IntelliFAQ
 
 Thank you for your interest in contributing!
 

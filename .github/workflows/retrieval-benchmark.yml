@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build packaged AMD64 application locally
-        run: docker build --platform linux/amd64 -t smartfaq:benchmark .
+        run: docker build --platform linux/amd64 -t intellifaq:benchmark .
       - name: Run disposable HTTP benchmark
         env:
           BENCH_COMMIT: ${{ github.sha }}
-          SMARTFAQ_BENCH_IMAGE: smartfaq:benchmark
+          SMARTFAQ_BENCH_IMAGE: intellifaq:benchmark
         run: python3 benchmarks/http_retrieval.py
       - uses: actions/upload-artifact@v4
         if: always()

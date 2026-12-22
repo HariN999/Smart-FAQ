@@ -22,9 +22,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
       - name: Build independent React fixture
         run: |
-          npm ci --prefix frontend/smartfaq-frontend
-          ln -s "$GITHUB_WORKSPACE/frontend/smartfaq-frontend/node_modules" examples/react-site/node_modules
-          frontend/smartfaq-frontend/node_modules/.bin/vite build examples/react-site --outDir "$RUNNER_TEMP/react-fixture"
+          npm ci --prefix frontend/intellifaq-frontend
+          ln -s "$GITHUB_WORKSPACE/frontend/intellifaq-frontend/node_modules" examples/react-site/node_modules
+          frontend/intellifaq-frontend/node_modules/.bin/vite build examples/react-site --outDir "$RUNNER_TEMP/react-fixture"
       - name: Verify independent HTTPS website
         env:
           REACT_FIXTURE_DIR: ${{ runner.temp }}/react-fixture

@@ -1,6 +1,6 @@
 # React integration
 
-Create a project and publish an FAQ in Smart-FAQ. Use the public HTTPS origin and project ID in your React site. No administrator credentials belong in the browser.
+Create a project and publish an FAQ in IntelliFAQ. Use the public HTTPS origin and project ID in your React site. No administrator credentials belong in the browser.
 
 ~~~jsx
 import { useEffect } from "react";
