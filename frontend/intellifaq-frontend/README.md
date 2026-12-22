@@ -1,11 +1,11 @@
-# Smart-FAQ frontend
+# IntelliFAQ frontend
 
 ## Install dependencies
 
 Run from the repository root:
 
 ```bash
-cd frontend/smartfaq-frontend
+cd frontend/intellifaq-frontend
 npm install
 ```
 

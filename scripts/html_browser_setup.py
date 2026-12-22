@@ -20,7 +20,7 @@ def run_browser(private, port, project, token, root):
     openssl("x509", "-req", "-in", private / "site.csr", "-CA", private / "admin-ca.crt",
             "-CAkey", private / "admin-ca.key", "-CAcreateserial", "-days", "1",
             "-sha256", "-extfile", ext, "-out", private / "site.crt")
-    with tempfile.TemporaryDirectory(prefix="smartfaq-browser-home-") as home:
+    with tempfile.TemporaryDirectory(prefix="intellifaq-browser-home-") as home:
         db = Path(home) / ".pki" / "nssdb"
         db.mkdir(parents=True, mode=0o700)
         location = "sql:" + str(db)

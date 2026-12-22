@@ -11,7 +11,7 @@ test("inline and floating embeds share a host page and retrieve separate publish
   const host = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Smart-FAQ Integration Test</title>
+      <title>IntelliFAQ Integration Test</title>
       <h1>Welcome to My Website</h1><p>This is an independent website.</p><h2>Frequently Asked Questions</h2>
       <script async src="${api}/widget/loader.js" data-project-id="saaram"></script>
       <iframe src="${api}/widget/?project_id=default" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`);

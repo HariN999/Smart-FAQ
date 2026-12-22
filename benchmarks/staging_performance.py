@@ -61,7 +61,7 @@ def summarize(samples, elapsed):
 def main():
     suffix = uuid.uuid4().hex[:12]
     name = "faq-performance-" + suffix
-    image = "smartfaq:performance-" + suffix
+    image = "intellifaq:performance-" + suffix
     report = {"commit": os.environ.get("BENCH_COMMIT", "unknown"),
               "method": {"sizes": SIZES, "concurrency": LEVELS, "burst_requests": BURST,
                          "sustained_seconds": DURATION, "per_client_pause_seconds": INTERVAL,

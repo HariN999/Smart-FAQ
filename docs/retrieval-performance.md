@@ -5,7 +5,7 @@
 Run on native Linux AMD64 with Docker and Python 3.11 or newer:
 
 ```sh
-docker build --platform linux/amd64 -t smartfaq:benchmark .
+docker build --platform linux/amd64 -t intellifaq:benchmark .
 BENCH_COMMIT="$(git rev-parse HEAD)" python3 benchmarks/http_retrieval.py
 ```
 
@@ -46,7 +46,7 @@ with representative non-sensitive data before committing to a capacity SLA.
 
 ## Measured CI run
 
-[Retrieval benchmark run](https://github.com/HariN999/Smart-FAQ/actions/runs/50279244821)
+[Retrieval benchmark run](https://github.com/HariN999/intellifaq/actions/runs/50279244821)
 ran the PR merge commit `64ee9a50c4496789d04b006d48f16a116f3965e4` (application head
 `7fac559`). The raw JSON is available in the run artifact.
 The shared Ubuntu AMD64 runner reported 4 logical CPUs, AMD EPYC 9V74,

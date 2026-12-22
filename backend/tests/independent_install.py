@@ -191,7 +191,7 @@ def main():
     assert MODE in ("bundled", "external")
     os.umask(0o077)
     run(["docker", "pull", "mongo:8.0"])
-    with tempfile.TemporaryDirectory(prefix="smartfaq-independent-") as temp:
+    with tempfile.TemporaryDirectory(prefix="intellifaq-independent-") as temp:
         private = Path(temp)
         source = Installation(private / "source", "source", MODE)
         target = Installation(private / "target", "target", "external")

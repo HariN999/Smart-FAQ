@@ -2,7 +2,7 @@
 
 The production image installs backend/requirements-linux-amd64.lock with
 --require-hashes and --only-binary=:all: on CPython 3.11 Linux AMD64.
-The frontend build uses npm ci with frontend/smartfaq-frontend/package-lock.json.
+The frontend build uses npm ci with frontend/intellifaq-frontend/package-lock.json.
 The embedding model revision and offline image cache remain pinned in the
 existing Docker build.
 
@@ -11,11 +11,11 @@ existing Docker build.
 Run from the repository root using Python 3.11 and Node 24.
 
 ```sh
-python3.11 -m venv /tmp/smartfaq-audit
-. /tmp/smartfaq-audit/bin/activate
+python3.11 -m venv /tmp/intellifaq-audit
+. /tmp/intellifaq-audit/bin/activate
 python -m pip install pip-audit==2.9.0
 python scripts/audit_python_lock.py
-(cd frontend/smartfaq-frontend && npm audit --package-lock-only --omit=dev --audit-level=high)
+(cd frontend/intellifaq-frontend && npm audit --package-lock-only --omit=dev --audit-level=high)
 go install github.com/zricethezav/gitleaks/v8@v8.24.3
 "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --exit-code 1 .
 ```
@@ -54,7 +54,7 @@ verifies the actual CPU wheel. No vulnerability IDs are suppressed.
 
 Review the advisory, affected versions, exploit conditions and upstream fix.
 Change only the necessary dependency in backend/requirements.txt or
-frontend/smartfaq-frontend/package.json. Regenerate the Linux CPU lock using
+frontend/intellifaq-frontend/package.json. Regenerate the Linux CPU lock using
 the command in its header with the same Python version and platform. Prefer
 targeted upgrades and inspect the full version and hash diff. Regenerate the
 npm lock with npm install --package-lock-only in the frontend directory.

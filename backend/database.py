@@ -22,5 +22,5 @@ unanswered_questions = db["unanswered_questions"]
 # {
 #     "_id": ObjectId("..."),           # MongoDB auto-generated unique ID
 #     "question": "What is your name?", # The FAQ question text
-#     "answer": "I am SmartFAQ bot."    # The FAQ answer text
+#     "answer": "I am IntelliFAQ bot."    # The FAQ answer text
 # }

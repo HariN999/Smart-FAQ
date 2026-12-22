@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --depth=1 origin "$BASELINE"
-          git archive "$BASELINE" | docker build --platform linux/amd64 -t smartfaq:previous -
-          docker build --platform linux/amd64 -t smartfaq:candidate .
+          git archive "$BASELINE" | docker build --platform linux/amd64 -t intellifaq:previous -
+          docker build --platform linux/amd64 -t intellifaq:candidate .
       - name: Exercise upgrade, application rollback and archive recovery
         run: bash backend/tests/upgrade_rehearsal.sh

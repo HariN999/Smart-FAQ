@@ -1,6 +1,6 @@
 # Integrate a plain HTML website
 
-Create a project in the Smart-FAQ administrator dashboard and publish an FAQ. Copy its project ID and the public HTTPS origin. The website needs no application code or framework.
+Create a project in the IntelliFAQ administrator dashboard and publish an FAQ. Copy its project ID and the public HTTPS origin. The website needs no application code or framework.
 
 For a floating widget, add this script before the closing body tag, replacing the example origin and project ID.
 
@@ -17,7 +17,7 @@ For an inline widget, place this iframe where visitors should see the FAQ.
 
 Use the public hostname for both snippets. Project IDs identify public content and are safe to include in HTML. Never include administrator tokens or certificates. Configure your site's CSP to allow the FAQ origin in script-src, style-src, frame-src and connect-src. The loader uses inline style properties for its theme, so your CSP may need an appropriate style policy. Keep existing restrictions on other resources. The widget uses credential-free public requests.
 
-Set the project title, welcome text, accent and suggestions in the dashboard. Changes to published FAQs and settings are read from Smart-FAQ without rebuilding the website. Drafts remain private. If the service is unavailable the widget displays a retry message. Check the public hostname, certificate trust, project ID and browser CSP console messages.
+Set the project title, welcome text, accent and suggestions in the dashboard. Changes to published FAQs and settings are read from IntelliFAQ without rebuilding the website. Drafts remain private. If the service is unavailable the widget displays a retry message. Check the public hostname, certificate trust, project ID and browser CSP console messages.
 
 ## Disposable browser verification
 

@@ -6,8 +6,8 @@ private=$(mktemp -d)
 network=$(docker network create --internal "faq-upgrade-$(basename "$private")")
 prefix="faq-$(basename "$private")"
 app="$prefix-app"
-previous=smartfaq:previous
-candidate=smartfaq:candidate
+previous=intellifaq:previous
+candidate=intellifaq:candidate
 
 volumes=()
 cleanup() {

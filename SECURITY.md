@@ -10,4 +10,4 @@ Do not create public issues for security problems.
 
 ---
 
-Thank you for helping keep Smart-FAQ secure.
+Thank you for helping keep IntelliFAQ secure.

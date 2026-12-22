@@ -1,15 +1,15 @@
-# Smart-FAQ operator guide
+# IntelliFAQ operator guide
 
 ## Choose a version
 
 The preview distribution is a Linux AMD64 OCI archive produced by the
-[Versioned distribution workflow](https://github.com/HariN999/Smart-FAQ/actions/workflows/distribution.yml). Each build
-has a `smartfaq:0.6.0-preview.<revision>` tag. The artifact contains the OCI
+[Versioned distribution workflow](https://github.com/HariN999/intellifaq/actions/workflows/distribution.yml). Each build
+has an `intellifaq:0.6.0-preview.<revision>` tag. The artifact contains the OCI
 archive, its manifest, the manifest digest, the image configuration digest,
 Compose files, recovery helper, operator documentation and SHA-256 checksums. The manifest digest identifies the image content. The tag
 selects a local name. Preview artifacts are retained for seven days in GitHub
 Actions and require access to the workflow run. They have no public registry
-location. Record the run URL and retain a verified copy in your own artifact
+location. For historical packages, use the artifact name and archive filename from that run and follow its bundled guide. Record the run URL and retain a verified copy in your own artifact
 storage for long-term use.
 
 Use native Linux AMD64 with Docker Engine, Compose 2.30 or later, Skopeo,
@@ -18,7 +18,7 @@ Allow disk space for the OCI archive, extracted image and MongoDB data. Start
 with the unverified pilot estimate of 2 vCPU and 4 GiB RAM; see
 [staging performance](staging-performance.md). A browser is needed for dashboard
 and widget operation. Git and Node.js are not required. Install GitHub CLI only
-if downloading via that CLI. On an AMD64 Linux host, download the `smartfaq-linux-amd64` artifact from a
+if downloading via that CLI. On an AMD64 Linux host, download the `intellifaq-linux-amd64` artifact from a
 successful Versioned distribution run for the desired revision. Replace
 `RUN_ID` with that run's ID. Authenticate the GitHub CLI if required, or download and extract the artifact
 from the run's web page. A separately supplied verified copy also works.
@@ -26,16 +26,16 @@ Obtain the artifact or expected digest from a trusted maintainer; checksums
 alone cannot establish publisher authenticity.
 
 ```sh
-gh run download RUN_ID --repo HariN999/Smart-FAQ --name smartfaq-linux-amd64 --dir distribution
+gh run download RUN_ID --repo HariN999/intellifaq --name intellifaq-linux-amd64 --dir distribution
 cd distribution
 sha256sum -c SHA256SUMS
-skopeo inspect --raw oci-archive:smartfaq.oci.tar > checked-manifest.json
+skopeo inspect --raw oci-archive:intellifaq.oci.tar > checked-manifest.json
 cmp manifest.json checked-manifest.json
 . ./image.env
 test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$IMAGE_DIGEST"
 test "$(python3 -c 'import json; print(json.load(open("manifest.json"))["config"]["digest"])')" = "$CONFIG_DIGEST"
-skopeo copy --format v2s2 oci-archive:smartfaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
-skopeo inspect --config oci-archive:smartfaq.oci.tar > oci-config.json
+skopeo copy --format v2s2 oci-archive:intellifaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
+skopeo inspect --config oci-archive:intellifaq.oci.tar > oci-config.json
 docker image inspect "$SMARTFAQ_IMAGE" > docker-config.json
 python3 - <<'PYVERIFY'
 import json
@@ -62,17 +62,17 @@ for subsequent commands. MongoDB images are obtained separately.
 ## Verified preview
 
 The primary verified installation evidence is
-[final distribution run 50495837909](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909).
+[final distribution run 50495837909](https://github.com/HariN999/intellifaq/actions/runs/50495837909).
 It tested merge commit `781ce7f9b504460d45593c5d3eb66c18fe28f821` and produced
-[package artifact 17312727265](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/artifacts/17312727265)
+[package artifact 17312727265](https://github.com/HariN999/intellifaq/actions/runs/50495837909/artifacts/17312727265)
 for `linux/amd64`.
 
 - Preview image `smartfaq:0.6.0-preview.781ce7f9b504`
 - Manifest digest `sha256:830864bb06a4509eff898e0b67568a18f799608d1a506c7f84bba77d2086862d`
 - Configuration digest `sha256:1efa0fd56aacc7d39d85d0cc3296963141b389c8655ea1ea94a63946432f8567`
 
-The [bundled](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894330)
-and [external](https://github.com/HariN999/Smart-FAQ/actions/runs/50495837909/job/155808894305)
+The [bundled](https://github.com/HariN999/intellifaq/actions/runs/50495837909/job/155808894330)
+and [external](https://github.com/HariN999/intellifaq/actions/runs/50495837909/job/155808894305)
 MongoDB jobs downloaded and verified the same OCI artifact and operator
 files on separate Linux AMD64 runners. Both passed secure administrator
 initialization, health checks, dashboard and FAQ operations, floating and
@@ -82,8 +82,8 @@ installation built the application. The workflow verifies image layers and
 labels after loading.
 
 Earlier successful runs
-[50495106836](https://github.com/HariN999/Smart-FAQ/actions/runs/50495106836)
-and [49815820269](https://github.com/HariN999/Smart-FAQ/actions/runs/49815820269)
+[50495106836](https://github.com/HariN999/intellifaq/actions/runs/50495106836)
+and [49815820269](https://github.com/HariN999/intellifaq/actions/runs/49815820269)
 are historical verification of earlier preview artifacts. Use the primary
 run above to identify the verified standalone package. Its artifact expires
 according to the seven-day workflow retention policy.
@@ -95,6 +95,8 @@ remain unverified. Registry publication and a stable release remain separate
 maintainer decisions. See the [Phase 8 closeout assessment](phase-8-closeout.md).
 
 ## Configure the installation
+
+For an existing installation, keep its Compose project name, external MongoDB hostname, volume names and private configuration paths. If the checkout directory changes, set `COMPOSE_PROJECT_NAME` to the original project name before running Compose so it reuses the existing volumes and networks.
 
 The preview image includes its embedding model and needs no paid AI API or
 external inference service. Source builds are an optional developer workflow
@@ -116,7 +118,7 @@ mode below. The application listens on loopback at port 8080 by default.
 
 ```sh
 export SMARTFAQ_ENV_FILE="$config_dir/admin.env"
-export COMPOSE_PROJECT_NAME=smartfaq-pilot
+export COMPOSE_PROJECT_NAME=intellifaq-pilot
 export SMARTFAQ_PORT=8080
 ```
 
@@ -169,11 +171,11 @@ docker volume create smartfaq-pilot-external-data
   mongo_password="$(openssl rand -hex 32)"
   printf 'MONGO_INITDB_ROOT_USERNAME=smartfaq\nMONGO_INITDB_ROOT_PASSWORD=%s\n' \
     "$mongo_password" > "$config_dir/mongo.env"
-  printf 'MONGODB_URI=mongodb://smartfaq:%s@smartfaq-pilot-mongo:27017/smartfaq?authSource=admin\n' \
+  printf 'MONGODB_URI=mongodb://smartfaq:%s@intellifaq-pilot-mongo:27017/smartfaq?authSource=admin\n' \
     "$mongo_password" >> "$SMARTFAQ_ENV_FILE"
 )
 docker pull mongo:8.0
-docker run -d --name smartfaq-pilot-mongo --network "$SMARTFAQ_EXTERNAL_NETWORK" \
+docker run -d --name intellifaq-pilot-mongo --network "$SMARTFAQ_EXTERNAL_NETWORK" \
   --env-file "$config_dir/mongo.env" \
   --mount source=smartfaq-pilot-external-data,target=/data/db mongo:8.0
 # Wait for the initialized server to become reachable using the configured account.
@@ -196,7 +198,7 @@ Initialize a clean database before serving traffic. For a database with existing
 
 ## Back up and restore the application database
 
-Use a maintenance window. Stop every Smart-FAQ app instance and any other writers to the selected database before the dump. Public questions can write inbox entries and cached embeddings. Keep MongoDB running. Use compatible MongoDB server and Database Tools versions for recovery. The following procedure uses the tools in the same MongoDB 8.0 image as the bundled installation.
+Use a maintenance window. Stop every IntelliFAQ app instance and any other writers to the selected database before the dump. Public questions can write inbox entries and cached embeddings. Keep MongoDB running. Use compatible MongoDB server and Database Tools versions for recovery. The following procedure uses the tools in the same MongoDB 8.0 image as the bundled installation.
 
 1. Prepare a private directory outside the package, for example `$HOME/.smartfaq/backups`, with mode 700. Set `umask 077`. Create a mode-600 `source.json` there containing one field, for example `{"uri":"mongodb://USER:ENCODED_PASSWORD@mongo:27017/?authSource=admin"}`. Replace the example credentials using a private editor. Supply the server URI without a database path. Set `database` below to the database named in the app's `MONGODB_URI` (default `smartfaq`). For external MongoDB, use its reachable address, TLS options and authentication database. The source account needs read access to all application collections and their metadata.
 2. From the extracted package directory, choose the network that can reach the server. For bundled MongoDB, use the installation's Compose network, usually `<compose-project>_default`. Stop the app with the same Compose files and project name used at installation, for example `docker compose -f compose.yaml -f compose.mongo.yaml stop app`. For external MongoDB, use `docker compose stop app`.
@@ -207,7 +209,7 @@ set -e
 umask 077
 private="$HOME/.smartfaq/backups"
 database=smartfaq
-network=smart-faq_default     # substitute your actual Docker network
+network=intellifaq-pilot_default     # substitute your actual Docker network
 archive_dir=$(mktemp -d "$private/backup.XXXXXXXX")
 archive_tool() {
   docker run --rm -i --network "$network" \
@@ -258,7 +260,7 @@ administrator access follow [administrator recovery](admin-recovery.md).
 
 ## Upgrade an existing installation
 
-Schedule a maintenance window and rehearse on separate storage first. Record the running app image ID or digest, MongoDB server version, feature compatibility version (FCV), Compose files, volume name and private runtime configuration. Preserve the previous app image under a distinct local tag before rebuilding `smartfaq:local`. Keep a copy of the previous deployment configuration with your secrets backup.
+Schedule a maintenance window and rehearse on separate storage first. Record the running app image ID or digest, MongoDB server version, feature compatibility version (FCV), Compose files, volume name and private runtime configuration. Preserve the previous app image under a distinct local tag before rebuilding `intellifaq:local`. Keep a copy of the previous deployment configuration with your secrets backup.
 
 1. **Establish a recovery point.** Stop all writers. Follow the backup procedure above, verify its checksum, and restore it onto an empty instance of the source MongoDB version. Compare documents and indexes and check known answers from two projects. Keep the original volume and archive. If you resume writes after rehearsal, take a new verified backup for the actual cutover.
 2. **Check the database path.** The automated rehearsal covers a standalone MongoDB 7.0 server at FCV 7.0 moving to 8.0. Check the server with `db.version()` and FCV with `db.adminCommand({getParameter: 1, featureCompatibilityVersion: 1})` in an authenticated admin shell. Follow MongoDB's prerequisites for the exact source and target versions. Stop the standalone cleanly, confirm successful shutdown, then start the approved 8.0 image against the same rehearsal volume. Check that 8.0 starts with FCV 7.0. Schedule enabling 8.0 features separately after a successful observation period. For a managed or replicated external database, follow the provider's topology-specific upgrade procedure. [MongoDB standalone upgrade guide](https://www.mongodb.com/docs/manual/release-notes/8.0-upgrade-standalone/)
@@ -269,7 +271,7 @@ Schedule a maintenance window and rehearse on separate storage first. Record the
 
 **If MongoDB fails:** Use the verified pre-upgrade archive on a fresh instance of the previous server version. Never attach the older server binary to the upgraded volume as a rollback shortcut. The rehearsal tests fresh-volume recovery and keeps FCV at 7.0 on the upgraded copy. It covers the standalone path only.
 
-The [upgrade rehearsal](https://github.com/HariN999/Smart-FAQ/actions/workflows/upgrade.yml) builds the first packaged app (`f7d4235`) and the candidate revision. Its job log records the MongoDB patch versions, FCVs and image digests for each run.
+The [upgrade rehearsal](https://github.com/HariN999/intellifaq/actions/workflows/upgrade.yml) builds the first packaged app (`f7d4235`) and the candidate revision. Its job log records the MongoDB patch versions, FCVs and image digests for each run.
 
 ## Browser access and reverse proxies
 
@@ -290,7 +292,7 @@ Public ask, widget assets and public widget settings remain available to
 independent sites without credentials. The admin page cannot be framed;
 public widget pages allow HTTP(S) ancestors for inline and floating embeds.
 A host site's own CSP must permit the service in its script, style, connect
-and frame policies. HTTPS hosts must use an HTTPS Smart-FAQ URL.
+and frame policies. HTTPS hosts must use an HTTPS IntelliFAQ URL.
 
 Terminate TLS at a trusted reverse proxy, redirect HTTP to HTTPS, preserve the
 external host and scheme when forwarding, and restrict direct access to the

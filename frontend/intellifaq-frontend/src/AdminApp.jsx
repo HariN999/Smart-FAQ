@@ -38,9 +38,9 @@ export default function AdminApp() {
 
   const brand = (
     <div className={`admin-brand${session ? "" : " sign-in-brand"}`}>
-      <img src="/smartfaq-mark.svg" alt="" width="40" height="40" />
+      <img src="/intellifaq-mark.svg" alt="" width="40" height="40" />
       <div>
-        <h1>Smart-FAQ</h1>
+        <h1>IntelliFAQ</h1>
         <p>Administration</p>
       </div>
     </div>

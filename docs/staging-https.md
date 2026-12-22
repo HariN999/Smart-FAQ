@@ -23,7 +23,7 @@ Initialize the administrator interactively. The utility prompts for a hidden pas
 ~~~sh
 docker run --rm -it --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$SMARTFAQ_STAGING_DIR,dst=/config" \
-  smartfaq:staging python setup_admin.py --env-file /config/app.env init
+  intellifaq:staging python setup_admin.py --env-file /config/app.env init
 docker compose -f compose.staging.yaml up -d --wait mongo
 docker compose -f compose.staging.yaml run --rm --no-deps app python migrate_default_project.py
 docker compose -f compose.staging.yaml up -d --wait proxy
@@ -44,7 +44,7 @@ curl --cacert "$SMARTFAQ_STAGING_DIR/server-ca.crt" \
   --resolve admin.faq.localhost:8443:127.0.0.1 https://admin.faq.localhost:8443/admin/projects
 ~~~
 
-The last request should return 401 until authenticated. Create a project and publish a FAQ in the dashboard. Embed the generated floating or inline snippet on an independent test website using the public hostname. Replace the origin in the generated snippet with https://faq.localhost:8443 when copying it from the administrator hostname. Public widget responses allow independent origins. If the website has a Content Security Policy, allow the Smart-FAQ origin in script-src, style-src, frame-src and connect-src as appropriate. Each test client must trust the local server CA.
+The last request should return 401 until authenticated. Create a project and publish a FAQ in the dashboard. Embed the generated floating or inline snippet on an independent test website using the public hostname. Replace the origin in the generated snippet with https://faq.localhost:8443 when copying it from the administrator hostname. Public widget responses allow independent origins. If the website has a Content Security Policy, allow the IntelliFAQ origin in script-src, style-src, frame-src and connect-src as appropriate. Each test client must trust the local server CA.
 
 ## Boundaries
 
