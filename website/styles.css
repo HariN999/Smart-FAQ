@@ -132,16 +132,22 @@ button, input, select { font: inherit; color: inherit; }
   gap: 24px;
 }
 .site-nav a {
-  padding: 0;
+  padding: 4px 0;
   display: inline-flex;
   align-items: center;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
+  border-bottom: 2px solid transparent;
 }
-.site-nav a:hover, .site-nav a[aria-current="page"] {
+.site-nav a:hover {
   color: var(--text-primary);
+}
+.site-nav a[aria-current="page"] {
+  color: var(--text-primary);
+  font-weight: 600;
+  border-bottom-color: var(--primary);
 }
 .theme-seg {
   display: inline-flex;
