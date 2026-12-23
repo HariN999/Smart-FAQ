@@ -1,9 +1,6 @@
 name: Local HTTPS staging
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+  workflow_call:
 permissions:
   contents: read
 jobs:
