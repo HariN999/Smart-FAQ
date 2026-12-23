@@ -28,12 +28,12 @@
     "answer": "Your account switches to limited access mode until renewed."
   },
   {
-    "question": "How do I ask a question in Smart-FAQ?",
+    "question": "How do I ask a question in IntelliFAQ?",
     "answer": "Type your question in the search box and click ask."
   },
   {
-    "question": "What is Smart-FAQ?",
-    "answer": "Smart-FAQ is an AI-powered semantic search system for FAQs."
+    "question": "What is IntelliFAQ?",
+    "answer": "IntelliFAQ is an AI-powered semantic search system for FAQs."
   },
   {
     "question": "How does semantic search work?",
@@ -53,7 +53,7 @@
   },
   {
     "question": "Is my data secure?",
-    "answer": "Smart-FAQ uses secure authentication and protected APIs."
+    "answer": "IntelliFAQ uses secure authentication and protected APIs."
   },
   {
     "question": "What is JWT authentication?",
@@ -72,11 +72,11 @@
     "answer": "FAQs are stored in a MongoDB database."
   },
   {
-    "question": "Why does Smart-FAQ use embeddings?",
+    "question": "Why does IntelliFAQ use embeddings?",
     "answer": "Embeddings help understand meaning beyond exact words."
   },
   {
-    "question": "How is Smart-FAQ different from keyword search?",
+    "question": "How is IntelliFAQ different from keyword search?",
     "answer": "It matches semantic similarity instead of exact phrases."
   }
 ]

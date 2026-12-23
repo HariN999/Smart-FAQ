@@ -23,8 +23,8 @@ def free_port():
 
 def main():
     suffix = uuid.uuid4().hex[:12]
-    image = "smartfaq:recovery-" + suffix
-    with tempfile.TemporaryDirectory(prefix="smartfaq-recovery-") as tmp:
+    image = "intellifaq:recovery-" + suffix
+    with tempfile.TemporaryDirectory(prefix="intellifaq-recovery-") as tmp:
         tmp = Path(tmp)
         password = secrets.token_urlsafe(32)
         stacks = []

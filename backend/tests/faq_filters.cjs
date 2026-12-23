@@ -47,7 +47,9 @@ test("FAQ filters combine text and publication state within one project", async 
   await count(2, 2);
   await search.press("Tab");
   assert.equal(await filter.evaluate(el => el === document.activeElement), true);
-  await filter.press("End");
+  // Native select typeahead also works on macOS, where End does not change the selection.
+  await filter.press("d");
+  assert.equal(await filter.inputValue(), "draft");
   await count(1, 2);
   await page.getByText("When can I call?", { exact: true }).waitFor();
   await filter.selectOption("published");

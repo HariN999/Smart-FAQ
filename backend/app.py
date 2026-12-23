@@ -1,5 +1,5 @@
 """
-Smart FAQ API - Main Application File
+IntelliFAQ API - Main Application File
 This FastAPI application provides endpoints for FAQ question answering and admin management.
 """
 
@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
+from settings import public_widget_origin
 from private_errors import PrivateErrorsMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq
@@ -47,7 +48,7 @@ def verify_token(credentials=Depends(security)):
 
 
 # Initialize FastAPI application with title
-app = FastAPI(title="Smart-FAQ API")
+app = FastAPI(title="IntelliFAQ API")
 class WidgetFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
@@ -128,7 +129,7 @@ def root():
     """
     if FRONTEND_DIST.is_dir():
         return FileResponse(FRONTEND_DIST / "index.html")
-    return {"message": "Smart-FAQ FastAPI running"}
+    return {"message": "IntelliFAQ FastAPI running"}
 
 
 @app.post("/ask", response_model=AnswerResponse)
@@ -230,14 +231,24 @@ class ProjectCreateRequest(BaseModel):
     name: str
 
 
+# Deployment metadata is returned to the dashboard without storing it in MongoDB.
+PUBLIC_WIDGET_ORIGIN = public_widget_origin()
+
+
+def dashboard_project(project):
+    if PUBLIC_WIDGET_ORIGIN:
+        return {**project, "public_widget_origin": PUBLIC_WIDGET_ORIGIN}
+    return project
+
+
 @app.get("/admin/projects")
 def list_projects(user=Depends(verify_token)):
-    return repository.list_projects(project_collection)
+    return [dashboard_project(p) for p in repository.list_projects(project_collection)]
 
 
 @app.post("/admin/projects", status_code=201)
 def create_project(data: ProjectCreateRequest, user=Depends(verify_token)):
-    return repository.create_project(project_collection, data.name)
+    return dashboard_project(repository.create_project(project_collection, data.name))
 
 
 def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_token)):

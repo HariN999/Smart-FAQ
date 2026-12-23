@@ -30,10 +30,10 @@ def prepare(directory):
     extensions = directory / "client.ext"
     extensions.write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n")
     openssl("req", "-x509", "-newkey", "rsa:3072", "-sha256", "-nodes", "-days", "30",
-            "-keyout", ca_key, "-out", ca, "-subj", "/CN=SmartFAQ local staging admin CA",
+            "-keyout", ca_key, "-out", ca, "-subj", "/CN=IntelliFAQ local staging admin CA",
             "-addext", "basicConstraints=critical,CA:TRUE")
     openssl("req", "-new", "-newkey", "rsa:3072", "-nodes", "-keyout", key,
-            "-out", csr, "-subj", "/CN=SmartFAQ staging operator")
+            "-out", csr, "-subj", "/CN=IntelliFAQ staging operator")
     openssl("x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-CAcreateserial",
             "-out", cert, "-days", "30", "-sha256", "-extfile", extensions)
 

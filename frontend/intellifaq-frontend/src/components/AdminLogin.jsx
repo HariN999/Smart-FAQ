@@ -50,7 +50,7 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
       </button>
       <details>
         <summary>Forgot credentials?</summary>
-        <p>Installation owners can reset access from the terminal. Follow the <a href="https://github.com/HariN999/Smart-FAQ/blob/main/docs/admin-recovery.md" target="_blank" rel="noreferrer">administrator recovery guide</a>.</p>
+        <p>Installation owners can reset access from the terminal. Follow the <a href="https://github.com/HariN999/intellifaq/blob/main/docs/admin-recovery.md" target="_blank" rel="noreferrer">administrator recovery guide</a>.</p>
       </details>
     </form>
   );

@@ -1,9 +1,9 @@
-# Smart-FAQ visual foundations (Phase 9, #132)
+# IntelliFAQ visual foundations (Phase 9, #132)
 
 The light-first administration and standalone app share `src/index.css`.
 The embedded widget has its own styles and project-owned accent value; it does
 not inherit these tokens. The proposed conversation/answer mark
-(`public/smartfaq-mark.svg`) is for review, not finalized release artwork.
+(`public/intellifaq-mark.svg`) is for review, not finalized release artwork.
 
 - Primary `#0F766E` with white text (5.47:1); hover `#115E59` (7.58:1).
 - Canvas `#F8FAFC`, white surfaces, ink `#172033`, secondary `#475569`.

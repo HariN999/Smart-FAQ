@@ -38,7 +38,7 @@ jobs:
           "${compose[@]}" build app
           export SMOKE_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$SMOKE_PASSWORD"
-          hash="$(docker run --rm -e SMOKE_PASSWORD smartfaq:local python -c 'import os; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(os.environ["SMOKE_PASSWORD"]))')"
+          hash="$(docker run --rm -e SMOKE_PASSWORD intellifaq:local python -c 'import os; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(os.environ["SMOKE_PASSWORD"]))')"
           jwt="$(openssl rand -hex 32)"
           mongo_password="$(openssl rand -hex 32)"
           echo "::add-mask::$hash"

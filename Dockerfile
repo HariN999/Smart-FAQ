@@ -1,9 +1,9 @@
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS frontend
 WORKDIR /build
-COPY frontend/smartfaq-frontend/package*.json ./
+COPY frontend/intellifaq-frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY frontend/smartfaq-frontend/ ./
-RUN VITE_SMARTFAQ_URL=same-origin npm run build
+COPY frontend/intellifaq-frontend/ ./
+RUN VITE_INTELLIFAQ_URL=same-origin npm run build
 
 FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
 WORKDIR /app

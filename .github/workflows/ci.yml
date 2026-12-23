@@ -79,7 +79,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
           curl --silent --show-error --fail --retry 40 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/openapi.json -o /dev/null
           WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/widget_integration.cjs
-          dashboard=../frontend/smartfaq-frontend
+          dashboard=../frontend/intellifaq-frontend
           npm ci --prefix "$dashboard"
           npm run build --prefix "$dashboard"
           python -m http.server 4173 --bind 127.0.0.1 --directory "$dashboard/dist" > "$RUNNER_TEMP/dashboard.log" 2>&1 &
@@ -108,14 +108,14 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: frontend/smartfaq-frontend
+        working-directory: frontend/intellifaq-frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: frontend/smartfaq-frontend/package-lock.json
+          cache-dependency-path: frontend/intellifaq-frontend/package-lock.json
       - run: npm ci
       - run: node --test src/api/*.test.js
       - run: npm run lint
@@ -134,16 +134,20 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           candidate="$RUNNER_TEMP/foundations-after"
-          VITE_SMARTFAQ_URL=same-origin npm run build -- --outDir "$candidate"
+          VITE_INTELLIFAQ_URL=same-origin npm run build -- --outDir "$candidate"
           cp -R ../../backend/static/widget "$candidate/widget"
           if [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             baseline="$RUNNER_TEMP/foundations-base"
             mkdir -p "$baseline"
-            git -C "$GITHUB_WORKSPACE" archive "$BASE_SHA" frontend/smartfaq-frontend backend/static/widget | tar -x -C "$baseline"
-            base_frontend="$baseline/frontend/smartfaq-frontend"
+            base_path=frontend/intellifaq-frontend
+            if ! git -C "$GITHUB_WORKSPACE" cat-file -e "$BASE_SHA:$base_path/package.json"; then
+              base_path=frontend/smartfaq-frontend
+            fi
+            git -C "$GITHUB_WORKSPACE" archive "$BASE_SHA" "$base_path" backend/static/widget | tar -x -C "$baseline"
+            base_frontend="$baseline/$base_path"
             ln -s "$PWD/node_modules" "$base_frontend/node_modules"
-            VITE_SMARTFAQ_URL=same-origin npm run build --prefix "$base_frontend"
+            VITE_INTELLIFAQ_URL=same-origin VITE_SMARTFAQ_URL=same-origin npm run build --prefix "$base_frontend"
             cp -R "$baseline/backend/static/widget" "$base_frontend/dist/widget"
             python -m http.server 4174 --bind 127.0.0.1 --directory "$base_frontend/dist" > "$RUNNER_TEMP/foundations-before.log" 2>&1 &
             before_pid=$!

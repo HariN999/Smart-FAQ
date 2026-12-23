@@ -14,21 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Linux CPU image from clean checkout
-        run: docker build --platform linux/amd64 -t smartfaq:smoke .
+        run: docker build --platform linux/amd64 -t intellifaq:smoke .
       - name: Start with external MongoDB and runtime credentials
         run: |
           docker network create faq-smoke
           docker run -d --name mongo --network faq-smoke mongo:8.0
           export MONGODB_URI=mongodb://mongo:27017/clean_install
-          docker run --rm --network faq-smoke -e MONGODB_URI smartfaq:smoke python migrate_default_project.py
+          docker run --rm --network faq-smoke -e MONGODB_URI intellifaq:smoke python migrate_default_project.py
           export ADMIN_USERNAME=ci
           export SMOKE_PASSWORD="$(openssl rand -hex 24)"
           export JWT_SECRET_KEY="$(openssl rand -hex 32)"
-          export ADMIN_PASSWORD_HASH="$(docker run --rm -e SMOKE_PASSWORD smartfaq:smoke python -c 'import os; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(os.environ["SMOKE_PASSWORD"]))')"
+          export ADMIN_PASSWORD_HASH="$(docker run --rm -e SMOKE_PASSWORD intellifaq:smoke python -c 'import os; from passlib.hash import pbkdf2_sha256; print(pbkdf2_sha256.hash(os.environ["SMOKE_PASSWORD"]))')"
           echo "::add-mask::$SMOKE_PASSWORD"
           echo "SMOKE_PASSWORD=$SMOKE_PASSWORD" >> "$GITHUB_ENV"
           docker run -d --name faq --network faq-smoke -p 127.0.0.1:18080:8000 \
-            -e MONGODB_URI -e ADMIN_USERNAME -e ADMIN_PASSWORD_HASH -e JWT_SECRET_KEY smartfaq:smoke
+            -e MONGODB_URI -e ADMIN_USERNAME -e ADMIN_PASSWORD_HASH -e JWT_SECRET_KEY intellifaq:smoke
           curl --fail --silent --retry 45 --retry-all-errors --retry-delay 2 http://localhost:18080/admin/ -o /dev/null
       - uses: actions/setup-node@v4
         with:

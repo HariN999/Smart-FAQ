@@ -29,6 +29,17 @@ class BrowserSecurityTests(unittest.TestCase):
                 trusted_origins(value)
         self.assertEqual(trusted_origins(""), [])
 
+    def test_public_widget_origin_is_explicit_https(self):
+        from settings import public_widget_origin
+
+        for value, expected in [("", None), ("https://faq.example:8443/", "https://faq.example:8443")]:
+            with patch("settings.config", return_value=value):
+                self.assertEqual(public_widget_origin(), expected)
+        for value in ["http://example.org", "//wrong", "https://user@host", "https://host/admin",
+                      "https://host:99999", "https://host?token=secret", "https://*.example"]:
+            with self.subTest(value=value), patch("settings.config", return_value=value), self.assertRaises(ValueError):
+                public_widget_origin()
+
     def test_admin_cors_and_preflight(self):
         for origin, allowed in (("https://admin.example", True), ("https://evil.example", False),
                                 ("null", False)):

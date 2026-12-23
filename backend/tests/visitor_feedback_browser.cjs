@@ -41,8 +41,8 @@ for (const width of [320, 1280]) {
     });
 
     await page.goto(origin + "/");
-    assert.equal(await page.title(), "Smart-FAQ — Search published FAQs");
-    assert.ok(await page.getByRole("heading", { name: "Smart-FAQ", exact: true }).isVisible());
+    assert.equal(await page.title(), "IntelliFAQ — Search published FAQs");
+    assert.ok(await page.getByRole("heading", { name: "IntelliFAQ", exact: true }).isVisible());
     assert.ok(await page.getByText("administrator-approved, published FAQs").isVisible());
     assert.equal(await page.getByRole("link", { name: "Administrator sign in" }).getAttribute("href"), "./admin/");
     const question = page.getByLabel("Your question");

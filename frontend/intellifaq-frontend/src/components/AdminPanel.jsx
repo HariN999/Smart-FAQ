@@ -302,7 +302,8 @@ function ProjectWorkspace({ project, section, setSection, token, onAuthError, lo
         <QuestionInbox operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
       </div>
       <div hidden={section !== "Integration"}>
-        <EmbedSnippet mode={embedMode} setMode={setEmbedMode} projectId={projectId} title={project.name} />
+        <EmbedSnippet mode={embedMode} setMode={setEmbedMode} widgetUrl={project.public_widget_origin || serviceUrl}
+          projectId={projectId} title={project.name} />
       </div>
       <div hidden={section !== "Settings"}>
         <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
@@ -315,11 +316,11 @@ function escapeAttribute(value) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
-function EmbedSnippet({ projectId, title, mode, setMode }) {
+function EmbedSnippet({ widgetUrl, projectId, title, mode, setMode }) {
   const [feedback, setFeedback] = useState(null);
-  const src = `${serviceUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
+  const src = `${widgetUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
   const snippet = mode === "floating"
-    ? `<script async src="${serviceUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
+    ? `<script async src="${widgetUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
     : `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
 
   async function copySnippet() {

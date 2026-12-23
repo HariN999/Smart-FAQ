@@ -17,11 +17,11 @@ SIZES = (10, 100, 1000)
 LEVELS = (1, 2, 8)
 REQUESTS = 12
 TIMEOUT = 180
-PREFIX = "smartfaq-bench-" + uuid.uuid4().hex[:12]
+PREFIX = "intellifaq-bench-" + uuid.uuid4().hex[:12]
 NETWORK = PREFIX + "-net"
 MONGO = PREFIX + "-mongo"
 APP = PREFIX + "-app"
-IMAGE = os.environ.get("SMARTFAQ_BENCH_IMAGE", "smartfaq:benchmark")
+IMAGE = os.environ.get("SMARTFAQ_BENCH_IMAGE", "intellifaq:benchmark")
 
 
 def docker(*args, timeout=TIMEOUT, env=None):

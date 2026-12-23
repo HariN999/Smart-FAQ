@@ -1,9 +1,11 @@
 name: smartfaq-staging
 services:
   app:
-    image: ${SMARTFAQ_STAGING_IMAGE:-smartfaq:staging}
+    image: ${SMARTFAQ_STAGING_IMAGE:-intellifaq:staging}
     build: .
     platform: linux/amd64
+    environment:
+      INTELLIFAQ_PUBLIC_WIDGET_ORIGIN: https://faq.localhost:${SMARTFAQ_STAGING_PORT:-8443}
     env_file:
       - path: ${SMARTFAQ_STAGING_DIR:?Set an absolute private staging directory}/app.env
         format: raw

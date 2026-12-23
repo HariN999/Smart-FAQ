@@ -1,13 +1,13 @@
 
-# 🧠 Smart-FAQ
+# 🧠 IntelliFAQ
 
 > **AI-powered semantic FAQ platform with FastAPI, React, MongoDB, and JWT authentication.**
 
-Smart-FAQ is a full-stack AI application that allows users to ask natural-language questions and receive intelligent responses using semantic similarity instead of traditional keyword matching.
+IntelliFAQ is a full-stack AI application that allows users to ask natural-language questions and receive intelligent responses using semantic similarity instead of traditional keyword matching.
 
 Built using **FastAPI, React, MongoDB, and SentenceTransformers**, the system analyzes the meaning of user queries through embeddings and returns the most relevant FAQ answer with a confidence score.
 
-See the [development roadmap](ROADMAP.md) for milestone status and v1.0.0 release criteria.
+See the [development roadmap](ROADMAP.md) for milestone status and future release criteria.
 
 ---
 
@@ -88,14 +88,14 @@ all-MiniLM-L6-v2
 
 ## Self-hosting
 
-The [operator guide](docs/operations.md) covers versioned image installation, bundled or external MongoDB, administrator setup, upgrades, backup and recovery. Download the revision-matched preview package with Compose files and guides; normal installation requires no source checkout or frontend build tools. The [distribution workflow](https://github.com/HariN999/Smart-FAQ/actions/workflows/distribution.yml) verifies preview artifacts on clean Linux runners.
+The [operator guide](docs/operations.md) covers versioned image installation, bundled or external MongoDB, administrator setup, upgrades, backup and recovery. Download the revision-matched preview package with Compose files and guides; normal installation requires no source checkout or frontend build tools. The [distribution workflow](https://github.com/HariN999/intellifaq/actions/workflows/distribution.yml) verifies preview artifacts on clean Linux runners.
 
 ## ⚙️ Setup Instructions
 
 Use the setup guide in each application folder.
 
 - [Backend setup](backend/README.md) covers dependencies, MongoDB, migration and FastAPI. From `backend/`, run `python setup_admin.py` once to set your local admin password or again to change it.
-- [Frontend setup](frontend/smartfaq-frontend/README.md) for npm dependencies and the Vite development server.
+- [Frontend setup](frontend/intellifaq-frontend/README.md) for npm dependencies and the Vite development server.
 
 ---
 
@@ -126,7 +126,7 @@ The bottom-right button loads the FAQ when opened. The floating panel keeps its 
         title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>
 ```
 
-For deployment, set `VITE_SMARTFAQ_URL` to the public HTTPS URL of your FastAPI service before building the dashboard. Local development defaults to `http://127.0.0.1:8000`. The embed contains only the service address and a public project ID. Visitors can ask questions without signing in. Each submission reads the project's current published FAQs, so changing an answer in the dashboard takes effect on the next question.
+For deployment, set `VITE_INTELLIFAQ_URL` to the public HTTPS URL of your FastAPI service before building the dashboard. Existing builds can still be configured with `VITE_SMARTFAQ_URL`. The new variable takes precedence when both have a value. Local development defaults to `http://127.0.0.1:8000`. The embed contains only the service address and a public project ID. Visitors can ask questions without signing in. Each submission reads the project's current published FAQs, so changing an answer in the dashboard takes effect on the next question.
 
 ## 🔌 API Endpoints
 
