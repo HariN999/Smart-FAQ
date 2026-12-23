@@ -678,6 +678,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   min-width: 0;
 }
 .section-nav button {
+  position: relative;
   width: 100%;
   min-width: 0;
   display: flex;
@@ -685,7 +686,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   gap: 10px;
   text-align: left;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
@@ -698,10 +699,22 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 }
 .section-nav button[aria-current] {
   color: var(--primary);
-  background: var(--primary-soft);
-  border-color: var(--primary);
+  background: transparent;
   font-weight: 600;
-  box-shadow: inset 3px 0 var(--primary);
+}
+.section-nav button[aria-current]:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--primary);
+}
+.section-nav button[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: var(--primary);
 }
 .section-nav-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .nav-count {
@@ -1666,25 +1679,30 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   }
 }
 
-/* Test your FAQs panel inside the FAQs workspace */
+/* Test Your FAQs dedicated page */
 .faq-tester {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-4);
+  max-width: 760px;
+  padding: var(--space-6);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 .faq-tester-head {
   display: grid;
-  gap: 4px;
+  gap: var(--space-3);
 }
-.faq-tester-head h3 {
-  font-size: 16px;
-}
-.faq-tester-head p {
-  font-size: 13.5px;
+.faq-tester-desc {
+  font-size: 14.5px;
   color: var(--text-secondary);
+}
+.faq-tester-project {
+  max-width: 300px;
+}
+.faq-tester-note {
+  font-size: 13px;
+  color: var(--text-muted);
 }
 .faq-tester-form {
   display: flex;
@@ -1748,6 +1766,12 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   color: var(--danger);
 }
 @media (max-width: 560px) {
+  .faq-tester {
+    padding: var(--space-4);
+  }
+  .faq-tester-project {
+    max-width: 100%;
+  }
   .faq-tester-form {
     flex-direction: column;
   }

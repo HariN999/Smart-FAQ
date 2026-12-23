@@ -161,17 +161,22 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
                   const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
                   return (values[0] + .05) / (values[1] + .05);
                 };
-                const nav = getComputedStyle(document.querySelector(".section-nav button[aria-current]"));
+                const activeEl = document.querySelector(".section-nav button[aria-current]");
+                const nav = getComputedStyle(activeEl);
+                const railBg = getComputedStyle(document.querySelector(".adm-sidebar")).backgroundColor;
                 const primary = getComputedStyle(document.querySelector(".overview-actions button"));
                 const metric = document.querySelector(".metric-published");
                 return {
-                  activeText: ratio(nav.color, nav.backgroundColor),
-                  activeBoundary: ratio(nav.borderTopColor, nav.backgroundColor),
+                  activeBg: nav.backgroundColor,
+                  activeBorderWidth: nav.borderTopWidth,
+                  activeText: ratio(nav.color, railBg),
                   primaryText: ratio(primary.color, primary.backgroundColor),
                   metricText: ratio(getComputedStyle(metric.querySelector("dt")).color, getComputedStyle(metric).backgroundColor),
                 };
               });
-              assert.ok(ratios.activeText >= 4.5 && ratios.activeBoundary >= 3 &&
+              assert.equal(ratios.activeBg, "rgba(0, 0, 0, 0)", "Active nav item must not have a colored rectangular background");
+              assert.equal(ratios.activeBorderWidth, "0px", "Active nav item must not have a rectangular border");
+              assert.ok(ratios.activeText >= 4.5 &&
                 ratios.primaryText >= 4.5 && ratios.metricText >= 4.5, JSON.stringify(ratios));
               console.log("Dashboard contrast at", width, "px:", ratios);
               const closeBtn = page.getByRole("button", { name: "Close navigation menu" });
@@ -201,7 +206,7 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
               await page.keyboard.press("Escape");
               assert.ok(await picker.evaluate(el => el === document.activeElement), "Escape restores focus to switcher");
               const nav = page.getByRole("navigation", { name: "Project sections" });
-              assert.equal(await nav.getByRole("button").count(), 5);
+              assert.equal(await nav.getByRole("button").count(), 6);
               await nav.getByRole("button", { name: "Overview" }).focus();
               await page.keyboard.press("Tab");
               const faqButton = nav.getByRole("button", { name: "FAQs", exact: true });
@@ -304,7 +309,7 @@ test("project-list and count recovery, no redundant reads, and guarded project s
   await selectProject(page, "regional");
   await context(page, longName);
   await openDrawer(page);
-  assert.equal(await nav.getByRole("button", { name: "FAQs" }).getAttribute("aria-current"), "page");
+  assert.equal(await nav.getByRole("button", { name: "FAQs", exact: true }).getAttribute("aria-current"), "page");
   await open("Overview");
   const alert = page.getByRole("alert").filter({ hasText: "Could not load project counts" });
   await alert.waitFor();
