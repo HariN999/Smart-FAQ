@@ -1,3 +1,5 @@
+import { useProjectWidgetSettings } from "../hooks/useProjectWidgetSettings";
+import IntegrationExperience from "./IntegrationExperience";
 import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
@@ -399,6 +401,7 @@ function ProjectWorkspace({
   }
   const faqs = useProjectList(fetchFaqs, token, projectId, onAuthError);
   const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
+  const widgetSettings = useProjectWidgetSettings(projectId, token, onAuthError);
   const operation = useReviewOperation();
   useProjectEdits(operation.current !== null);
   const inboxCount = inbox.status === "ready" ? inbox.items.length : 0;
@@ -495,66 +498,31 @@ function ProjectWorkspace({
           <div hidden={section !== "Unanswered questions"}>
             <QuestionInbox compact={compact} operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
           </div>
-          <div hidden={section !== "Integration"}>
-            <EmbedSnippet mode={embedMode} setMode={setEmbedMode} widgetUrl={project.public_widget_origin || serviceUrl}
-              projectId={projectId} title={project.name} />
-          </div>
-          <div hidden={section !== "Settings"}>
-            <section className="settings-identity" aria-label="Project details">
-              <h3>Project identity</h3>
-              <dl className="settings-meta">
-                <div><dt>Project name</dt><dd>{project.name}</dd></div>
-                <div><dt>Stable project ID</dt><dd><code>{projectId}</code></dd></div>
-              </dl>
-            </section>
-            <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
-          </div>
+          {section === "Integration" && (
+            <IntegrationExperience
+              project={project}
+              projectId={projectId}
+              publicOrigin={project.public_widget_origin || serviceUrl}
+              mode={embedMode}
+              setMode={setEmbedMode}
+              widgetSettings={widgetSettings}
+            />
+          )}
+          {section === "Settings" && (
+            <div>
+              <section className="settings-identity" aria-label="Project details">
+                <h3>Project identity</h3>
+                <dl className="settings-meta">
+                  <div><dt>Project name</dt><dd>{project.name}</dd></div>
+                  <div><dt>Stable project ID</dt><dd><code>{projectId}</code></dd></div>
+                </dl>
+              </section>
+              <WidgetSettings projectId={projectId} widgetSettings={widgetSettings} />
+            </div>
+          )}
         </main>
       </div>
     </div>
-  );
-}
-
-function escapeAttribute(value) {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-}
-
-function EmbedSnippet({ widgetUrl, projectId, title, mode, setMode }) {
-  const [feedback, setFeedback] = useState(null);
-  const src = `${widgetUrl}/widget/?project_id=${encodeURIComponent(projectId)}`;
-  const snippet = mode === "floating"
-    ? `<script async src="${widgetUrl}/widget/loader.js?v=2" data-project-id="${escapeAttribute(projectId)}" data-title="${escapeAttribute(title || "Website FAQ")}"></script>`
-    : `<iframe src="${src}" title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>`;
-
-  async function copySnippet() {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setFeedback({ snippet, message: "Copied." });
-    } catch {
-      setFeedback({ snippet, message: "Select the embed code and copy it manually." });
-    }
-  }
-
-  return (
-    <section className="embed-snippet" aria-label="Integration">
-      <h3>Embed on your website</h3>
-      <label>Display
-        <select className="input" value={mode} onChange={(event) => {
-          setMode(event.target.value);
-          setFeedback(null);
-        }}>
-          <option value="floating">Floating button</option>
-          <option value="inline">Inline FAQ</option>
-        </select>
-      </label>
-      <label>{mode === "floating"
-        ? "Paste once before the closing body tag."
-        : "Paste where you want the FAQ to appear."}
-        <textarea readOnly rows={3} value={snippet} onFocus={(event) => event.target.select()} />
-      </label>
-      <button type="button" className="button faq-secondary" onClick={copySnippet}>Copy code</button>
-      <span role="status">{feedback?.snippet === snippet && feedback.message}</span>
-    </section>
   );
 }
 

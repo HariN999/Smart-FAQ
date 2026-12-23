@@ -69,7 +69,7 @@ async function main() {
     await section("Integration");
     const snippet = page.locator("textarea[readonly]:visible");
     const floating = await snippet.inputValue();
-    await page.getByLabel("Display").selectOption("inline");
+    await page.getByRole("button", { name: "Inline embed", exact: true }).click();
     const inline = await snippet.inputValue();
     assert.ok(floating.includes(id) && inline.includes(id));
     server = createServer((req, res) => {

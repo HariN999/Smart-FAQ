@@ -42,7 +42,7 @@ test("a first-time admin can resume a draft, publish it and copy the project scr
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: path.join(process.env.WIDGET_SCREENSHOTS, device + "-first-publication.png") });
   await next.click();
-  assert.equal(await page.getByLabel("Display").inputValue(), "floating");
+  assert.equal(await page.getByRole("button", { name: "Floating button", exact: true }).getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: "Copy code" }).click();
   await page.getByText("Copied.", { exact: true }).waitFor();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

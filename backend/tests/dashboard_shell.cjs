@@ -342,11 +342,13 @@ test("inline and floating snippets use the public origin while admin requests st
     await login(page, after);
     await page.getByRole("navigation").getByRole("button", { name: "Integration" }).click();
     for (const mode of ["floating", "inline"]) {
-      await page.getByLabel("Display").selectOption(mode);
-      const code = await page.getByRole("region", { name: "Integration", exact: true }).getByRole("textbox").inputValue();
+      const label = mode === "floating" ? "Floating button" : "Inline embed";
+      await page.getByRole("button", { name: label, exact: true }).click();
+      const code = await page.getByRole("region", { name: "Integration", exact: true }).getByRole("tabpanel").getByRole("textbox").inputValue();
       const src = new URL(code.match(/src="([^"]+)"/)[1]);
       assert.equal(src.origin, publicOrigin || after);
       assert.equal(src.pathname, mode === "inline" ? "/widget/" : "/widget/loader.js");
+      assert.ok(!code.includes("data-title"), "Stable snippet must omit editable widget title");
     }
     assert.deepEqual(unexpectedRequests, []);
     await page.close();
