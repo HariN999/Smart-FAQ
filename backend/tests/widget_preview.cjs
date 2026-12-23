@@ -116,6 +116,7 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     assert.deepEqual(await persisted("saaram"), other);
     assert.deepEqual(writes, ["/admin/projects/default/widget-settings"]);
     await page.reload();
+    await page.getByRole("region", { name: "Project overview" }).waitFor();
     await openDrawer();
     await page.getByRole("navigation", { name: "Project sections" }).waitFor();
     await page.getByRole("button", { name: "Logout" }).click();
