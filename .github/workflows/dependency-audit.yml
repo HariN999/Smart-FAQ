@@ -1,12 +1,7 @@
 name: Production dependency and secret audit
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  workflow_dispatch:
-
+  workflow_call:
 permissions:
   contents: read
 
@@ -35,18 +30,3 @@ jobs:
           node-version: '24'
       - name: Audit locked production dependencies
         run: npm audit --package-lock-only --omit=dev --audit-level=high
-
-  secret-scan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24.6'
-          cache: false
-      - name: Install pinned Gitleaks
-        run: go install github.com/zricethezav/gitleaks/v8@v8.24.3
-      - name: Scan repository history with redacted output
-        run: '"$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --exit-code 1 .'

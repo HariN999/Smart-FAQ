@@ -6,11 +6,45 @@ on:
   push:
     branches: [main]
 
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      browser: ${{ steps.select.outputs.browser }}
+      docker: ${{ steps.select.outputs.docker }}
+      compose: ${{ steps.select.outputs.compose }}
+      https: ${{ steps.select.outputs.https }}
+      html: ${{ steps.select.outputs.html }}
+      recovery: ${{ steps.select.outputs.recovery }}
+      upgrade: ${{ steps.select.outputs.upgrade }}
+      distribution: ${{ steps.select.outputs.distribution }}
+      retrieval: ${{ steps.select.outputs.retrieval }}
+      performance: ${{ steps.select.outputs.performance }}
+      audits: ${{ steps.select.outputs.audits }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 .github/ci/select_checks.py
+
   backend:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -55,9 +89,11 @@ jobs:
           PY
 
       - uses: actions/setup-node@v4
+        if: needs.changes.outputs.browser == 'true'
         with:
           node-version: '24'
       - name: Exercise both embeds on an independent website
+        if: needs.changes.outputs.browser == 'true'
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/widget_integration
           ADMIN_USERNAME: ci
@@ -99,11 +135,13 @@ jobs:
             ONBOARDING_DEVICE="$device" WIDGET_SCREENSHOTS="$RUNNER_TEMP/live-widget" NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/project_list_recovery.cjs
           done
       - uses: actions/upload-artifact@v4
+        if: needs.changes.outputs.browser == 'true'
         with:
           name: independent-site-screenshots
           path: ${{ runner.temp }}/live-widget/*.png
           if-no-files-found: error
   frontend:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -121,15 +159,18 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - name: Verify cross-origin widget and keyboard controls in Chrome
+        if: needs.changes.outputs.browser == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/widget-tests" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
           WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs
       - uses: actions/upload-artifact@v4
+        if: needs.changes.outputs.browser == 'true'
         with:
           name: widget-screenshots
           path: ${{ runner.temp }}/widget-screenshots/*.png
           if-no-files-found: error
       - name: Capture and verify visual foundations with fixture data
+        if: needs.changes.outputs.browser == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -166,14 +207,82 @@ jobs:
           REVIEW_SCREENSHOTS="$RUNNER_TEMP/review-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/faq_inbox_review.cjs
           VISITOR_TEST_URL="$FOUNDATIONS_AFTER_URL" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/visitor_feedback_browser.cjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && needs.changes.outputs.browser == 'true'
         with:
           name: phase9-visual-foundations
           path: ${{ runner.temp }}/foundations-screenshots/*.png
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && needs.changes.outputs.browser == 'true'
         with:
           name: phase9-faq-inbox-review
           path: ${{ runner.temp }}/review-screenshots/*.png
           if-no-files-found: warn
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.6'
+          cache: false
+      - name: Install pinned Gitleaks
+        run: go install github.com/zricethezav/gitleaks/v8@v8.24.3
+      - name: Scan repository history with redacted output
+        run: '"$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --exit-code 1 .'
+
+  docker:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    uses: ./.github/workflows/docker-image.yml
+
+  compose:
+    needs: changes
+    if: needs.changes.outputs.compose == 'true'
+    uses: ./.github/workflows/compose.yml
+
+  https:
+    needs: changes
+    if: needs.changes.outputs.https == 'true'
+    uses: ./.github/workflows/staging-https.yml
+
+  html:
+    needs: changes
+    if: needs.changes.outputs.html == 'true'
+    uses: ./.github/workflows/html-integration.yml
+
+  recovery:
+    needs: changes
+    if: needs.changes.outputs.recovery == 'true'
+    uses: ./.github/workflows/staging-recovery.yml
+
+  upgrade:
+    needs: changes
+    if: needs.changes.outputs.upgrade == 'true'
+    uses: ./.github/workflows/upgrade.yml
+
+  distribution:
+    needs: changes
+    if: needs.changes.outputs.distribution == 'true'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/distribution.yml
+
+  retrieval:
+    needs: changes
+    if: needs.changes.outputs.retrieval == 'true'
+    uses: ./.github/workflows/retrieval-benchmark.yml
+
+  performance:
+    needs: changes
+    if: needs.changes.outputs.performance == 'true'
+    uses: ./.github/workflows/staging-performance.yml
+
+  audits:
+    needs: changes
+    if: needs.changes.outputs.audits == 'true'
+    uses: ./.github/workflows/dependency-audit.yml
