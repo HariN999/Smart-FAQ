@@ -11,7 +11,7 @@ import { serviceUrl } from "../api/serviceUrl.js";
 
 const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Settings"];
 
-export default function AdminPanel({ brand, token, onLogout }) {
+export default function AdminPanel({ brand, themeControl, token, onLogout }) {
   const [section, setSection] = useState("Overview");
   const [listAttempt, setListAttempt] = useState(0);
   const [projects, setProjects] = useState([]);
@@ -121,9 +121,12 @@ export default function AdminPanel({ brand, token, onLogout }) {
     <>
       <header className="dashboard-topbar">
         {brand}
-        <button className="button faq-secondary" onClick={() => {
-          if (confirmLeaveProject(true)) onLogout();
-        }}>Logout</button>
+        <div className="dashboard-topbar-actions">
+          {themeControl}
+          <button className="button faq-secondary" onClick={() => {
+            if (confirmLeaveProject(true)) onLogout();
+          }}>Logout</button>
+        </div>
       </header>
 
       {listStatus !== "ready" && <section className="card workspace-state" aria-label="Website projects">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { clearSession, readSession, saveSession } from "./api/adminSession";
 import AdminLogin from "./components/AdminLogin";
 import AdminPanel from "./components/AdminPanel";
+import ThemeControl from "./components/ThemeControl";
 
 export default function AdminApp() {
   const [session, setSession] = useState(() => readSession());
@@ -38,9 +39,8 @@ export default function AdminApp() {
 
   const brand = (
     <div className={`admin-brand${session ? "" : " sign-in-brand"}`}>
-      <img src="/intellifaq-mark.svg" alt="" width="40" height="40" />
       <div>
-        <h1>IntelliFAQ</h1>
+        <h1 className="wordmark">IntelliFAQ</h1>
         <p>Administration</p>
       </div>
     </div>
@@ -48,9 +48,12 @@ export default function AdminApp() {
 
   return (
     <main className={`app-container${session ? " admin-workspace" : ""}`}>
-      {session ? <AdminPanel brand={brand} token={session.token} onLogout={handleLogout} /> : (
+      {session ? <AdminPanel brand={brand} themeControl={<ThemeControl />} token={session.token} onLogout={handleLogout} /> : (
         <>
-          <header>{brand}</header>
+          <header className="sign-in-topbar">
+            {brand}
+            <ThemeControl />
+          </header>
           <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
         </>
       )}

@@ -51,6 +51,11 @@ for (const width of [320, 1280]) {
     const alert = page.getByRole("alert");
     await question.waitFor();
     assert.ok(await search.isDisabled());
+    for (const label of ["System theme", "Light theme", "Dark theme"]) {
+      await page.keyboard.press("Tab");
+      const btn = page.getByRole("button", { name: label });
+      assert.ok(await btn.evaluate(el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+    }
     await page.keyboard.press("Tab");
     assert.ok(await question.evaluate(el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
     await question.fill("Where can I borrow books?");
