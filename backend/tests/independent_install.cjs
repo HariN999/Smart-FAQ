@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const { chromium } = require("playwright-core");
 
 async function main() {
-  const origin = "http://localhost:" + process.env.SMARTFAQ_PORT;
+  const origin = "http://localhost:" + process.env.INTELLIFAQ_PORT;
   const question = "When does the library open?";
   const answer = "The library opens at ten.";
   const title = "Independent library help";
@@ -16,11 +16,8 @@ async function main() {
     await page.getByLabel("Username").fill("admin");
     await page.getByLabel("Password").fill(process.env.TEST_ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
-    // A packaged installation may already have the default website project.
-    // Follow the dedicated creation action in that case; an empty list has the form open.
-    const newProject = page.getByRole("button", { name: "New project", exact: true });
-    await newProject.or(page.getByRole("heading", { name: "Create your first website project" })).waitFor();
-    if (await newProject.isVisible()) await newProject.click();
+    // Every fresh installation starts with zero projects and displays onboarding.
+    await page.getByRole("heading", { name: "Create your first website project" }).waitFor();
     await page.getByLabel("New project name").fill("Independent library");
     await page.getByRole("button", { name: "Create project" }).click();
     await page.getByRole("heading", { name: "Independent library", exact: true }).waitFor();

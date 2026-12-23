@@ -41,8 +41,8 @@ def main():
                 port = free_port()
             ports.add(port)
             name = "faq-recovery-" + role + "-" + suffix
-            env = dict(os.environ, SMARTFAQ_STAGING_DIR=str(private),
-                       SMARTFAQ_STAGING_PORT=str(port), SMARTFAQ_STAGING_IMAGE=image)
+            env = dict(os.environ, INTELLIFAQ_STAGING_DIR=str(private),
+                       INTELLIFAQ_STAGING_PORT=str(port), INTELLIFAQ_STAGING_IMAGE=image)
             compose = ["docker", "compose", "-p", name, "-f", "compose.staging.yaml"]
             item = (private, port, name, env, compose)
             stacks.append(item)
@@ -90,7 +90,7 @@ def main():
             return run(["docker", "run", "--rm", "-i", "--network", st[2] + "_database",
                         "-v", f"{ROOT / 'backend/mongo_archive.sh'}:/run/archive.sh:ro",
                         "-v", f"{st[0] / 'tools.json'}:/run/tools.json:ro", "mongo:8.0",
-                        "sh", "/run/archive.sh", action, "smartfaq_staging", "/run/tools.json"],
+                        "sh", "/run/archive.sh", action, "intellifaq_staging", "/run/tools.json"],
                        env=st[3], **kwargs)
 
         def tools_config(st):
@@ -103,14 +103,14 @@ def main():
         try:
             source = stack("source")
             run(source[4] + ["build", "app"], env=source[3])
-            init_env = dict(source[3], SMARTFAQ_TEST_PASSWORD=password)
+            init_env = dict(source[3], INTELLIFAQ_TEST_PASSWORD=password)
             run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-                 "--mount", f"type=bind,src={source[0]},dst=/config", "-e", "SMARTFAQ_TEST_PASSWORD",
+                 "--mount", f"type=bind,src={source[0]},dst=/config", "-e", "INTELLIFAQ_TEST_PASSWORD",
                  image, "python", "-c", "import os; from pathlib import Path; from setup_admin import change; "
-                 "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['SMARTFAQ_TEST_PASSWORD'])"],
+                 "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
                 env=init_env)
             dc(source, ["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
-            dc(source, ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py"])
+            dc(source, ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py", "--indexes-only"])
             start_proxy(source)
             token = login(source)
             projects = []

@@ -15,15 +15,15 @@ test -r "$config" || { echo 'A readable private tools configuration is required.
 
 # Keep the URI out of arguments and leave stdin available for the BSON archive.
 check_collections() {
-    SMARTFAQ_CHECK="$1" SMARTFAQ_DATABASE="$database" SMARTFAQ_CONFIG="$config" \
+    INTELLIFAQ_CHECK="$1" INTELLIFAQ_DATABASE="$database" INTELLIFAQ_CONFIG="$config" \
         mongosh --nodb --quiet --norc --eval '
-            const {uri} = JSON.parse(require("fs").readFileSync(process.env.SMARTFAQ_CONFIG, "utf8"));
+            const {uri} = JSON.parse(require("fs").readFileSync(process.env.INTELLIFAQ_CONFIG, "utf8"));
             if (!uri || !/^mongodb(?:\+srv)?:\/\/[^/?]+\/?(?:\?.*)?$/.test(uri)) {
                 throw Error("Use a server URI without a database path and specify authSource when needed.");
             }
-            const target = connect(uri).getSiblingDB(process.env.SMARTFAQ_DATABASE);
+            const target = connect(uri).getSiblingDB(process.env.INTELLIFAQ_DATABASE);
             const empty = target.getCollectionNames().length === 0;
-            if (empty !== (process.env.SMARTFAQ_CHECK === "empty")) {
+            if (empty !== (process.env.INTELLIFAQ_CHECK === "empty")) {
                 throw Error(empty ? "Application database is empty." : "Restore requires an empty database.");
             }
         ' </dev/null >&2

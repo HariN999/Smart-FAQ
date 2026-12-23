@@ -56,14 +56,14 @@ class AuthorizationMatrixTests(AdminApiCase):
                     self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class ProjectIsolationTests(AdminApiCase):
     def test_admin_mutations_and_public_visibility(self):
         import chatbot
         import inbox
 
-        mongo = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
-        db = mongo["smartfaq_test_" + uuid4().hex]
+        mongo = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        db = mongo["intellifaq_test_" + uuid4().hex]
         self.addCleanup(mongo.close)
         self.addCleanup(mongo.drop_database, db.name)
         db.projects.insert_many([{"_id": "a", "name": "A"}, {"_id": "b", "name": "B"}])

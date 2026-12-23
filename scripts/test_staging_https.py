@@ -37,8 +37,8 @@ def main():
         private = Path(temp) / "private"
         subprocess.run(["python3", "scripts/prepare_staging.py", "--directory", str(private)],
                        cwd=ROOT, check=True)
-        env = dict(os.environ, SMARTFAQ_STAGING_DIR=str(private),
-                   SMARTFAQ_STAGING_PORT=str(port), SMARTFAQ_STAGING_IMAGE=image)
+        env = dict(os.environ, INTELLIFAQ_STAGING_DIR=str(private),
+                   INTELLIFAQ_STAGING_PORT=str(port), INTELLIFAQ_STAGING_IMAGE=image)
         compose = ["docker", "compose", "-p", name, "-f", "compose.staging.yaml"]
 
         def run(args, **kwargs):
@@ -73,17 +73,17 @@ def main():
 
         try:
             run(compose + ["build", "app"])
-            init_env = dict(env, SMARTFAQ_TEST_PASSWORD=password)
+            init_env = dict(env, INTELLIFAQ_TEST_PASSWORD=password)
             subprocess.run(
                 ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
                  "--mount", f"type=bind,src={private},dst=/config",
-                 "-e", "SMARTFAQ_TEST_PASSWORD", image, "python", "-c",
+                 "-e", "INTELLIFAQ_TEST_PASSWORD", image, "python", "-c",
                  "import os; from pathlib import Path; from setup_admin import change; "
                  "change(Path('/config/app.env'), 'init', username='admin', "
-                 "password=os.environ['SMARTFAQ_TEST_PASSWORD'])"],
+                 "password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
                 cwd=ROOT, env=init_env, check=True)
             run(compose + ["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
-            run(compose + ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py"])
+            run(compose + ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py", "--indexes-only"])
             run(compose + ["up", "-d", "--wait", "--wait-timeout", "240", "proxy"])
             run(compose + ["cp", "proxy:/data/caddy/pki/authorities/local/root.crt",
                            str(private / "server-ca.crt")])

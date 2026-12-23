@@ -31,13 +31,13 @@ class AskValidationTests(AdminApiCase):
                 search.assert_called_with(question, fields.get("project_id", "default"))
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class PublicAskTests(AdminApiCase):
     def test_only_requested_projects_published_answers_are_ranked(self):
         import chatbot
 
-        mongo = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
-        db = mongo["smartfaq_test_" + uuid4().hex]
+        mongo = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        db = mongo["intellifaq_test_" + uuid4().hex]
         self.addCleanup(mongo.close)
         self.addCleanup(mongo.drop_database, db.name)
         question = "How do I get started?"

@@ -19,12 +19,12 @@ class UnansweredQuestionTests(AdminApiCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"answer": self.api.LOW_CONFIDENCE_MESSAGE, "confidence": 0.0})
 
-    @unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+    @unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
     def test_only_fallbacks_for_known_projects_create_records(self):
         import chatbot
 
-        mongo = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], tz_aware=True, serverSelectionTimeoutMS=3000)
-        db = mongo["smartfaq_test_" + uuid4().hex]
+        mongo = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], tz_aware=True, serverSelectionTimeoutMS=3000)
+        db = mongo["intellifaq_test_" + uuid4().hex]
         self.addCleanup(mongo.close)
         self.addCleanup(mongo.drop_database, db.name)
         db.projects.insert_many([{"_id": "default"}, {"_id": "research"}])
@@ -64,12 +64,12 @@ class UnansweredQuestionTests(AdminApiCase):
             self.assertLessEqual(start, row["received_at"])
             self.assertLessEqual(row["received_at"], datetime.now(timezone.utc))
 
-    @unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+    @unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
     def test_review_group_lifecycle(self):
         from bson import ObjectId
 
-        mongo = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"])
-        db = mongo["smartfaq_test_" + uuid4().hex]
+        mongo = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"])
+        db = mongo["intellifaq_test_" + uuid4().hex]
         self.addCleanup(mongo.close)
         self.addCleanup(mongo.drop_database, db.name)
         db.projects.insert_many([{"_id": "saaram"}, {"_id": "research"}])
@@ -133,13 +133,13 @@ class UnansweredQuestionTests(AdminApiCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(self.client.post("/ask", json=request).json()["answer"], "A novel.")
 
-    @unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+    @unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
     def test_concurrent_submissions_import_and_draft_retries(self):
         from concurrent.futures import ThreadPoolExecutor
         import inbox
 
-        mongo = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"])
-        db = mongo["smartfaq_test_" + uuid4().hex]
+        mongo = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"])
+        db = mongo["intellifaq_test_" + uuid4().hex]
         self.addCleanup(mongo.close)
         self.addCleanup(mongo.drop_database, db.name)
         now = datetime.now(timezone.utc)

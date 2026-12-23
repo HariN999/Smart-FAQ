@@ -36,16 +36,16 @@ does not connect to MongoDB.
 ## Docker and Compose
 
 Use the same private directory used during installation. Mount the directory
-so the utility can replace its file atomically. Keep the verified installed image in `SMARTFAQ_IMAGE`. Use the same
+so the utility can replace its file atomically. Keep the verified installed image in `INTELLIFAQ_IMAGE`. Use the same
 private configuration and Compose project name as installation.
 
 ```sh
-config_dir="$HOME/.config/smartfaq"
+config_dir="$HOME/.config/intellifaq"
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/config" "$SMARTFAQ_IMAGE" \
+  --mount "type=bind,src=$config_dir,dst=/config" "$INTELLIFAQ_IMAGE" \
   python setup_admin.py --env-file /config/admin.env status
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/config" "$SMARTFAQ_IMAGE" \
+  --mount "type=bind,src=$config_dir,dst=/config" "$INTELLIFAQ_IMAGE" \
   python setup_admin.py --env-file /config/admin.env reset-password
 ```
 
@@ -55,7 +55,7 @@ files and volumes and recreate only the app, for example
 `docker compose -f compose.yaml -f compose.mongo.yaml up -d --no-build --pull never --no-deps --force-recreate --wait app`
 for the bundled MongoDB setup. For external MongoDB use the same Compose files as installation, including
 `compose.external.yaml` if using the separate Docker network.
-Keep the existing `SMARTFAQ_ENV_FILE` and image settings. Do not remove volumes.
+Keep the existing `INTELLIFAQ_ENV_FILE` and image settings. Do not remove volumes.
 
 ## Externally managed secrets
 

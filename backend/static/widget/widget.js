@@ -114,7 +114,7 @@ if (previewOrigin) {
   window.addEventListener("message", (event) => {
     if (event.source !== parent || event.origin !== previewOrigin || parent === window) return;
     const data = event.data;
-    if (data?.type !== "smartfaq:preview" || data.projectId !== projectId) return;
+    if (data?.type !== "intellifaq:preview" || data.projectId !== projectId) return;
     const settings = data.settings;
     if (!settings || !/^#[0-9a-f]{6}$/i.test(settings.accent) ||
         typeof settings.title !== "string" || typeof settings.welcome !== "string" ||
@@ -190,6 +190,6 @@ form.addEventListener("submit", async (event) => {
 
 if (floating && window.parent !== window) {
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") window.parent.postMessage("smartfaq:minimize", "*");
+    if (event.key === "Escape") window.parent.postMessage("intellifaq:minimize", "*");
   });
 }

@@ -10,10 +10,10 @@
   url.searchParams.set("v", "2");
 
   function mount() {
-    if (!script.isConnected || document.getElementById("smartfaq-launcher")) return;
+    if (!script.isConnected || document.getElementById("intellifaq-launcher")) return;
     const lifetime = new AbortController();
     const host = document.createElement("div");
-    host.id = "smartfaq-launcher";
+    host.id = "intellifaq-launcher";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `
       <button id="open" type="button" aria-label="Open website FAQ"
@@ -85,10 +85,10 @@
     // Keyboard events inside a cross-origin iframe cannot bubble to the panel.
     window.addEventListener("message", (event) => {
       if (!panel.hidden && event.origin === url.origin && event.source === frame?.contentWindow
-          && event.data === "smartfaq:minimize") show(false);
+          && event.data === "intellifaq:minimize") show(false);
     }, { signal: lifetime.signal });
     // Allow framework components to dispose only the launcher created by this script.
-    script.smartfaqUnmount = () => { lifetime.abort(); host.remove(); };
+    script.intellifaqUnmount = () => { lifetime.abort(); host.remove(); };
   }
 
   if (document.body) mount();

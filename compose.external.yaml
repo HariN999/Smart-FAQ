@@ -5,4 +5,4 @@ services:
 networks:
   external-db:
     external: true
-    name: ${SMARTFAQ_EXTERNAL_NETWORK:?Set the independent MongoDB network}
+    name: ${INTELLIFAQ_EXTERNAL_NETWORK:?Set the independent MongoDB network}

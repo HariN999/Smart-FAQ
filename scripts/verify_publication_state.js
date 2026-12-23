@@ -1,6 +1,6 @@
 // Executed only inside the disposable staging MongoDB container.
-const target = db.getSiblingDB("smartfaq_staging");
-if (!target.auth("smartfaq_app", process.env.SMARTFAQ_MONGO_APP_PASSWORD)) quit(1);
+const target = db.getSiblingDB("intellifaq_staging");
+if (!target.auth("intellifaq_app", process.env.INTELLIFAQ_MONGO_APP_PASSWORD)) quit(1);
 const html = target.projects.findOne({name: "Disposable staging test"});
 const react = target.projects.findOne({name: "Research library"});
 function requireState(condition, message) { if (!condition) throw new Error(message); }

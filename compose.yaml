@@ -1,13 +1,13 @@
 services:
   app:
-    image: ${SMARTFAQ_IMAGE:-intellifaq:local}
+    image: ${INTELLIFAQ_IMAGE:-intellifaq:local}
     build: .
     platform: linux/amd64
     env_file:
-      - path: ${SMARTFAQ_ENV_FILE:?Set SMARTFAQ_ENV_FILE to your private application env file}
+      - path: ${INTELLIFAQ_ENV_FILE:?Set INTELLIFAQ_ENV_FILE to your private application env file}
         format: raw
     ports:
-      - "127.0.0.1:${SMARTFAQ_PORT:-8080}:8000"
+      - "127.0.0.1:${INTELLIFAQ_PORT:-8080}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=4).close()"]
       interval: 10s

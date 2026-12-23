@@ -22,7 +22,7 @@ export default function WidgetSettings({ projectId, token, onAuthError }) {
   const widgetOrigin = previewUrl.origin;
   const updatePreview = useCallback(() => {
     if (form) frame.current?.contentWindow?.postMessage({
-      type: "smartfaq:preview", projectId, settings: widgetValues(form)
+      type: "intellifaq:preview", projectId, settings: widgetValues(form)
     }, widgetOrigin);
   }, [form, projectId, widgetOrigin]);
   useEffect(updatePreview, [updatePreview]);

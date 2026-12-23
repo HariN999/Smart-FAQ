@@ -1,4 +1,4 @@
-"""Measure retrieval on synthetic FAQs in a disposable SMARTFAQ_TEST_MONGO_URI database."""
+"""Measure retrieval on synthetic FAQs in a disposable INTELLIFAQ_TEST_MONGO_URI database."""
 
 import os
 import platform
@@ -11,7 +11,7 @@ from uuid import uuid4
 from pymongo import MongoClient
 
 import chatbot
-from migrate_default_project import migrate_default_project
+from migrate_default_project import ensure_indexes
 
 
 REPEATS = 30
@@ -48,10 +48,10 @@ def measure(faqs, size):
 
 
 def main():
-    with MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
-        db = client["smartfaq_benchmark_" + uuid4().hex]
+    with MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
+        db = client["intellifaq_benchmark_" + uuid4().hex]
         try:
-            migrate_default_project(db)
+            ensure_indexes(db)
             print(platform.system(), platform.machine(), platform.python_version(), chatbot.model.device)
             print(chatbot.MODEL_KEY)
             chatbot.model.encode("Warm up the encoder", convert_to_tensor=True)

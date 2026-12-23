@@ -6,7 +6,7 @@ services:
   mongo:
     image: mongo:8.0
     env_file:
-      - path: ${SMARTFAQ_MONGO_ENV_FILE:?Set SMARTFAQ_MONGO_ENV_FILE to your private MongoDB env file}
+      - path: ${INTELLIFAQ_MONGO_ENV_FILE:?Set INTELLIFAQ_MONGO_ENV_FILE to your private MongoDB env file}
         format: raw
     volumes:
       - mongo-data:/data/db

@@ -19,10 +19,10 @@ import uuid
 
 TESTS = Path(__file__).resolve().parent
 PACKAGE = Path.cwd()
-IMAGE = os.environ["SMARTFAQ_IMAGE"]
+IMAGE = os.environ["INTELLIFAQ_IMAGE"]
 MODE = os.environ["DATABASE_MODE"]
 SUFFIX = uuid.uuid4().hex[:12]
-PORT = int(os.environ["SMARTFAQ_PORT"])
+PORT = int(os.environ["INTELLIFAQ_PORT"])
 ORIGIN = f"http://127.0.0.1:{PORT}"
 
 
@@ -81,8 +81,8 @@ class Installation:
         self.password = secrets.token_hex(24)
         self.mongo_password = secrets.token_hex(32)
         self.env = dict(os.environ, COMPOSE_PROJECT_NAME=self.name,
-                        SMARTFAQ_ENV_FILE=str(self.app_env), SMARTFAQ_MONGO_ENV_FILE=str(self.mongo_env),
-                        SMARTFAQ_EXTERNAL_NETWORK=self.network)
+                        INTELLIFAQ_ENV_FILE=str(self.app_env), INTELLIFAQ_MONGO_ENV_FILE=str(self.mongo_env),
+                        INTELLIFAQ_EXTERNAL_NETWORK=self.network)
         self.compose = ["docker", "compose", "-f", "compose.yaml", "-f",
                         "compose.mongo.yaml" if mode == "bundled" else "compose.external.yaml"]
 
@@ -100,11 +100,11 @@ class Installation:
 
     def configure(self):
         self.credential("init", self.password)
-        self.mongo_env.write_text("MONGO_INITDB_ROOT_USERNAME=smartfaq\nMONGO_INITDB_ROOT_PASSWORD="
+        self.mongo_env.write_text("MONGO_INITDB_ROOT_USERNAME=intellifaq\nMONGO_INITDB_ROOT_PASSWORD="
                                   + self.mongo_password + "\n")
-        uri = f"mongodb://smartfaq:{self.mongo_password}@{self.host}:27017/"
+        uri = f"mongodb://intellifaq:{self.mongo_password}@{self.host}:27017/"
         with self.app_env.open("a") as f:
-            f.write("MONGODB_URI=" + uri + "smartfaq?authSource=admin\n")
+            f.write("MONGODB_URI=" + uri + "intellifaq?authSource=admin\n")
         self.tools = self.private / "tools.json"
         self.tools.write_text(json.dumps({"uri": uri + "?authSource=admin"}))
         assert stat.S_IMODE(self.mongo_env.stat().st_mode) == 0o600
@@ -123,7 +123,15 @@ class Installation:
         print(f"{self.mode}: authenticated database reachable", flush=True)
 
     def migrate(self):
-        self.dc(["run", "--rm", "-T", "--pull", "never", "app", "python", "migrate_default_project.py"])
+        self.dc(["run", "--rm", "-T", "--pull", "never", "app", "python", "migrate_default_project.py", "--indexes-only"])
+        self.dc(["run", "--rm", "-T", "--no-deps", "--pull", "never", "app", "python", "-c",
+                 "from database import db; "
+                 "assert db.projects.count_documents({}) == 0; "
+                 "assert db.faqs.count_documents({}) == 0; "
+                 "assert db.unanswered_questions.count_documents({}) == 0; "
+                 "assert 'project_id_1_published_1' in db.faqs.index_information(); "
+                 "assert 'project_id_1_count_-1_received_at_-1_generation_1' in db.unanswered_questions.index_information()"])
+        print(f"{self.mode}: verified zero-project database with required indexes", flush=True)
 
     def start(self):
         self.dc(["up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180"])
@@ -138,7 +146,7 @@ class Installation:
         return run(["docker", "run", "--rm", "-i", "--network", self.network,
                     "-v", f"{PACKAGE / 'backend/mongo_archive.sh'}:/run/archive.sh:ro",
                     "-v", f"{self.tools}:/run/tools.json:ro", "mongo:8.0", "sh",
-                    "/run/archive.sh", action, "smartfaq", "/run/tools.json"], **kwargs)
+                    "/run/archive.sh", action, "intellifaq", "/run/tools.json"], **kwargs)
 
     def cleanup(self):
         subprocess.run(self.compose + ["down", "--volumes", "--remove-orphans"], env=self.env,
@@ -230,7 +238,7 @@ def main():
                 refused = subprocess.run(["docker", "run", "--rm", "-i", "--network", target.network,
                     "-v", f"{PACKAGE / 'backend/mongo_archive.sh'}:/run/archive.sh:ro",
                     "-v", f"{target.tools}:/run/tools.json:ro", "mongo:8.0", "sh",
-                    "/run/archive.sh", "restore", "smartfaq", "/run/tools.json"], stdin=f,
+                    "/run/archive.sh", "restore", "intellifaq", "/run/tools.json"], stdin=f,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
             assert refused.returncode and b"Restore requires an empty database" in refused.stderr
             assert target.snapshot() == baseline and source.snapshot() == baseline

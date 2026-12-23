@@ -11,10 +11,10 @@ Docker with Linux AMD64 support, Compose 2.30+, Python 3 and OpenSSL 1.1.1+. Sta
 Choose a new private directory outside the repository.
 
 ~~~sh
-export SMARTFAQ_STAGING_DIR="$HOME/.config/smartfaq-staging-test"
+export INTELLIFAQ_STAGING_DIR="$HOME/.config/intellifaq-staging-test"
 mkdir -p "$HOME/.config"
-python3 scripts/prepare_staging.py --directory "$SMARTFAQ_STAGING_DIR"
-export COMPOSE_PROJECT_NAME=smartfaq-staging-test
+python3 scripts/prepare_staging.py --directory "$INTELLIFAQ_STAGING_DIR"
+export COMPOSE_PROJECT_NAME=intellifaq-staging-test
 docker compose -f compose.staging.yaml build app
 ~~~
 
@@ -22,25 +22,25 @@ Initialize the administrator interactively. The utility prompts for a hidden pas
 
 ~~~sh
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$SMARTFAQ_STAGING_DIR,dst=/config" \
+  --mount "type=bind,src=$INTELLIFAQ_STAGING_DIR,dst=/config" \
   intellifaq:staging python setup_admin.py --env-file /config/app.env init
 docker compose -f compose.staging.yaml up -d --wait mongo
-docker compose -f compose.staging.yaml run --rm --no-deps app python migrate_default_project.py
+docker compose -f compose.staging.yaml run --rm --no-deps app python migrate_default_project.py --indexes-only
 docker compose -f compose.staging.yaml up -d --wait proxy
 docker compose -f compose.staging.yaml cp \
-  proxy:/data/caddy/pki/authorities/local/root.crt "$SMARTFAQ_STAGING_DIR/server-ca.crt"
-curl --cacert "$SMARTFAQ_STAGING_DIR/server-ca.crt" \
+  proxy:/data/caddy/pki/authorities/local/root.crt "$INTELLIFAQ_STAGING_DIR/server-ca.crt"
+curl --cacert "$INTELLIFAQ_STAGING_DIR/server-ca.crt" \
   --resolve faq.localhost:8443:127.0.0.1 https://faq.localhost:8443/healthz
 ~~~
 
 The public endpoint is https://faq.localhost:8443. Use https://admin.faq.localhost:8443 for administration. Both names must resolve to loopback. The administrator hostname requires a client certificate signed by the private staging CA and an application login. For a browser, trust the server CA in a dedicated test profile and import the client certificate. Export a password-protected PKCS#12 file if required.
 
 ~~~sh
-openssl pkcs12 -export -inkey "$SMARTFAQ_STAGING_DIR/admin.key" \
-  -in "$SMARTFAQ_STAGING_DIR/admin.crt" -certfile "$SMARTFAQ_STAGING_DIR/admin-ca.crt" \
-  -out "$SMARTFAQ_STAGING_DIR/admin.p12"
-curl --cacert "$SMARTFAQ_STAGING_DIR/server-ca.crt" \
-  --cert "$SMARTFAQ_STAGING_DIR/admin.crt" --key "$SMARTFAQ_STAGING_DIR/admin.key" \
+openssl pkcs12 -export -inkey "$INTELLIFAQ_STAGING_DIR/admin.key" \
+  -in "$INTELLIFAQ_STAGING_DIR/admin.crt" -certfile "$INTELLIFAQ_STAGING_DIR/admin-ca.crt" \
+  -out "$INTELLIFAQ_STAGING_DIR/admin.p12"
+curl --cacert "$INTELLIFAQ_STAGING_DIR/server-ca.crt" \
+  --cert "$INTELLIFAQ_STAGING_DIR/admin.crt" --key "$INTELLIFAQ_STAGING_DIR/admin.key" \
   --resolve admin.faq.localhost:8443:127.0.0.1 https://admin.faq.localhost:8443/admin/projects
 ~~~
 
@@ -50,7 +50,7 @@ The last request should return 401 until authenticated. Create a project and pub
 
 Caddy terminates TLS, forwards only public routes on the public hostname and requires mutual TLS on the administrator hostname. Application JWT authentication and response security headers remain active. The application and MongoDB have no published ports. MongoDB has an isolated internal network and a database-scoped application account. Only the proxy binds to loopback. Containers on these networks are trusted infrastructure.
 
-The preparation utility generates new credentials and a 30-day client certificate. Keep the CA key, client key, env files and backups private. The CA key can issue administrator certificates. Do not share it with widget users. Create a new private staging installation or arrange controlled certificate rotation before expiry. The image and port can be overridden with SMARTFAQ_STAGING_IMAGE and SMARTFAQ_STAGING_PORT. Build and run with the same values. Use separate project names and directories for separate installations.
+The preparation utility generates new credentials and a 30-day client certificate. Keep the CA key, client key, env files and backups private. The CA key can issue administrator certificates. Do not share it with widget users. Create a new private staging installation or arrange controlled certificate rotation before expiry. The image and port can be overridden with INTELLIFAQ_STAGING_IMAGE and INTELLIFAQ_STAGING_PORT. Build and run with the same values. Use separate project names and directories for separate installations.
 
 ## Stop and troubleshoot
 
@@ -60,7 +60,7 @@ docker compose -f compose.staging.yaml logs --tail=80 proxy app mongo
 docker compose -f compose.staging.yaml down
 ~~~
 
-Down preserves named volumes. Restart with up -d --wait proxy. If credentials in an existing MongoDB volume no longer match the env files, restore the matching private configuration. MongoDB initialization scripts run only on an empty volume. Do not delete a volume to fix authentication. If TLS fails, check hostname resolution, the copied server CA, certificate expiry and client certificate. If port 8443 is occupied, set SMARTFAQ_STAGING_PORT and update the URLs. Check that the private directory is readable by Docker.
+Down preserves named volumes. Restart with up -d --wait proxy. If credentials in an existing MongoDB volume no longer match the env files, restore the matching private configuration. MongoDB initialization scripts run only on an empty volume. Do not delete a volume to fix authentication. If TLS fails, check hostname resolution, the copied server CA, certificate expiry and client certificate. If port 8443 is occupied, set INTELLIFAQ_STAGING_PORT and update the URLs. Check that the private directory is readable by Docker.
 
 For rollback, stop the stack, retain the volumes and private configuration, and follow the backup and upgrade guidance in [operations](operations.md). Restore an archive only into a separate fresh database. Test compatibility with the previous application image before switching back. Never use down --volumes on an installation containing data you need.
 

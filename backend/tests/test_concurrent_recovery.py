@@ -25,12 +25,12 @@ class CollectionProxy:
         return getattr(self.collection, name)
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class ConcurrentRecoveryTests(unittest.TestCase):
     def setUp(self):
-        self.client = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000,
+        self.client = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000,
                                   connectTimeoutMS=3000, socketTimeoutMS=5000)
-        self.db = self.client["smartfaq_test_" + uuid4().hex]
+        self.db = self.client["intellifaq_test_" + uuid4().hex]
         self.addCleanup(self.client.close)
         self.addCleanup(self.client.drop_database, self.db.name)
         self.now = datetime.now(timezone.utc)
