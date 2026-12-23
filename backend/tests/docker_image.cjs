@@ -33,10 +33,15 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   const inline = await snippet.inputValue();
   assert.ok(inline.includes(origin + "/widget/?project_id=" + projectId));
 
+  // On a clean zero-project install there is no "default" project; the root search page
+  // must return the safe fallback without leaking another project's published answer.
   await page.goto(origin);
   await page.getByLabel("Your question").fill(question);
   await page.getByRole("button", { name: "Search FAQs" }).click();
-  await page.getByText(answer, { exact: true }).waitFor();
+  await page.getByText(/couldn't find a confident answer/i).waitFor();
+  const directAsk = await page.request.post(origin + "/ask", { data: { project_id: projectId, question } });
+  assert.equal(directAsk.status(), 200);
+  assert.equal((await directAsk.json()).answer, answer);
 
   const host = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html" });
