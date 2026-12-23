@@ -1,36 +1,212 @@
 @import url("tokens.css");
 
-:root { font: 100%/1.5 var(--faq-font); color: var(--faq-ink); background: var(--faq-surface); }
+:root { font: 100%/1.5 var(--faq-font); color: var(--faq-ink); background: transparent; }
 * { box-sizing: border-box; }
 body, h1, p { margin: 0; }
-main { padding: clamp(12px, 4vw, 22px); display: flex; flex-direction: column; gap: 12px; }
-.inline-heading { display: flex; align-items: center; gap: 10px; }
-h1 { font-size: 1.1rem; letter-spacing: -.02em; }
-.mark { border-radius: 9px; background: var(--faq-accent); color: var(--faq-on-accent, white); width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700; }
-form { display: flex; align-items: center; padding: 5px; border: 1px solid var(--faq-line); border-radius: 18px; background: var(--faq-surface); box-shadow: 0 2px 6px #21183708; }
-form:focus-within { outline: 2px solid var(--faq-accent); outline-offset: 1px; }
-input { min-width: 0; flex: 1; color: var(--faq-ink); background: transparent; font: inherit; padding: 6px 10px; border: 0; outline: 0; }
+body { background: transparent; }
+
+/* Inline widget: Concept D card with accent header band, welcome, chips, input + Ask button. */
+main {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--faq-line);
+  border-radius: 10px;
+  background: var(--faq-surface);
+  box-shadow: 0 1px 3px rgb(20 20 19 / 6%);
+  overflow: hidden;
+}
+.inline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  background: var(--faq-accent);
+  color: var(--faq-on-accent, #ffffff);
+}
+h1 {
+  font-size: 0.96rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inline-tag {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.widget-body {
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#welcome {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--faq-muted);
+}
+#welcome:empty { display: none; }
+
+form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  background: transparent;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  color: var(--faq-ink);
+  background: var(--faq-surface);
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 12px;
+  border: 1px solid var(--faq-line);
+  border-radius: 7px;
+  outline: 0;
+}
+input:focus {
+  border-color: var(--faq-accent);
+  outline: 2px solid var(--faq-accent);
+  outline-offset: 1px;
+}
 input::placeholder { color: var(--faq-muted); }
-button { border: 0; border-radius: 50%; background: var(--faq-accent); color: var(--faq-on-accent, white); display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
-button:disabled { background: var(--faq-soft); color: var(--faq-muted); cursor: default; }
+button {
+  flex: none;
+  border: 0;
+  border-radius: 7px;
+  background: var(--faq-accent);
+  color: var(--faq-on-accent, #ffffff);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { filter: brightness(0.92); }
+button:disabled { opacity: 0.65; cursor: default; }
+.send-icon { display: none; }
 button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button:focus-visible, #history:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
+
+#suggestions { display: flex; flex-wrap: wrap; gap: 8px; max-height: 22vh; overflow-y: auto; }
+#suggestions:empty { display: none; }
+#suggestions button {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-radius: 999px;
+  border: 1px solid var(--faq-line);
+  color: var(--faq-ink);
+  background: var(--faq-surface);
+}
+#suggestions button:hover:not(:disabled) {
+  background: var(--faq-soft);
+  border-color: #c9c9c2;
+  filter: none;
+}
+#suggestions button:disabled { opacity: 0.8; background: var(--faq-surface); }
+
 #result, .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
-#result { color: var(--faq-muted); }
+#result {
+  font-size: 0.9rem;
+  color: var(--faq-ink);
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--faq-soft);
+  border: 1px solid var(--faq-line);
+}
 /* Keep the status live region present for subsequent announcements. */
-#result:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#result:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
 #history:empty { display: none; }
-footer { font-size: .72rem; color: var(--faq-muted); text-align: center; }
+footer { font-size: 0.72rem; color: var(--faq-muted); text-align: right; }
 footer strong { font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.floating main { height: 100vh; height: 100dvh; padding: 0 14px 10px; gap: 7px; }
-.floating .inline-heading { display: none; }
+
+/* Floating mode: chat layout inside Shadow DOM launcher panel. */
+body.floating { background: var(--faq-surface); }
+.floating main {
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.floating .inline-heading,
+.floating #welcome { display: none; }
+.floating .widget-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 14px 10px;
+  gap: 7px;
+}
 .floating #history { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 4px 12px; }
-.bubble { width: fit-content; max-width: 88%; border-radius: 16px 16px 16px 4px; background: var(--faq-soft); padding: 10px 14px; font-size: .938rem; }
+.floating form {
+  align-items: center;
+  gap: 0;
+  padding: 5px;
+  border: 1px solid var(--faq-line);
+  border-radius: 18px;
+  background: var(--faq-surface);
+  box-shadow: 0 2px 6px #21183708;
+}
+.floating form:focus-within { outline: 2px solid var(--faq-accent); outline-offset: 1px; }
+.floating input {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 6px 10px;
+  background: transparent;
+}
+.floating input:focus { outline: 0; }
+.floating form button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.floating form button:disabled { background: var(--faq-soft); color: var(--faq-muted); opacity: 1; }
+.floating .send-label { display: none; }
+.floating .send-icon { display: block; }
+.bubble { width: fit-content; max-width: 88%; border-radius: 16px 16px 16px 4px; background: var(--faq-soft); padding: 10px 14px; font-size: 0.938rem; }
 .bubble + .bubble { margin-top: 12px; }
 .bubble.user { margin-left: auto; border-radius: 16px 16px 4px 16px; background: var(--faq-accent); color: var(--faq-on-accent, white); }
-.floating #result { font-size: .85rem; }
+.floating #result {
+  font-size: 0.85rem;
+  color: var(--faq-muted);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.floating footer { text-align: center; }
 
-#suggestions { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 22vh; overflow-y: auto; }
-#suggestions:empty { display: none; }
-#suggestions button { display: block; width: auto; height: auto; max-width: 100%; text-align: left; overflow-wrap: anywhere; padding: .35rem .7rem; border-radius: 1rem; border: 1px solid var(--faq-line); color: var(--faq-ink); background: var(--faq-surface); }
+@media (max-width: 360px) {
+  .inline-heading { padding: 11px 14px; }
+  .widget-body { padding: 14px; }
+  .inline-tag { display: none; }
+}
