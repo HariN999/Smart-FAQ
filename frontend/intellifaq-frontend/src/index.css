@@ -894,6 +894,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings-fields { display: grid !important; gap: var(--space-4) !important; }
 .settings-preview { display: grid; gap: var(--space-2); min-width: 0; }
 .settings-preview p { font-size: 13px; color: var(--text-muted); margin-bottom: var(--space-1); }
+.settings-preview iframe { border: 0; background: transparent; }
 .admin-entry-link { display: inline-block; margin-top: var(--space-4); }
 
 /* Master-detail Unanswered-questions Inbox (matches Concept D d-admin-inbox-dark.png) */
@@ -1570,18 +1571,13 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .sim-inline-slot {
   width: 100%;
   margin-block: 6px;
-  border: 1px solid #dedde5;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #ffffff;
-  box-shadow: 0 2px 10px rgb(16 42 36 / 6%);
 }
 .sim-inline-frame {
   display: block;
   width: 100%;
   height: 310px;
   border: 0;
-  background: #ffffff;
+  background: transparent;
 }
 
 .sim-float-launcher {

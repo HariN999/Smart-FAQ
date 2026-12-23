@@ -6,10 +6,10 @@ const form = document.querySelector("form");
 const input = document.querySelector("#question");
 const button = form.querySelector("button");
 const result = document.querySelector("#result");
+const welcome = document.querySelector("#welcome");
 const historyLog = document.querySelector("#history");
 let busy = false;
 let lastFailedQuestion;
-let submitted = false;
 let retryAt = null;
 const noMatchAnswer = "Sorry, I couldn't find a confident answer. Try rephrasing your question.";
 
@@ -71,7 +71,7 @@ if (!projectId) {
 } else if (floating) {
   greeting = message("assistant", "Welcome! What would you like to know?");
 } else {
-  result.textContent = "Search by asking a question about this website.";
+  welcome.textContent = "Search by asking a question about this website.";
 }
 
 async function loadSettings() {
@@ -89,7 +89,7 @@ function renderSettings(settings) {
   document.title = settings.title || "Website FAQ";
   document.querySelector("h1").textContent = settings.title || "Search the FAQs";
   if (greeting) greeting.lastChild.textContent = settings.welcome || "Welcome! What would you like to know?";
-  else if (!submitted) result.textContent = settings.welcome || "Search by asking a question about this website.";
+  else welcome.textContent = settings.welcome || "Search by asking a question about this website.";
   const suggestions = document.querySelector("#suggestions");
   suggestions.replaceChildren();
   for (const question of settings.suggestions) {
@@ -132,7 +132,6 @@ form.addEventListener("submit", async (event) => {
   const question = input.value.trim();
   if (previewOrigin || busy || retryAt !== null || !projectId || !question) return;
 
-  submitted = true;
   busy = true;
   input.readOnly = true;
   updateButton();
