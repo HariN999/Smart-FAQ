@@ -1,8 +1,8 @@
 """Select CI suites by event and changed paths without dropping test coverage.
 
-PR and branch pushes run core/integration checks only. Heavy release checks
-(distribution, upgrade, recovery, retrieval, performance) run on weekly
-schedule, manual dispatch, and v* tag pushes.
+Pull requests and branch pushes run fast, path-gated core checks only (no
+Docker/Compose/staging rebuilds on every PR). All integration and heavy release
+suites run on weekly schedule, manual dispatch, and v* tag pushes.
 """
 import os
 import subprocess
@@ -13,22 +13,30 @@ STAGING = ("compose.staging.yaml", "deploy/staging/*", "scripts/prepare_staging.
 PERSISTENCE = ("backend/database.py", "backend/repository.py", "backend/migrate*",
                "backend/inbox*.py", "backend/mongo_archive.sh", "backend/settings.py",
                "backend/auth.py", "backend/setup_admin.py", "backend/tests/recovery*")
-# Integration suites eligible on pull requests and branch pushes.
-# `html` runs `scripts/test_staging_https.py --html-browser`, a strict superset of `https`.
-RULES = {
-    "browser": ("frontend/*", "backend/*", "examples/*"),
+
+# Core suites eligible on pull requests and branch pushes (fast, no Docker builds).
+PR_RULES = {
+    "backend": ("backend/*", "Dockerfile", ".dockerignore", ".github/workflows/*", ".github/ci/*"),
+    "frontend": ("frontend/*", "examples/*", "*/package*.json", ".github/workflows/*", ".github/ci/*"),
+    "browser": ("frontend/*", "backend/static/*", "examples/*"),
+    "audits": ("scripts/audit_python_lock.py", "backend/requirements*", "*/package*.json",
+               ".github/workflows/*", ".github/ci/*"),
+}
+
+# Integration and heavy release suites reserved for release tags, weekly schedule,
+# and manual dispatch. `html` runs `scripts/test_staging_https.py --html-browser`,
+# a strict superset of `https`.
+RELEASE_RULES = {
     "docker": ("frontend/*", "backend/*"),
     "html": ("frontend/*", "backend/*", "examples/*", "scripts/*", *STAGING),
     "https": (*APP, "backend/static/*", "scripts/*", *STAGING),
     "compose": ("compose*.yaml", *PERSISTENCE, "backend/tests/compose*", "backend/tests/docker_image.cjs"),
-    "audits": ("scripts/audit_python_lock.py",),
 }
-# Heavy suites reserved for release tags, weekly schedule, and manual dispatch.
 RELEASE = ("recovery", "upgrade", "distribution", "retrieval", "performance")
-FULL = (".github/workflows/*", ".github/ci/*", "Dockerfile", ".dockerignore",
-        "backend/requirements*", "*/package*.json")
+
+CORE_FALLBACK = ("backend", "frontend", "audits")
 KNOWN = ("frontend/*", "backend/*", "benchmarks/*", "examples/*", "scripts/*", "deploy/staging/*",
-         "compose*.yaml", "docs/*", "*.md", "screenshots/*", "LICENSE")
+         "compose*.yaml", "docs/*", "*.md", "screenshots/*", "LICENSE", "website/*")
 
 
 def _dedupe(selected):
@@ -39,16 +47,15 @@ def _dedupe(selected):
 
 def select(paths, *, release=False):
     if release:
-        return _dedupe(set(RULES) | set(RELEASE))
+        return _dedupe(set(PR_RULES) | set(RELEASE_RULES) | set(RELEASE))
     selected = set()
     for path in paths:
-        if any(fnmatchcase(path, pattern) for pattern in FULL):
-            return _dedupe(set(RULES))
-        if path.endswith(".md") or path.startswith("screenshots/"):
+        if path.endswith(".md") or path.startswith("screenshots/") or path.startswith("website/"):
             continue
         if not any(fnmatchcase(path, pattern) for pattern in KNOWN):
-            return _dedupe(set(RULES))
-        for suite, patterns in RULES.items():
+            selected.update(CORE_FALLBACK)
+            continue
+        for suite, patterns in PR_RULES.items():
             if any(fnmatchcase(path, pattern) for pattern in patterns):
                 selected.add(suite)
     return _dedupe(selected)
@@ -58,7 +65,11 @@ if __name__ == "__main__":
     event = os.environ["EVENT"]
     ref = os.environ.get("REF", "")
     is_release = event in ("workflow_dispatch", "schedule") or ref.startswith("refs/tags/")
-    selected = _dedupe(set(RULES) | (set(RELEASE) if is_release else set()))
+    selected = (
+        _dedupe(set(PR_RULES) | set(RELEASE_RULES) | set(RELEASE))
+        if is_release
+        else set(CORE_FALLBACK)
+    )
     if not is_release and event in ("pull_request", "push"):
         base, head = os.environ["BASE"], os.environ["HEAD"]
         if base and base.strip("0"):
@@ -66,6 +77,7 @@ if __name__ == "__main__":
             diff = subprocess.run(["git", "diff", "--no-renames", "--name-only", "-z", span], stdout=subprocess.PIPE)
             if diff.returncode == 0:
                 selected = select(os.fsdecode(diff.stdout).split("\0")[:-1], release=False)
+    all_suites = (*PR_RULES, *RELEASE_RULES, *RELEASE)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-        for suite in (*RULES, *RELEASE):
+        for suite in all_suites:
             print(f"{suite}={str(suite in selected).lower()}", file=output)

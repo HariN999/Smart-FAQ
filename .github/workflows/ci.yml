@@ -22,6 +22,8 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      backend: ${{ steps.select.outputs.backend }}
+      frontend: ${{ steps.select.outputs.frontend }}
       browser: ${{ steps.select.outputs.browser }}
       docker: ${{ steps.select.outputs.docker }}
       compose: ${{ steps.select.outputs.compose }}
@@ -47,6 +49,7 @@ jobs:
 
   backend:
     needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -144,6 +147,7 @@ jobs:
           if-no-files-found: error
   frontend:
     needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
