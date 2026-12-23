@@ -12,13 +12,13 @@ import inbox
 import repository
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
 from settings import public_widget_origin
 from private_errors import PrivateErrorsMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
-from chatbot import get_best_faq
+from chatbot import get_best_faq, match_best_faq
 from public_limits import AskBodyLimit, MAX_QUESTION_CHARS, MAX_PROJECT_CHARS, search_budget
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials, login_throttle
 from fastapi import Depends, HTTPException
@@ -120,15 +120,11 @@ def health():
 
 
 @app.get("/")
+@app.get("/index.html", include_in_schema=False)
 def root():
-    """
-    Health check endpoint to verify API is running.
-    
-    Returns:
-        dict: Simple message confirming API status
-    """
+    """Redirect packaged installations to the administrator login experience."""
     if FRONTEND_DIST.is_dir():
-        return FileResponse(FRONTEND_DIST / "index.html")
+        return RedirectResponse(url="/admin/", status_code=302)
     return {"message": "IntelliFAQ FastAPI running"}
 
 
@@ -291,6 +287,46 @@ def put_widget_settings(project_id: str, settings: WidgetSettings, user=Depends(
     if not repository.save_widget_settings(project_collection, project_id, settings.model_dump()):
         raise HTTPException(status_code=404, detail="Project not found")
     return settings
+
+
+class TestSearchRequest(BaseModel):
+    question: str = Field(max_length=MAX_QUESTION_CHARS)
+
+    @field_validator("question")
+    @classmethod
+    def require_question(cls, value: str) -> str:
+        if not inbox.normalized(value):
+            raise ValueError("Question must contain more than whitespace or question marks")
+        return value
+
+
+class TestSearchResponse(BaseModel):
+    answer: str
+    confidence: float
+    matched: bool
+    matched_question: str | None = None
+
+
+@app.post("/admin/projects/{project_id}/test-search", response_model=TestSearchResponse)
+def test_project_search(project_id: str, data: TestSearchRequest, user=Depends(verify_token)):
+    """Test published FAQ retrieval without modifying FAQs, embeddings, settings, or the inbox."""
+    if not repository.project_exists(project_collection, project_id):
+        raise HTTPException(status_code=404, detail="Project not found")
+    with search_budget.enter():
+        faq, confidence = match_best_faq(data.question, project_id, persist_embeddings=False)
+    if faq is None or confidence < LOW_CONFIDENCE_THRESHOLD:
+        return {
+            "answer": LOW_CONFIDENCE_MESSAGE,
+            "confidence": confidence,
+            "matched": False,
+            "matched_question": None,
+        }
+    return {
+        "answer": faq["answer"],
+        "confidence": confidence,
+        "matched": True,
+        "matched_question": faq["question"],
+    }
 
 
 @app.get("/admin/unanswered-questions")

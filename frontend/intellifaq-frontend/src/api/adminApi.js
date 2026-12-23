@@ -82,3 +82,7 @@ export async function fetchWidgetSettings(projectId) {
 export function saveWidgetSettings(token, projectId, settings) {
   return adminRequest(token, `projects/${encodeURIComponent(projectId)}/widget-settings`, "PUT", settings);
 }
+
+export function testProjectSearch(token, projectId, question) {
+  return adminRequest(token, `projects/${encodeURIComponent(projectId)}/test-search`, "POST", { question });
+}

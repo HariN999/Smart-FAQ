@@ -34,10 +34,15 @@ def cached_vector(faq, dimension):
     return vector
 
 
-def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
+def match_best_faq(
+    user_question: str,
+    project_id: str,
+    *,
+    persist_embeddings: bool = True,
+) -> tuple[dict | None, float]:
     faqs = load_faqs(project_id)
     if not faqs:
-        return "No FAQs available", 0.0
+        return None, 0.0
 
     dimension = model.get_sentence_embedding_dimension()
     vectors = [cached_vector(faq, dimension) for faq in faqs]
@@ -48,13 +53,21 @@ def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
         fresh = model.encode(questions, convert_to_tensor=True).tolist()
         for index, vector in zip(missing, fresh, strict=True):
             vectors[index] = vector
-        try:
-            store_embeddings(faq_collection, project_id, MODEL_KEY, documents, fresh)
-        except PyMongoError:
-            logging.getLogger(__name__).warning("Could not persist FAQ embeddings")
+        if persist_embeddings:
+            try:
+                store_embeddings(faq_collection, project_id, MODEL_KEY, documents, fresh)
+            except PyMongoError:
+                logging.getLogger(__name__).warning("Could not persist FAQ embeddings")
 
     query = model.encode(user_question, convert_to_tensor=True)
     candidates = torch.as_tensor(vectors, dtype=query.dtype, device=query.device)
     scores = util.cos_sim(query, candidates)[0]
     best = scores.argmax().item()
-    return faqs[best]["answer"], round(float(scores[best]), 3)
+    return faqs[best], round(float(scores[best]), 3)
+
+
+def get_best_faq(user_question: str, project_id: str) -> tuple[str, float]:
+    faq, score = match_best_faq(user_question, project_id, persist_embeddings=True)
+    if faq is None:
+        return "No FAQs available", 0.0
+    return faq["answer"], score

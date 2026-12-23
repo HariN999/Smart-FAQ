@@ -12,6 +12,7 @@ import {
   reviewQuestion,
   fetchUnansweredQuestions,
   setFaqPublication,
+  testProjectSearch,
   updateFaq,
 } from "./adminApi.js";
 
@@ -37,6 +38,7 @@ test("admin endpoints throw AdminAuthError on 401 and 403", async () => {
     () => addFaq("expired", "default", { question: "Q", answer: "A" }),
     () => updateFaq("expired", "default", "1", { question: "Q", answer: "A" }),
     () => setFaqPublication("expired", "default", "1", true),
+    () => testProjectSearch("expired", "default", "When?"),
     () => deleteFaq("expired", "default", "1"),
   ];
 
@@ -85,5 +87,34 @@ test("adminLogin failure throws standard login error instead of AdminAuthError",
     );
   } finally {
     restore();
+  }
+});
+
+test("testProjectSearch posts to project-scoped test-search endpoint with bearer token", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url, init };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        answer: "9 AM",
+        confidence: 0.91,
+        matched: true,
+        matched_question: "Opening hours?",
+      }),
+    };
+  };
+  try {
+    const result = await testProjectSearch("valid-token", "site/a", "When open?");
+    assert.match(captured.url, /\/admin\/projects\/site%2Fa\/test-search$/);
+    assert.equal(captured.init.method, "POST");
+    assert.equal(captured.init.headers.Authorization, "Bearer valid-token");
+    assert.deepEqual(JSON.parse(captured.init.body), { question: "When open?" });
+    assert.equal(result.matched, true);
+    assert.equal(result.matched_question, "Opening hours?");
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

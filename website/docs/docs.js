@@ -206,7 +206,7 @@
         {
           id: "standalone-link",
           h: "Standalone project search",
-          html: `<p>You can also link visitors directly to your self-hosted service root with an explicit project parameter: <code>https://faq.example.org/?project_id=YOUR_PROJECT_ID</code>. Omitting <code>project_id</code> falls back safely without exposing other projects.</p>`,
+          html: `<p>The installation root (<code>/</code>) redirects to the administrator login at <code>/admin/</code>. To share or embed a direct, project-scoped full-page search experience without a floating launcher, use <code>https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID</code>.</p>`,
         },
       ],
     },

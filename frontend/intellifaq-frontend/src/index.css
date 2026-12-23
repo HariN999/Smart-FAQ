@@ -1665,3 +1665,90 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
     height: min(390px, calc(100% - 56px));
   }
 }
+
+/* Test your FAQs panel inside the FAQs workspace */
+.faq-tester {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.faq-tester-head {
+  display: grid;
+  gap: 4px;
+}
+.faq-tester-head h3 {
+  font-size: 16px;
+}
+.faq-tester-head p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.faq-tester-form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.faq-tester-form .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+}
+.faq-tester-form .button {
+  flex: none;
+  min-height: 44px;
+}
+.faq-tester-feedback:empty {
+  display: none;
+}
+.faq-tester-result {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+.faq-tester-result.is-matched {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.faq-tester-result.is-fallback {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+.faq-tester-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.publication-badge.is-fallback {
+  background: var(--surface);
+  color: var(--warning);
+  border-color: var(--warning-border);
+}
+.faq-tester-score {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.faq-tester-matched {
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.faq-tester-answer {
+  font-size: 14.5px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+.faq-tester-error {
+  font-size: 13.5px;
+  color: var(--danger);
+}
+@media (max-width: 560px) {
+  .faq-tester-form {
+    flex-direction: column;
+  }
+}

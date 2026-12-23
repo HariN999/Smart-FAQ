@@ -33,12 +33,23 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   const inline = await snippet.inputValue();
   assert.ok(inline.includes(origin + "/widget/?project_id=" + projectId));
 
-  // On a clean zero-project install there is no "default" project; the root search page
-  // must return the safe fallback without leaking another project's published answer.
-  await page.goto(origin);
-  await page.getByLabel("Your question").fill(question);
-  await page.getByRole("button", { name: "Search FAQs" }).click();
-  await page.getByText(/couldn't find a confident answer/i).waitFor();
+  // The root URL redirects to the administrator login experience (unauthenticated visitors
+  // never see a standalone public search page). Public /ask and /widget/ stay project-scoped.
+  const rootResponse = await page.request.get(origin + "/", { maxRedirects: 0 });
+  assert.equal(rootResponse.status(), 302);
+  assert.equal(rootResponse.headers()["location"], "/admin/");
+  const indexResponse = await page.request.get(origin + "/index.html", { maxRedirects: 0 });
+  assert.equal(indexResponse.status(), 302);
+  assert.equal(indexResponse.headers()["location"], "/admin/");
+  const anonContext = await browser.newContext();
+  try {
+    const anonPage = await anonContext.newPage();
+    await anonPage.goto(origin + "/");
+    assert.equal(new URL(anonPage.url()).pathname, "/admin/");
+    await anonPage.getByRole("heading", { name: "Sign in to IntelliFAQ" }).waitFor();
+  } finally {
+    await anonContext.close();
+  }
   const directAsk = await page.request.post(origin + "/ask", { data: { project_id: projectId, question } });
   assert.equal(directAsk.status(), 200);
   assert.equal((await directAsk.json()).answer, answer);

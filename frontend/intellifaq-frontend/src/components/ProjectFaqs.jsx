@@ -2,6 +2,7 @@ import { useState } from "react";
 import { addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
 import { useProjectEdits } from "../hooks/useProjectEdits";
 import { useReviewFocus } from "../hooks/useReviewControls";
+import TestFaqSearch from "./TestFaqSearch";
 
 const published = faq => faq.published !== false;
 const rowSelector = id => '[data-faq-id="' + CSS.escape(id) + '"]';
@@ -157,6 +158,7 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
             onClick={() => reload()}>Check existing FAQs</button>}
         </div>
       </form>
+      <TestFaqSearch token={token} projectId={projectId} onAuthError={onAuthError} />
       <div className="review-list-header">
         <div><h3 data-faq-heading tabIndex={-1}>Existing FAQs</h3>
           <p>Review drafts before publishing. Only published answers are available to visitors.</p></div>
