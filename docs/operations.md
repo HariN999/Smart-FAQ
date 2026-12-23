@@ -260,6 +260,8 @@ administrator access follow [administrator recovery](admin-recovery.md).
 
 ## Upgrade an existing installation
 
+The historical v1.0.0 application selected the database named `smartfaq` in code. A new IntelliFAQ installation defaults to `intellifaq`. When rehearsing an upgrade, put the restored database name explicitly in the path of `MONGODB_URI` and verify its collection counts before running the migration.
+
 Schedule a maintenance window and rehearse on separate storage first. Record the running app image ID or digest, MongoDB server version, feature compatibility version (FCV), Compose files, volume name and private runtime configuration. Preserve the previous app image under a distinct local tag before rebuilding `intellifaq:local`. Keep a copy of the previous deployment configuration with your secrets backup.
 
 1. **Establish a recovery point.** Stop all writers. Follow the backup procedure above, verify its checksum, and restore it onto an empty instance of the source MongoDB version. Compare documents and indexes and check known answers from two projects. Keep the original volume and archive. If you resume writes after rehearsal, take a new verified backup for the actual cutover.

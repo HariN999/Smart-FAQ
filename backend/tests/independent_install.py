@@ -3,6 +3,11 @@
 The checkout supplies only test drivers. All installation and recovery inputs
 are from the distribution directory; no application build is allowed.
 """
+from contextlib import ExitStack
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
 import json
 import os
 from pathlib import Path
@@ -193,6 +198,31 @@ def verify(installation, fixture):
     return token
 
 
+def dynamic_restart(private, password, stop, start):
+    """Keep both host origins serving their original files throughout the outage."""
+    hosts = []
+    with ExitStack() as resources:
+        for i in range(2):
+            directory = private / str(i)
+            directory.mkdir()
+            handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
+            server = resources.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), handler))
+            Thread(target=server.serve_forever, daemon=True).start()
+            resources.callback(server.shutdown)
+            hosts.append(f"http://127.0.0.1:{server.server_port}")
+        env = dict(os.environ, TEST_SERVICE_ORIGIN=ORIGIN, TEST_HOST_DIRECTORY=str(private),
+                   TEST_HOST_ORIGINS=json.dumps(hosts), TEST_ADMIN_PASSWORD=password)
+
+        def exercise(phase):
+            run(["node", str(TESTS / "live_dynamic.cjs"), phase], env=env)
+
+        exercise("setup")
+        stop()
+        exercise("offline")
+        start()
+        exercise("recovered")
+
+
 def main():
     assert not (PACKAGE / ".git").exists() and not (PACKAGE / "Dockerfile").exists()
     assert (PACKAGE / "docs/operations.md").is_file()
@@ -212,8 +242,11 @@ def main():
             run(["node", str(TESTS / "independent_install.cjs")],
                 env=dict(os.environ, TEST_ADMIN_PASSWORD=source.password, TEST_FIXTURE=str(fixture_path)))
             fixture = json.loads(fixture_path.read_text())
-            source.dc(["stop"])
-            source.start()
+            if MODE == "bundled":
+                dynamic_restart(private, source.password, lambda: source.dc(["stop"]), source.start)
+            else:
+                source.dc(["stop"])
+                source.start()
             verify(source, fixture)
             print("Restart preserved project, published FAQ, settings and inbox.", flush=True)
 
