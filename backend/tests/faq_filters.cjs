@@ -34,6 +34,7 @@ test("FAQ filters combine text and publication state within one project", async 
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("New project name").fill("Support");
   await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "Create project" }).waitFor({ state: "hidden" });
   await openDrawer();
   await page.getByRole("heading", { name: "Support", exact: true }).waitFor();
   const closeMenu = page.getByRole("button", { name: "Close navigation menu" });
