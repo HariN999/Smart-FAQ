@@ -1,6 +1,5 @@
 import { useProjectWidgetSettings } from "../hooks/useProjectWidgetSettings";
 import IntegrationExperience from "./IntegrationExperience";
-import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
 import ProjectSwitcher from "./ProjectSwitcher";
@@ -554,7 +553,7 @@ function ProjectWorkspace({
             />
           )}
           {section === "Settings" && (
-            <div>
+            <div className="settings-page">
               <section className="settings-identity" aria-label="Project details">
                 <h3>Project identity</h3>
                 <dl className="settings-meta">
@@ -562,7 +561,15 @@ function ProjectWorkspace({
                   <div><dt>Stable project ID</dt><dd><code>{projectId}</code></dd></div>
                 </dl>
               </section>
-              <WidgetSettings projectId={projectId} widgetSettings={widgetSettings} />
+              <section className="settings-integration-link" aria-label="Widget appearance and embedding">
+                <div>
+                  <h3>Widget appearance &amp; embed code</h3>
+                  <p>Customize this project’s title, accent color, welcome message, and suggested questions, preview both modes, and copy embed snippets in Integration.</p>
+                </div>
+                <button type="button" className="button faq-secondary" onClick={() => openSection("Integration")}>
+                  Open Integration
+                </button>
+              </section>
               <DeleteProjectSection
                 key={project._id}
                 project={project}

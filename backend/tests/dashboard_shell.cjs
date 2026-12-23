@@ -240,7 +240,8 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
                 assert.equal(await nav.getByRole("button", { name, exact: true }).getAttribute("aria-current"), "page");
                 const close = page.getByRole("button", { name: "Close navigation menu" });
                 if (await close.isVisible()) await close.click();
-                if (name === "Settings") await page.getByLabel("Accent color").waitFor();
+                if (name === "Integration") await page.getByLabel("Custom accent color").waitFor();
+                if (name === "Settings") await page.getByRole("button", { name: "Open Integration" }).waitFor();
                 await fit(page);
               }
               await openDrawer(page);

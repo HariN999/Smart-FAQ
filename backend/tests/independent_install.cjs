@@ -57,16 +57,15 @@ async function main() {
     await group.getByRole("button", { name: /^Link FAQ(?: FAQ)?:/ }).click();
     await group.waitFor({ state: "detached" });
     await page.locator(".inbox-master-row").filter({ hasText: "Are lunar telescopes available?" }).waitFor();
-    await section("Settings");
+    await section("Integration");
     await page.getByLabel("Widget title").fill(title);
     await page.getByLabel("Welcome message").fill("Welcome to the library.");
-    await page.getByLabel("Suggested questions (one per line)").fill(question);
-    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByLabel("Suggested questions (one per line, max 5)").fill(question);
+    await page.getByRole("button", { name: "Save changes" }).click();
     await page.waitForFunction(async ({ origin, id, title }) => {
       const response = await fetch(origin + "/projects/" + id + "/widget-settings");
       return response.ok && (await response.json()).title === title;
     }, { origin, id, title });
-    await section("Integration");
     const snippet = page.locator("textarea[readonly]:visible");
     const floating = await snippet.inputValue();
     await page.getByRole("button", { name: "Inline embed", exact: true }).click();
