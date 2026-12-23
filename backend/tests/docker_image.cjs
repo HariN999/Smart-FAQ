@@ -12,6 +12,12 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   await page.getByLabel("Username").fill("ci");
   await page.getByLabel("Password").fill(process.env.SMOKE_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("heading", { name: "Create your first website project" }).waitFor();
+  await page.getByLabel("New project name").fill("Library");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+  const projectId = await page.getByLabel("Website project").inputValue();
+  assert.ok(projectId && projectId !== "default");
   await page.getByRole("button", { name: "Manage FAQs" }).click();
   const question = "When does the library open?";
   const answer = "The library opens at nine.";
@@ -25,7 +31,7 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   assert.ok(floating.includes(origin + "/widget/loader.js"));
   await page.getByLabel("Display").selectOption("inline");
   const inline = await snippet.inputValue();
-  assert.ok(inline.includes(origin + "/widget/?project_id=default"));
+  assert.ok(inline.includes(origin + "/widget/?project_id=" + projectId));
 
   await page.goto(origin);
   await page.getByLabel("Your question").fill(question);

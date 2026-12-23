@@ -160,7 +160,7 @@ def main():
                             "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
                            cwd=ROOT, env=dict(env, INTELLIFAQ_TEST_PASSWORD=password), check=True)
             dc(["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
-            dc(["run", "--rm", "-T", "--no-deps", "app", "python", "migrate_default_project.py"])
+            dc(["run", "--rm", "-T", "--no-deps", "app", "python", "migrate_default_project.py", "--indexes-only"])
             dc(["run", "--rm", "-T", "--no-deps", "app", "python", "-"], input=SEED, text=True)
             dc(["up", "-d", "--wait", "--wait-timeout", "240", "proxy"])
             dc(["cp", "proxy:/data/caddy/pki/authorities/local/root.crt", str(private / "server-ca.crt")])

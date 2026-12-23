@@ -83,7 +83,7 @@ def main():
                  "password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
                 cwd=ROOT, env=init_env, check=True)
             run(compose + ["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
-            run(compose + ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py"])
+            run(compose + ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py", "--indexes-only"])
             run(compose + ["up", "-d", "--wait", "--wait-timeout", "240", "proxy"])
             run(compose + ["cp", "proxy:/data/caddy/pki/authorities/local/root.crt",
                            str(private / "server-ca.crt")])

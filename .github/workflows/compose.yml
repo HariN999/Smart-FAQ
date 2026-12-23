@@ -53,15 +53,25 @@ jobs:
             "${compose[@]}" create app
             docker run -d --name external-mongo --network faq-ci_default --env-file "$INTELLIFAQ_MONGO_ENV_FILE" mongo:8.0
           fi
-          "${compose[@]}" run --rm app python migrate_default_project.py
+          "${compose[@]}" run --rm app python migrate_default_project.py --indexes-only
+          "${compose[@]}" run --rm --no-deps app python -c '
+          from database import db
+          assert db.projects.count_documents({}) == 0
+          assert db.faqs.count_documents({}) == 0
+          assert db.unanswered_questions.count_documents({}) == 0
+          assert "project_id_1_published_1" in db.faqs.index_information()
+          assert "project_id_1_count_-1_received_at_-1_generation_1" in db.unanswered_questions.index_information()
+          print("Verified clean zero-project database with required indexes.")
+          '
           "${compose[@]}" up -d --wait --wait-timeout 120
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test backend/tests/docker_image.cjs
 
           check_answer() {
             curl --fail --silent --show-error http://localhost:18080/healthz
+            project_id="$("${compose[@]}" exec -T app python -c 'from database import db; print(db.projects.find_one({"name": "Library"})["_id"])')"
             curl --fail --silent --show-error http://localhost:18080/ask \
-              -H 'Content-Type: application/json' -d '{"question":"When does the library open?","project_id":"default"}' |
+              -H 'Content-Type: application/json' -d "{\"question\":\"When does the library open?\",\"project_id\":\"$project_id\"}" |
               python3 -c 'import json,sys; assert json.load(sys.stdin)["answer"] == "The library opens at nine."'
           }
 

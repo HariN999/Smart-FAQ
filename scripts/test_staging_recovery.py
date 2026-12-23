@@ -110,7 +110,7 @@ def main():
                  "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
                 env=init_env)
             dc(source, ["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
-            dc(source, ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py"])
+            dc(source, ["run", "--rm", "--no-deps", "app", "python", "migrate_default_project.py", "--indexes-only"])
             start_proxy(source)
             token = login(source)
             projects = []

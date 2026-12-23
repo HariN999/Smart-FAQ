@@ -25,7 +25,7 @@ docker run --rm -it --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$INTELLIFAQ_STAGING_DIR,dst=/config" \
   intellifaq:staging python setup_admin.py --env-file /config/app.env init
 docker compose -f compose.staging.yaml up -d --wait mongo
-docker compose -f compose.staging.yaml run --rm --no-deps app python migrate_default_project.py
+docker compose -f compose.staging.yaml run --rm --no-deps app python migrate_default_project.py --indexes-only
 docker compose -f compose.staging.yaml up -d --wait proxy
 docker compose -f compose.staging.yaml cp \
   proxy:/data/caddy/pki/authorities/local/root.crt "$INTELLIFAQ_STAGING_DIR/server-ca.crt"

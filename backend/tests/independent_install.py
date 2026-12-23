@@ -123,7 +123,15 @@ class Installation:
         print(f"{self.mode}: authenticated database reachable", flush=True)
 
     def migrate(self):
-        self.dc(["run", "--rm", "-T", "--pull", "never", "app", "python", "migrate_default_project.py"])
+        self.dc(["run", "--rm", "-T", "--pull", "never", "app", "python", "migrate_default_project.py", "--indexes-only"])
+        self.dc(["run", "--rm", "-T", "--no-deps", "--pull", "never", "app", "python", "-c",
+                 "from database import db; "
+                 "assert db.projects.count_documents({}) == 0; "
+                 "assert db.faqs.count_documents({}) == 0; "
+                 "assert db.unanswered_questions.count_documents({}) == 0; "
+                 "assert 'project_id_1_published_1' in db.faqs.index_information(); "
+                 "assert 'project_id_1_count_-1_received_at_-1_generation_1' in db.unanswered_questions.index_information()"])
+        print(f"{self.mode}: verified zero-project database with required indexes", flush=True)
 
     def start(self):
         self.dc(["up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180"])
