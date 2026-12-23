@@ -45,6 +45,18 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
   await menu.click();
   await page.locator("#docs-search").fill("troubleshooting");
   assert.equal(await page.locator("#docs-nav a").count(), 1);
+  for (const [query, expected] of [
+    ["class", []],
+    ["docs-figure", []],
+    ["href", []],
+    ["reset-password", ["Troubleshooting"]],
+    ["test-search", ["REST API Reference"]],
+    ["INTELLIFAQ_ENV_FILE", ["Quick Start", "Installation & configuration"]],
+    ["--indexes-only", ["Quick Start", "Installation & configuration"]],
+  ]) {
+    await page.locator("#docs-search").fill(query);
+    assert.deepEqual(await page.locator("#docs-nav a").allTextContents(), expected, "docs search for " + query);
+  }
   await page.keyboard.press("Escape");
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
   assert.ok(await menu.evaluate(el => el === document.activeElement));
