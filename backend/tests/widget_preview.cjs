@@ -44,10 +44,11 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
       await project.click();
       await page.getByRole("listbox", { name: "Website project" }).locator(`[data-value="${id}"]`).click();
     }
-    const frame = page.frameLocator('iframe[title="Inline FAQ preview"]');
+    const frame = page.frameLocator('iframe[title="Inline widget preview"]');
     async function open(title) {
       await openDrawer();
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await page.getByRole("button", { name: "Integration", exact: true }).click();
+      await page.getByRole("button", { name: "Inline embed", exact: true }).click();
       await frame.getByRole("heading", { name: title, exact: true }).waitFor();
     }
     const nav = page.getByRole("navigation", { name: "Project sections" });
@@ -71,9 +72,9 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     const title = "Visitor help (" + device + ")";
     const welcome = "Welcome! What would you like to know about this website?";
     await page.getByLabel("Widget title").fill(title);
-    await page.getByLabel("Accent color").fill("#237164");
+    await page.getByLabel("Custom accent color").fill("#237164");
     await page.getByLabel("Welcome message").fill(welcome);
-    await page.getByLabel("Suggested questions").fill("How does it work?\nWhere do I start?");
+    await page.getByLabel("Suggested questions (one per line, max 5)").fill("How does it work?\nWhere do I start?");
     await frame.getByRole("heading", { name: title }).waitFor();
     await frame.getByText(welcome).waitFor();
     await frame.getByRole("button", { name: "Where do I start?" }).waitFor();
@@ -81,12 +82,12 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     assert.equal(await frame.getByLabel("Your question").isDisabled(), true);
     assert.deepEqual(await persisted("default"), initial);
     assert.deepEqual(await persisted("saaram"), other);
-    const region = page.getByRole("region", { name: "Live widget preview" });
+    const region = page.getByRole("region", { name: "Simulated customer website preview" });
     await region.scrollIntoViewIfNeeded();
     const box = await region.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
     await page.screenshot({ path: path.join(process.env.WIDGET_SCREENSHOTS, device + "-dashboard-preview.png") });
-    await page.getByRole("button", { name: "Discard edits" }).click();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
     await frame.getByRole("heading", { name: initial.title }).waitFor();
     assert.equal(await frame.getByText("Where do I start?").count(), 0);
     await page.getByLabel("Widget title").fill("Unsaved title");
@@ -108,7 +109,7 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     await open(initial.title);
     assert.deepEqual(writes, []);
     await page.getByLabel("Widget title").fill(title);
-    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
     await page.getByText("Saved. Widgets will use these settings when reloaded.").waitFor();
     assert.deepEqual(await persisted("default"), { ...initial, title });
     assert.deepEqual(await persisted("saaram"), other);

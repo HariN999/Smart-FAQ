@@ -171,9 +171,13 @@ test("before/after admin screenshots and accessible visual foundations", async t
             const menu = page.getByRole("button", { name: "Open navigation menu" });
             if (await menu.isVisible()) await menu.click();
             await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name: section, exact: true }).click();
+            if (section === "Integration") {
+              await page.getByLabel("Custom accent color").waitFor();
+              assert.equal(await page.getByLabel("Custom accent color").inputValue(), settings.accent);
+            }
             if (section === "Settings") {
-              await page.getByLabel("Accent color").waitFor();
-              assert.equal(await page.getByLabel("Accent color").inputValue(), settings.accent);
+              await page.getByRole("button", { name: "Open Integration" }).waitFor();
+              assert.equal(await page.getByLabel("Widget title").count(), 0);
             }
             await withinPage(page);
           }
