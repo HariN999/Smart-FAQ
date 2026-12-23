@@ -107,7 +107,11 @@
         {
           id: "onboarding",
           h: "First-project onboarding",
-          html: `<p>When no projects exist, <code>/admin/</code> opens the first-project creation form directly. Enter a display name and choose <strong>Create project</strong>. Display names can differ from the immutable <code>_id</code> used as the public routing identifier.</p>`,
+          html: `<p>When no projects exist, <code>/admin/</code> opens the first-project creation form directly. Enter a display name and choose <strong>Create project</strong>. Display names can differ from the immutable <code>_id</code> used as the public routing identifier.</p>
+<figure class="docs-figure">
+  <img src="./assets/projects-onboarding.png" alt="IntelliFAQ first-project onboarding screen showing the Create your first website project form" loading="lazy">
+  <figcaption>A fresh installation starts empty and guides you directly to creating your first website project.</figcaption>
+</figure>`,
         },
         {
           id: "switching",
@@ -135,7 +139,20 @@
         {
           id: "filtering",
           h: "Searching & filtering",
-          html: `<p>Combine text search (matching questions and answers) with the publication status filter (<strong>All</strong>, <strong>Published</strong>, <strong>Draft</strong>) within the selected project. Filters apply client-side without redundant API reads.</p>`,
+          html: `<p>Combine text search (matching questions and answers) with the publication status filter (<strong>All</strong>, <strong>Published</strong>, <strong>Draft</strong>) within the selected project. Filters apply client-side without redundant API reads.</p>
+<figure class="docs-figure">
+  <img src="./assets/faqs-management.png" alt="IntelliFAQ FAQs page showing search input, status filter, and published and draft FAQ entries" loading="lazy">
+  <figcaption>Review drafts, filter by publication status, and publish approved answers in one place.</figcaption>
+</figure>`,
+        },
+        {
+          id: "test-your-faqs",
+          h: "Test Your FAQs",
+          html: `<p>Open <strong>Test Your FAQs</strong> in the sidebar to try real visitor questions against the selected project’s published FAQs before embedding a widget. Test queries show the matched FAQ, returned answer, and confidence score, and never add records to Unanswered questions or modify FAQs or embeddings.</p>
+<figure class="docs-figure">
+  <img src="./assets/test-your-faqs.png" alt="Test Your FAQs page showing a matched published FAQ answer and confidence score" loading="lazy">
+  <figcaption>Check how published FAQs respond to paraphrased questions before integrating on your site.</figcaption>
+</figure>`,
         },
       ],
     },
@@ -153,7 +170,11 @@
   <li><strong>Create draft FAQ:</strong> Write an answer and save it as a draft under FAQs.</li>
   <li><strong>Link existing FAQ:</strong> Associate the group with an existing FAQ in the same project without altering search ranking.</li>
   <li><strong>Dismiss:</strong> Remove duplicate or out-of-scope questions from the open inbox.</li>
-</ul>`,
+</ul>
+<figure class="docs-figure">
+  <img src="./assets/unanswered-inbox.png" alt="Unanswered questions master-detail inbox showing grouped visitor questions and review actions" loading="lazy">
+  <figcaption>Grouped unmatched questions sorted by repeat count, with draft, link, and dismiss actions.</figcaption>
+</figure>`,
         },
         {
           id: "pending-drafts",
@@ -185,7 +206,11 @@
   <li>Minimize or press <code>Escape</code> to preserve the open conversation; Close clears the iframe state.</li>
   <li>Styles live inside an open Shadow DOM root, isolating the launcher from host-page CSS.</li>
   <li>If your host site uses a strict Content Security Policy, allow your IntelliFAQ origin in <code>script-src</code>, <code>style-src</code>, <code>connect-src</code>, and <code>frame-src</code>.</li>
-</ul>`,
+</ul>
+<figure class="docs-figure">
+  <img src="./assets/integration-floating.png" alt="Integration page showing widget customization controls and a floating button widget preview on a sample website" loading="lazy">
+  <figcaption>Preview the floating launcher and dialog live inside Integration before copying the snippet.</figcaption>
+</figure>`,
         },
       ],
     },
@@ -206,7 +231,11 @@
         {
           id: "standalone-link",
           h: "Standalone project search",
-          html: `<p>The installation root (<code>/</code>) redirects to the administrator login at <code>/admin/</code>. To share or embed a direct, project-scoped full-page search experience without a floating launcher, use <code>https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID</code>.</p>`,
+          html: `<p>The installation root (<code>/</code>) redirects to the administrator login at <code>/admin/</code>. To share or embed a direct, project-scoped full-page search experience without a floating launcher, use <code>https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID</code>.</p>
+<figure class="docs-figure">
+  <img src="./assets/integration-inline.png" alt="Integration page showing an inline FAQ embed card preview with custom title, welcome message, chips, and Ask button" loading="lazy">
+  <figcaption>The inline widget renders with your project title, accent color, welcome message, and suggested questions.</figcaption>
+</figure>`,
         },
       ],
     },
