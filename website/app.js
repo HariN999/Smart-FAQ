@@ -127,5 +127,33 @@
         }
       });
     });
+
+    const tabs = [...document.querySelectorAll('.showcase-tabs [role="tab"]')];
+    if (tabs.length) {
+      function selectTab(target, focus = false) {
+        tabs.forEach((tab) => {
+          const active = tab === target;
+          tab.setAttribute("aria-selected", String(active));
+          tab.tabIndex = active ? 0 : -1;
+          const panel = document.getElementById(tab.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !active;
+        });
+        if (focus) target.focus();
+      }
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectTab(tab));
+        tab.addEventListener("keydown", (event) => {
+          let next = null;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = tabs.length - 1;
+          if (next !== null) {
+            event.preventDefault();
+            selectTab(tabs[next], true);
+          }
+        });
+      });
+    }
   });
 })();
