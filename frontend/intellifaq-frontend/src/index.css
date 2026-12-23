@@ -730,8 +730,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   color: var(--text-secondary);
 }
 .section-heading:focus, .project-context-name h2:focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  outline: none;
+}
+:where(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus {
+  outline: none;
 }
 .project-header {
   display: flex;
@@ -1212,7 +1214,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .review-workspace .review-empty h3 { margin-bottom: var(--space-2); }
 .review-workspace .review-empty button { margin-top: var(--space-3); }
 .review-workspace .review-list-error { display: grid; gap: var(--space-3); justify-items: start; }
-.review-workspace :where([tabindex="-1"]):focus {
+.review-workspace [role="alert"][tabindex="-1"]:focus {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
