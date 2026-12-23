@@ -185,7 +185,7 @@ async function fillCreate(page) {
 }
 async function runBefore(page, width, data) {
   const shot = name => screenshot(page, "before", width, name);
-  await nav(page, "FAQs").click();
+  await openNav(page, "FAQs");
   await page.getByText("Showing 2 of 2 FAQs").waitFor();
   await shot("faq-list-long-content");
   await fillCreate(page);
@@ -204,29 +204,33 @@ async function runBefore(page, width, data) {
   await button(faq(page, newQuestion), "Edit").click();
   await shot("faq-edit");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await nav(page, "Unanswered questions").click();
+  await openNav(page, "Unanswered questions");
+  await selectInboxGroup(page, inboxQuestion);
   await inbox(page, inboxQuestion).waitFor();
   await shot("inbox-list");
   await button(inbox(page, inboxQuestion), "Create draft FAQ").click();
   await inbox(page, inboxQuestion).getByLabel("Answer", { exact: true }).fill("Returns are accepted within 30 days.");
   await shot("inbox-create-draft");
   await inbox(page, inboxQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
+  await selectInboxGroup(page, linkQuestion);
   await button(inbox(page, linkQuestion), "Link existing FAQ").click();
   await inbox(page, linkQuestion).getByLabel("Existing FAQ").selectOption("draft");
   await shot("inbox-link");
   await inbox(page, linkQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
+  await selectInboxGroup(page, dismissQuestion);
   await button(inbox(page, dismissQuestion), "Dismiss").click();
   await shot("inbox-dismiss");
   await inbox(page, dismissQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByLabel("Website project").selectOption("regional");
+  await selectProject(page, "regional");
+  await selectInboxGroup(page, noFaqQuestion);
   await button(inbox(page, noFaqQuestion), "Link existing FAQ").click();
   await inbox(page, noFaqQuestion).getByLabel("Existing FAQ").waitFor();
   await shot("inbox-no-eligible-faq");
   await inbox(page, noFaqQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByLabel("Website project").selectOption("empty");
+  await selectProject(page, "empty");
   await page.getByText("No unanswered questions for this project yet.").waitFor();
   await shot("inbox-empty");
-  await nav(page, "FAQs").click();
+  await openNav(page, "FAQs");
   await page.getByText("No FAQs yet. Add your first one above!").waitFor();
   await shot("faq-empty");
 }

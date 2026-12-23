@@ -29,7 +29,7 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   const snippet = page.locator("textarea[readonly]:visible");
   const floating = await snippet.inputValue();
   assert.ok(floating.includes(origin + "/widget/loader.js"));
-  await page.getByLabel("Display").selectOption("inline");
+  await page.getByRole("button", { name: "Inline embed", exact: true }).click();
   const inline = await snippet.inputValue();
   assert.ok(inline.includes(origin + "/widget/?project_id=" + projectId));
 
