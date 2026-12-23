@@ -33,6 +33,7 @@ test("recover the full project list before creating a third project", async t =>
   assert.equal(await newProject.count(), 0);
   assert.equal(await page.getByRole("heading", { name: "Create your first website project" }).count(), 0);
   await retry.click();
+  await page.getByRole("region", { name: "Project overview" }).waitFor();
 
   async function openDrawer() {
     const menu = page.getByRole("button", { name: "Open navigation menu" });
@@ -57,6 +58,7 @@ test("recover the full project list before creating a third project", async t =>
   assert.deepEqual(original.slice().sort(), ["Support", "Visitor guide"]);
   await page.getByLabel("New project name").fill("Third site");
   await create.click();
+  await create.waitFor({ state: "hidden" });
   await openDrawer();
   await page.getByRole("heading", { name: "Third site", exact: true }).waitFor();
   assert.equal(await picker.locator(".proj-switcher-name").innerText(), "Third site");

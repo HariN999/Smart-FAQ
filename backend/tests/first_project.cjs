@@ -21,7 +21,11 @@ test("a first-time admin can resume a draft, publish it and copy the project scr
   await page.getByRole("button", { name: "Create project" }).click();
   const overview = page.getByRole("region", { name: "Project overview" });
   await overview.getByText(/write your first question and answer/).waitFor();
+  const menu = page.getByRole("button", { name: "Open navigation menu" });
+  if (await menu.isVisible()) await menu.click();
   const project = await page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
+  const closeMenu = page.getByRole("button", { name: "Close navigation menu" });
+  if (await closeMenu.isVisible()) await closeMenu.click();
   assert.ok(project);
   await overview.getByRole("button", { name: "Manage FAQs" }).click();
   await page.getByLabel("New FAQ question").fill("When do you open?");
