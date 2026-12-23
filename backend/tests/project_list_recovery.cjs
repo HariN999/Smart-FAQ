@@ -58,7 +58,7 @@ test("recover the full project list before creating a third project", async t =>
   assert.deepEqual(original.slice().sort(), ["Support", "Visitor guide"]);
   await page.getByLabel("New project name").fill("Third site");
   await create.click();
-  await create.waitFor({ state: "hidden" });
+  await page.locator("#project-create-form").waitFor({ state: "hidden" });
   await openDrawer();
   await page.getByRole("heading", { name: "Third site", exact: true }).waitFor();
   assert.equal(await picker.locator(".proj-switcher-name").innerText(), "Third site");
