@@ -26,7 +26,7 @@ BURST = 12
 DURATION = 65
 INTERVAL = 0.25
 TIMEOUT = 15
-OUTPUT = Path(os.environ.get("SMARTFAQ_PERF_REPORT", "staging-performance.json"))
+OUTPUT = Path(os.environ.get("INTELLIFAQ_PERF_REPORT", "staging-performance.json"))
 
 SEED = """
 from database import db
@@ -88,8 +88,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix=name) as temp:
         private = Path(temp) / "private"
         subprocess.run(["python3", "scripts/prepare_staging.py", "--directory", str(private)], cwd=ROOT, check=True)
-        env = dict(os.environ, SMARTFAQ_STAGING_DIR=str(private), SMARTFAQ_STAGING_PORT=str(port),
-                   SMARTFAQ_STAGING_IMAGE=image)
+        env = dict(os.environ, INTELLIFAQ_STAGING_DIR=str(private), INTELLIFAQ_STAGING_PORT=str(port),
+                   INTELLIFAQ_STAGING_IMAGE=image)
         compose = ["docker", "compose", "-p", name, "-f", "compose.staging.yaml",
                    "-f", "benchmarks/compose.performance.yaml"]
 
@@ -155,10 +155,10 @@ def main():
         try:
             dc(["build", "app"])
             subprocess.run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-                            "--mount", f"type=bind,src={private},dst=/config", "-e", "SMARTFAQ_TEST_PASSWORD",
+                            "--mount", f"type=bind,src={private},dst=/config", "-e", "INTELLIFAQ_TEST_PASSWORD",
                             image, "python", "-c", "import os; from pathlib import Path; from setup_admin import change; "
-                            "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['SMARTFAQ_TEST_PASSWORD'])"],
-                           cwd=ROOT, env=dict(env, SMARTFAQ_TEST_PASSWORD=password), check=True)
+                            "change(Path('/config/app.env'), 'init', username='admin', password=os.environ['INTELLIFAQ_TEST_PASSWORD'])"],
+                           cwd=ROOT, env=dict(env, INTELLIFAQ_TEST_PASSWORD=password), check=True)
             dc(["up", "-d", "--wait", "--wait-timeout", "180", "mongo"])
             dc(["run", "--rm", "-T", "--no-deps", "app", "python", "migrate_default_project.py"])
             dc(["run", "--rm", "-T", "--no-deps", "app", "python", "-"], input=SEED, text=True)

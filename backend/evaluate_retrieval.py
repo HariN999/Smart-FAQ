@@ -1,4 +1,4 @@
-"""Run from backend/ with SMARTFAQ_TEST_MONGO_URI pointing to a test server."""
+"""Run from backend/ with INTELLIFAQ_TEST_MONGO_URI pointing to a test server."""
 import json
 import os
 import secrets
@@ -58,8 +58,8 @@ def evaluate(db):
 if __name__ == "__main__":
     os.environ.update(ADMIN_USERNAME="evaluation", ADMIN_PASSWORD_HASH=pbkdf2_sha256.hash(secrets.token_hex(32)),
                       JWT_SECRET_KEY=secrets.token_hex(32))
-    with MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
-        db = client["smartfaq_eval_" + uuid4().hex]
+    with MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
+        db = client["intellifaq_eval_" + uuid4().hex]
         import database
 
         try:

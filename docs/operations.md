@@ -34,9 +34,9 @@ cmp manifest.json checked-manifest.json
 . ./image.env
 test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$IMAGE_DIGEST"
 test "$(python3 -c 'import json; print(json.load(open("manifest.json"))["config"]["digest"])')" = "$CONFIG_DIGEST"
-skopeo copy --format v2s2 oci-archive:intellifaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
+skopeo copy --format v2s2 oci-archive:intellifaq.oci.tar "docker-daemon:$INTELLIFAQ_IMAGE"
 skopeo inspect --config oci-archive:intellifaq.oci.tar > oci-config.json
-docker image inspect "$SMARTFAQ_IMAGE" > docker-config.json
+docker image inspect "$INTELLIFAQ_IMAGE" > docker-config.json
 python3 - <<'PYVERIFY'
 import json
 with open("oci-config.json") as source, open("docker-config.json") as loaded:
@@ -45,8 +45,8 @@ with open("oci-config.json") as source, open("docker-config.json") as loaded:
 assert expected["rootfs"]["diff_ids"] == actual["RootFS"]["Layers"]
 assert expected["config"]["Labels"] == actual["Config"]["Labels"]
 PYVERIFY
-test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
-export SMARTFAQ_IMAGE
+test "$(docker image inspect "$INTELLIFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+export INTELLIFAQ_IMAGE
 ```
 
 Stay in the extracted distribution directory for all Compose and recovery
@@ -56,7 +56,7 @@ are not standalone packages. ARM hosts require AMD64 emulation and have not
 been verified natively.
 For a preview install, use `--no-build --pull never` with Compose startup
 so the loaded image is used. Pass `--pull never` to Compose run commands
-for the application. Preserve `SMARTFAQ_IMAGE` in the operator environment
+for the application. Preserve `INTELLIFAQ_IMAGE` in the operator environment
 for subsequent commands. MongoDB images are obtained separately.
 
 ## Verified preview
@@ -104,11 +104,11 @@ external inference service. Source builds are an optional developer workflow
 outside the extracted package. Run setup once and choose the admin password at the hidden prompt. This writes the username, password hash and signing key to a file readable by its owner.
 
 ```bash
-config_dir="$HOME/.config/smartfaq"
+config_dir="$HOME/.config/intellifaq"
 mkdir -p "$HOME/.config"
 mkdir -m 700 "$config_dir"
 docker run --rm -it --platform linux/amd64 --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$config_dir,dst=/config" "$SMARTFAQ_IMAGE" \
+  --mount "type=bind,src=$config_dir,dst=/config" "$INTELLIFAQ_IMAGE" \
   python setup_admin.py --env-file /config/admin.env init
 ```
 
@@ -117,9 +117,9 @@ image, files and private environment for future operations. Choose one database
 mode below. The application listens on loopback at port 8080 by default.
 
 ```sh
-export SMARTFAQ_ENV_FILE="$config_dir/admin.env"
+export INTELLIFAQ_ENV_FILE="$config_dir/admin.env"
 export COMPOSE_PROJECT_NAME=intellifaq-pilot
-export SMARTFAQ_PORT=8080
+export INTELLIFAQ_PORT=8080
 ```
 
 For multiple installs, choose different project names, private directories and
@@ -131,17 +131,17 @@ starting; `--pull never` deliberately prevents automatic pulls during startup.
 Create a private MongoDB configuration file and append its connection URI to the new application file once. The generated password is hexadecimal, so it can be used in the URI as written.
 
 ```bash
-export SMARTFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"
+export INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"
 (
   umask 077
   mongo_password="$(openssl rand -hex 32)"
-  printf 'MONGO_INITDB_ROOT_USERNAME=smartfaq
+  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq
 MONGO_INITDB_ROOT_PASSWORD=%s
 ' \
-    "$mongo_password" > "$SMARTFAQ_MONGO_ENV_FILE"
-  printf 'MONGODB_URI=mongodb://smartfaq:%s@mongo:27017/smartfaq?authSource=admin
+    "$mongo_password" > "$INTELLIFAQ_MONGO_ENV_FILE"
+  printf 'MONGODB_URI=mongodb://intellifaq:%s@mongo:27017/intellifaq?authSource=admin
 ' \
-    "$mongo_password" >> "$SMARTFAQ_ENV_FILE"
+    "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"
 )
 docker pull mongo:8.0
 docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait mongo
@@ -163,21 +163,21 @@ appropriate TLS; this isolated example uses a root account like the bundled
 installation.
 
 ```sh
-export SMARTFAQ_EXTERNAL_NETWORK=smartfaq-pilot-db
-docker network create "$SMARTFAQ_EXTERNAL_NETWORK"
-docker volume create smartfaq-pilot-external-data
+export INTELLIFAQ_EXTERNAL_NETWORK=intellifaq-pilot-db
+docker network create "$INTELLIFAQ_EXTERNAL_NETWORK"
+docker volume create intellifaq-pilot-external-data
 (
   umask 077
   mongo_password="$(openssl rand -hex 32)"
-  printf 'MONGO_INITDB_ROOT_USERNAME=smartfaq\nMONGO_INITDB_ROOT_PASSWORD=%s\n' \
+  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq\nMONGO_INITDB_ROOT_PASSWORD=%s\n' \
     "$mongo_password" > "$config_dir/mongo.env"
-  printf 'MONGODB_URI=mongodb://smartfaq:%s@intellifaq-pilot-mongo:27017/smartfaq?authSource=admin\n' \
-    "$mongo_password" >> "$SMARTFAQ_ENV_FILE"
+  printf 'MONGODB_URI=mongodb://intellifaq:%s@intellifaq-pilot-mongo:27017/intellifaq?authSource=admin\n' \
+    "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"
 )
 docker pull mongo:8.0
-docker run -d --name intellifaq-pilot-mongo --network "$SMARTFAQ_EXTERNAL_NETWORK" \
+docker run -d --name intellifaq-pilot-mongo --network "$INTELLIFAQ_EXTERNAL_NETWORK" \
   --env-file "$config_dir/mongo.env" \
-  --mount source=smartfaq-pilot-external-data,target=/data/db mongo:8.0
+  --mount source=intellifaq-pilot-external-data,target=/data/db mongo:8.0
 # Wait for the initialized server to become reachable using the configured account.
 docker compose -f compose.yaml -f compose.external.yaml run --rm --no-deps --pull never app \
   python -c 'from database import client; client.admin.command("ping")'
@@ -200,15 +200,15 @@ Initialize a clean database before serving traffic. For a database with existing
 
 Use a maintenance window. Stop every IntelliFAQ app instance and any other writers to the selected database before the dump. Public questions can write inbox entries and cached embeddings. Keep MongoDB running. Use compatible MongoDB server and Database Tools versions for recovery. The following procedure uses the tools in the same MongoDB 8.0 image as the bundled installation.
 
-1. Prepare a private directory outside the package, for example `$HOME/.smartfaq/backups`, with mode 700. Set `umask 077`. Create a mode-600 `source.json` there containing one field, for example `{"uri":"mongodb://USER:ENCODED_PASSWORD@mongo:27017/?authSource=admin"}`. Replace the example credentials using a private editor. Supply the server URI without a database path. Set `database` below to the database named in the app's `MONGODB_URI` (default `smartfaq`). For external MongoDB, use its reachable address, TLS options and authentication database. The source account needs read access to all application collections and their metadata.
+1. Prepare a private directory outside the package, for example `$HOME/.intellifaq/backups`, with mode 700. Set `umask 077`. Create a mode-600 `source.json` there containing one field, for example `{"uri":"mongodb://USER:ENCODED_PASSWORD@mongo:27017/?authSource=admin"}`. Replace the example credentials using a private editor. Supply the server URI without a database path. Set `database` below to the database named in the app's `MONGODB_URI` (default `intellifaq`). For external MongoDB, use its reachable address, TLS options and authentication database. The source account needs read access to all application collections and their metadata.
 2. From the extracted package directory, choose the network that can reach the server. For bundled MongoDB, use the installation's Compose network, usually `<compose-project>_default`. Stop the app with the same Compose files and project name used at installation, for example `docker compose -f compose.yaml -f compose.mongo.yaml stop app`. For external MongoDB, use `docker compose stop app`.
 3. Make a new private archive. Run the following in a shell with `set -e` so a failed command stops the procedure.
 
 ```sh
 set -e
 umask 077
-private="$HOME/.smartfaq/backups"
-database=smartfaq
+private="$HOME/.intellifaq/backups"
+database=intellifaq
 network=intellifaq-pilot_default     # substitute your actual Docker network
 archive_dir=$(mktemp -d "$private/backup.XXXXXXXX")
 archive_tool() {

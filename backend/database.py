@@ -10,7 +10,7 @@ from pymongo.errors import PyMongoError
 
 try:
     client = MongoClient(config("MONGODB_URI", default="mongodb://localhost:27017"))
-    db = client.get_default_database("smartfaq")
+    db = client.get_default_database("intellifaq")
 except (PyMongoError, ValueError):
     raise RuntimeError("Invalid MongoDB configuration") from None
 

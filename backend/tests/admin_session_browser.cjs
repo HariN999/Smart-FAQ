@@ -26,24 +26,24 @@ test("admin throttles, recovers, expires and logs out", async t => {
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem("token")), null);
-  assert.ok(await page.evaluate(() => sessionStorage.getItem("smartfaq.adminSession")));
+  assert.ok(await page.evaluate(() => sessionStorage.getItem("intellifaq.adminSession")));
   await page.reload();
   await page.getByRole("button", { name: "Logout" }).waitFor();
   await page.evaluate(() => {
-    const key = "smartfaq.adminSession";
+    const key = "intellifaq.adminSession";
     const session = JSON.parse(sessionStorage.getItem(key));
     session.expiresAt = 1;
     sessionStorage.setItem(key, JSON.stringify(session));
   });
   await page.reload();
   await signIn.waitFor();
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("smartfaq.adminSession")), null);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("intellifaq.adminSession")), null);
   await username.fill("ci");
   await password.fill(process.env.WIDGET_TEST_PASSWORD);
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).waitFor();
   await page.evaluate(() => {
-    const key = "smartfaq.adminSession";
+    const key = "intellifaq.adminSession";
     const session = JSON.parse(sessionStorage.getItem(key));
     session.expiresAt = Math.floor(Date.now() / 1000) + 2;
     sessionStorage.setItem(key, JSON.stringify(session));
@@ -61,5 +61,5 @@ test("admin throttles, recovers, expires and logs out", async t => {
   await signIn.click();
   await page.getByRole("button", { name: "Logout" }).click();
   await signIn.waitFor();
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("smartfaq.adminSession")), null);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("intellifaq.adminSession")), null);
 });

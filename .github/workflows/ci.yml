@@ -57,7 +57,7 @@ jobs:
         working-directory: backend
     env:
       ADMIN_TRUSTED_ORIGINS: http://127.0.0.1:4173
-      SMARTFAQ_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+      INTELLIFAQ_TEST_MONGO_URI: mongodb://127.0.0.1:27017
     services:
       mongodb:
         image: mongo:8.0
@@ -188,13 +188,10 @@ jobs:
             baseline="$RUNNER_TEMP/foundations-base"
             mkdir -p "$baseline"
             base_path=frontend/intellifaq-frontend
-            if ! git -C "$GITHUB_WORKSPACE" cat-file -e "$BASE_SHA:$base_path/package.json"; then
-              base_path=frontend/smartfaq-frontend
-            fi
             git -C "$GITHUB_WORKSPACE" archive "$BASE_SHA" "$base_path" backend/static/widget | tar -x -C "$baseline"
             base_frontend="$baseline/$base_path"
             ln -s "$PWD/node_modules" "$base_frontend/node_modules"
-            VITE_INTELLIFAQ_URL=same-origin VITE_SMARTFAQ_URL=same-origin npm run build --prefix "$base_frontend"
+            VITE_INTELLIFAQ_URL=same-origin npm run build --prefix "$base_frontend"
             cp -R "$baseline/backend/static/widget" "$base_frontend/dist/widget"
             python -m http.server 4174 --bind 127.0.0.1 --directory "$base_frontend/dist" > "$RUNNER_TEMP/foundations-before.log" 2>&1 &
             before_pid=$!

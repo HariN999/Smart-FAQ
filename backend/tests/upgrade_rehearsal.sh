@@ -37,7 +37,7 @@ start_db() {
   local host=$1 image=$2 volume=$3
   docker run -d --name "$prefix-$host" --network "$network" --network-alias "$host" \
     --env-file "$private/mongo.env" -v "$volume:/data/db" "$image" >/dev/null
-  printf 'MONGODB_URI=mongodb://operator:%s@%s:27017/smartfaq?authSource=admin\n' "$password" "$host" > "$private/$host.env"
+  printf 'MONGODB_URI=mongodb://operator:%s@%s:27017/intellifaq?authSource=admin\n' "$password" "$host" > "$private/$host.env"
   printf '{"uri":"mongodb://operator:%s@%s:27017/?authSource=admin"}\n' "$password" "$host" > "$private/$host.json"
   app_cmd "$candidate" "$host" python -c 'from database import client; client.admin.command("ping")'
 }
@@ -50,7 +50,7 @@ app_cmd() {
 
 archive() {
   docker run --rm -i --network "$network" -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \
-    -v "$private/$1.json:/run/tools.json:ro" mongo:8.0 sh /run/archive.sh "$2" smartfaq /run/tools.json
+    -v "$private/$1.json:/run/tools.json:ro" mongo:8.0 sh /run/archive.sh "$2" intellifaq /run/tools.json
 }
 
 snapshot() {

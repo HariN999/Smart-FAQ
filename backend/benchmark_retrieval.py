@@ -1,4 +1,4 @@
-"""Measure retrieval on synthetic FAQs in a disposable SMARTFAQ_TEST_MONGO_URI database."""
+"""Measure retrieval on synthetic FAQs in a disposable INTELLIFAQ_TEST_MONGO_URI database."""
 
 import os
 import platform
@@ -48,8 +48,8 @@ def measure(faqs, size):
 
 
 def main():
-    with MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
-        db = client["smartfaq_benchmark_" + uuid4().hex]
+    with MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000) as client:
+        db = client["intellifaq_benchmark_" + uuid4().hex]
         try:
             migrate_default_project(db)
             print(platform.system(), platform.machine(), platform.python_version(), chatbot.model.device)

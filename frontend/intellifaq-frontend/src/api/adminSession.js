@@ -1,5 +1,5 @@
 // Tab-scoped bearer session. Never persist tokens in localStorage.
-const KEY = "smartfaq.adminSession";
+const KEY = "intellifaq.adminSession";
 
 export function readSession(now = Date.now()) {
   localStorage.removeItem("token"); // Remove sessions created by older versions.

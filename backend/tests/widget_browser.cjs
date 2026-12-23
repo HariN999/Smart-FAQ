@@ -69,7 +69,7 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
     await page.goto(`https://${project}.example/`);
     const open = page.getByRole("button", { name: "Open website FAQ" });
     await open.waitFor();
-    assert.equal(await page.locator("#smartfaq-launcher").count(), 1);
+    assert.equal(await page.locator("#intellifaq-launcher").count(), 1);
     assert.equal(await page.locator("iframe").count(), 0);
     await open.press("Enter");
     const panel = page.getByRole("dialog");

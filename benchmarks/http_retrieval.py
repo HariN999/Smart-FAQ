@@ -21,7 +21,7 @@ PREFIX = "intellifaq-bench-" + uuid.uuid4().hex[:12]
 NETWORK = PREFIX + "-net"
 MONGO = PREFIX + "-mongo"
 APP = PREFIX + "-app"
-IMAGE = os.environ.get("SMARTFAQ_BENCH_IMAGE", "intellifaq:benchmark")
+IMAGE = os.environ.get("INTELLIFAQ_BENCH_IMAGE", "intellifaq:benchmark")
 
 
 def docker(*args, timeout=TIMEOUT, env=None):

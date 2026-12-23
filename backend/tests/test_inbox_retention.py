@@ -33,11 +33,11 @@ class PrivacyResponseTests(AdminApiCase):
         self.assertNotIn("mongodb://", str(logs.output))
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class RetentionTests(unittest.TestCase):
     def setUp(self):
-        self.client = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
-        self.db = self.client["smartfaq_test_" + uuid4().hex]
+        self.client = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        self.db = self.client["intellifaq_test_" + uuid4().hex]
         self.addCleanup(self.client.close)
         self.addCleanup(self.client.drop_database, self.db.name)
         self.now = datetime(2026, 12, 18, tzinfo=timezone.utc)

@@ -10,15 +10,15 @@ from pymongo import MongoClient
 from pymongo.errors import AutoReconnect
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class EmbeddingTests(unittest.TestCase):
     def setUp(self):
         import chatbot
 
         self.search = chatbot
-        client = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        client = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
         self.addCleanup(client.close)
-        db = client["smartfaq_test_" + uuid4().hex]
+        db = client["intellifaq_test_" + uuid4().hex]
         self.addCleanup(client.drop_database, db.name)
         self.faqs = db.faqs
         self.enterContext(patch.object(chatbot, "faq_collection", self.faqs))
@@ -83,7 +83,7 @@ from unittest.mock import patch
 from pymongo import MongoClient
 import chatbot
 
-with MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"]) as client:
+with MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"]) as client:
     chatbot.faq_collection = client[sys.argv[1]].faqs
     with patch.object(chatbot.model, "encode", wraps=chatbot.model.encode) as encode:
         assert chatbot.get_best_faq("Opening hours?", "demo") == ("9 AM", 1.0)

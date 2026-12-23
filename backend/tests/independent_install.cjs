@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const { chromium } = require("playwright-core");
 
 async function main() {
-  const origin = "http://localhost:" + process.env.SMARTFAQ_PORT;
+  const origin = "http://localhost:" + process.env.INTELLIFAQ_PORT;
   const question = "When does the library open?";
   const answer = "The library opens at ten.";
   const title = "Independent library help";

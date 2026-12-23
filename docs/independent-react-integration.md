@@ -11,7 +11,7 @@ function FloatingFAQ({ origin, project }) {
     script.src = origin + "/widget/loader.js";
     script.dataset.projectId = project;
     document.body.append(script);
-    return () => { script.smartfaqUnmount?.(); script.remove(); };
+    return () => { script.intellifaqUnmount?.(); script.remove(); };
   }, [origin, project]);
   return null;
 }

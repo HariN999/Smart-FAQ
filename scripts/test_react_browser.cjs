@@ -72,13 +72,13 @@ exports.verify = async function ({ browser, admin, origin, project, htmlUrl, dir
         await page.screenshot({ path: path.join(process.env.STAGING_SCREENSHOTS, "react-" + width + ".png") });
       }
       await page.getByRole("button", { name: "Home", exact: true }).click();
-      assert.equal(await page.locator("#smartfaq-launcher").count(), 0);
+      assert.equal(await page.locator("#intellifaq-launcher").count(), 0);
       assert.equal(await page.locator("iframe").count(), 0);
       await page.getByRole("button", { name: "Help", exact: true }).click();
       await open.waitFor();
       await page.getByRole("button", { name: "Refresh view" }).click();
       await open.waitFor();
-      assert.equal(await page.locator("#smartfaq-launcher").count(), 1);
+      assert.equal(await page.locator("#intellifaq-launcher").count(), 1);
       await frame.getByLabel("Your question").fill("Private collection vault code");
       await frame.getByLabel("Your question").press("Enter");
       await frame.getByText(/couldn't find a confident answer/i).waitFor();

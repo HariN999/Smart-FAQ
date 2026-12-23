@@ -194,7 +194,7 @@ test("fixture authentication feedback remains accessible and recovers", async t 
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Logout" }).waitFor();
   await page.evaluate(() => {
-    const key = "smartfaq.adminSession";
+    const key = "intellifaq.adminSession";
     const session = JSON.parse(sessionStorage.getItem(key));
     session.expiresAt = Math.floor(Date.now() / 1000) + 2;
     sessionStorage.setItem(key, JSON.stringify(session));

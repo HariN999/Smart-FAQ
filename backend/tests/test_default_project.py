@@ -7,11 +7,11 @@ from pymongo import MongoClient
 from migrate_default_project import DEFAULT_PROJECT_ID, migrate_default_project
 
 
-@unittest.skipUnless(os.environ.get("SMARTFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
 class DefaultProjectTests(unittest.TestCase):
     def setUp(self):
-        client = MongoClient(os.environ["SMARTFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
-        self.db = client["smartfaq_test_" + uuid4().hex]
+        client = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        self.db = client["intellifaq_test_" + uuid4().hex]
         self.addCleanup(client.close)
         self.addCleanup(client.drop_database, self.db.name)
 

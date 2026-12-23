@@ -34,7 +34,7 @@ The planned stable release excludes subscriptions, mandatory hosted accounts, ce
 
 ## Retrieval evaluation and next steps
 
-From `backend/`, install the backend requirements and `httpx`, then run `SMARTFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python evaluate_retrieval.py` against a test server. The script uses a temporary database and sends the [fixed cases](backend/tests/retrieval_cases.json) through the API in process.
+From `backend/`, install the backend requirements and `httpx`, then run `INTELLIFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python evaluate_retrieval.py` against a test server. The script uses a temporary database and sends the [fixed cases](backend/tests/retrieval_cases.json) through the API in process.
 
 Across 16 questions, the current 0.4 cutoff returned six correct answers, four incorrect answers, two unnecessary fallbacks and four correct fallbacks. At 0.425 the counts were five, zero, three and eight. The Telugu question Q03 missed its expected FAQ at every tested cutoff. We selected the intermediate cutoffs after seeing the first results. Validate 0.425 on a larger independent sample before changing the default.
 
@@ -42,7 +42,7 @@ Public request validation landed in [PR #61](https://github.com/HariN999/intelli
 
 ## Local retrieval baseline
 
-Run `SMARTFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python benchmark_retrieval.py` from `backend/` with a test MongoDB server. The [benchmark](backend/benchmark_retrieval.py) creates a temporary database and drops it after the run. It checks the selected answer and stored vectors with identical questions in separate projects and a draft in each.
+Run `INTELLIFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python benchmark_retrieval.py` from `backend/` with a test MongoDB server. The [benchmark](backend/benchmark_retrieval.py) creates a temporary database and drops it after the run. It checks the selected answer and stored vectors with identical questions in separate projects and a draft in each.
 
 | Published FAQs per project | First lookup (ms) | Repeat median (ms) | Repeat p95 (ms) |
 | ---: | ---: | ---: | ---: |

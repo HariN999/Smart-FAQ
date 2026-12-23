@@ -26,7 +26,7 @@ jobs:
           skopeo inspect --raw oci-archive:distribution/intellifaq.oci.tar > distribution/manifest.json
           digest="sha256:$(sha256sum distribution/manifest.json | cut -d' ' -f1)"
           config="$(python3 -c 'import json; print(json.load(open("distribution/manifest.json"))["config"]["digest"])')"
-          printf 'SMARTFAQ_IMAGE=intellifaq:%s\nIMAGE_DIGEST=%s\nCONFIG_DIGEST=%s\nPLATFORM=linux/amd64\n' \
+          printf 'INTELLIFAQ_IMAGE=intellifaq:%s\nIMAGE_DIGEST=%s\nCONFIG_DIGEST=%s\nPLATFORM=linux/amd64\n' \
             "$version" "$digest" "$config" > distribution/image.env
           mkdir -p distribution/backend
           cp compose.yaml compose.mongo.yaml compose.external.yaml README.md LICENSE distribution/
@@ -52,7 +52,7 @@ jobs:
         database: [bundled, external]
     env:
       DATABASE_MODE: ${{ matrix.database }}
-      SMARTFAQ_PORT: 18080
+      INTELLIFAQ_PORT: 18080
       COMPOSE_PROJECT_NAME: faq-distribution
     steps:
       - uses: actions/checkout@v4
@@ -75,10 +75,10 @@ jobs:
           skopeo inspect --raw oci-archive:intellifaq.oci.tar > actual-manifest.json
           cmp manifest.json actual-manifest.json
           test "$(python3 -c 'import json; print(json.load(open("manifest.json"))["config"]["digest"])')" = "$CONFIG_DIGEST"
-          if docker image inspect "$SMARTFAQ_IMAGE" >/dev/null 2>&1; then exit 1; fi
-          skopeo copy --format v2s2 oci-archive:intellifaq.oci.tar "docker-daemon:$SMARTFAQ_IMAGE"
+          if docker image inspect "$INTELLIFAQ_IMAGE" >/dev/null 2>&1; then exit 1; fi
+          skopeo copy --format v2s2 oci-archive:intellifaq.oci.tar "docker-daemon:$INTELLIFAQ_IMAGE"
           skopeo inspect --config oci-archive:intellifaq.oci.tar > oci-config.json
-          docker image inspect "$SMARTFAQ_IMAGE" > docker-config.json
+          docker image inspect "$INTELLIFAQ_IMAGE" > docker-config.json
           python3 - <<'PYVERIFY'
           import json
           with open("oci-config.json") as source, open("docker-config.json") as loaded:
@@ -87,10 +87,10 @@ jobs:
           assert expected["rootfs"]["diff_ids"] == actual["RootFS"]["Layers"], "Image layers differ"
           assert expected["config"]["Labels"] == actual["Config"]["Labels"], "Image labels differ"
           PYVERIFY
-          test "$(docker image inspect "$SMARTFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
-          docker run --rm --network none "$SMARTFAQ_IMAGE" python -c 'from pathlib import Path; assert not Path("/app/.env").exists(); assert not Path("/app/backend/.env").exists()'
-          echo "Verified $SMARTFAQ_IMAGE $IMAGE_DIGEST $PLATFORM"
-          echo "SMARTFAQ_IMAGE=$SMARTFAQ_IMAGE" >> "$GITHUB_ENV"
+          test "$(docker image inspect "$INTELLIFAQ_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+          docker run --rm --network none "$INTELLIFAQ_IMAGE" python -c 'from pathlib import Path; assert not Path("/app/.env").exists(); assert not Path("/app/backend/.env").exists()'
+          echo "Verified $INTELLIFAQ_IMAGE $IMAGE_DIGEST $PLATFORM"
+          echo "INTELLIFAQ_IMAGE=$INTELLIFAQ_IMAGE" >> "$GITHUB_ENV"
       - name: Prepare browser test driver (CI only)
         run: npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
       - name: Install and recover from extracted package

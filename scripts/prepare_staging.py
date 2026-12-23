@@ -21,10 +21,10 @@ def prepare(directory):
     (directory / "mongo.env").write_text(
         "MONGO_INITDB_ROOT_USERNAME=staging_root\n"
         f"MONGO_INITDB_ROOT_PASSWORD={root_password}\n"
-        f"SMARTFAQ_MONGO_APP_PASSWORD={app_password}\n")
+        f"INTELLIFAQ_MONGO_APP_PASSWORD={app_password}\n")
     (directory / "app.env").write_text(
-        "MONGODB_URI=mongodb://smartfaq_app:" + app_password +
-        "@mongo:27017/smartfaq_staging?authSource=smartfaq_staging\n")
+        "MONGODB_URI=mongodb://intellifaq_app:" + app_password +
+        "@mongo:27017/intellifaq_staging?authSource=intellifaq_staging\n")
     ca_key, ca = directory / "admin-ca.key", directory / "admin-ca.crt"
     key, csr, cert = (directory / name for name in ("admin.key", "admin.csr", "admin.crt"))
     extensions = directory / "client.ext"
