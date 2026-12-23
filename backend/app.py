@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 import inbox
 import repository
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
@@ -260,7 +260,7 @@ def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_t
 class WidgetSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     title: str = Field(default="", max_length=80)
-    accent: str = Field(default="#6044b8", pattern=r"^#[0-9A-Fa-f]{6}$")
+    accent: str = Field(default="#1a4d52", pattern=r"^#[0-9A-Fa-f]{6}$")
     welcome: str = Field(default="", max_length=300)
     suggestions: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(default_factory=list, max_length=5)
 
@@ -277,10 +277,12 @@ class PublicWidgetSettings(WidgetSettings):
 
 
 @app.get("/projects/{project_id}/widget-settings", response_model=PublicWidgetSettings)
-def get_widget_settings(project_id: str):
+def get_widget_settings(project_id: str, response: Response):
     settings = repository.widget_settings(project_collection, project_id)
     if settings is None:
         raise HTTPException(status_code=404, detail="Project not found")
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     return settings
 
 
