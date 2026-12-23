@@ -70,3 +70,56 @@ test("subscribes to OS theme changes and cleans up listener", () => {
   unsubscribe();
   assert.equal(removed, true);
 });
+
+test("handles unavailable or throwing browser storage without crashing", () => {
+  const brokenStorage = {
+    getItem: () => { throw new Error("SecurityError"); },
+    setItem: () => { throw new Error("QuotaExceededError"); },
+  };
+  const root = { dataset: {}, style: {} };
+  const brokenMatch = () => { throw new Error("Unavailable"); };
+  assert.equal(readThemePreference(brokenStorage), "system");
+  assert.deepEqual(initTheme({ root, storage: brokenStorage, matchMediaFn: brokenMatch }), {
+    preference: "system",
+    resolved: "light",
+  });
+  assert.deepEqual(applyThemePreference("dark", { root, storage: brokenStorage, matchMediaFn: brokenMatch }), {
+    preference: "dark",
+    resolved: "dark",
+  });
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(typeof subscribeSystemTheme(() => {}, brokenMatch), "function");
+});
+
+test("handles SecurityError thrown by globalThis.localStorage getter itself", (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const originalMatch = Object.getOwnPropertyDescriptor(globalThis, "matchMedia");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() {
+      const err = new Error("Access to localStorage is denied");
+      err.name = "SecurityError";
+      throw err;
+    },
+  });
+  Object.defineProperty(globalThis, "matchMedia", {
+    configurable: true,
+    get() {
+      throw new Error("matchMedia unavailable");
+    },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+    if (originalMatch) Object.defineProperty(globalThis, "matchMedia", originalMatch);
+    else delete globalThis.matchMedia;
+  });
+
+  const root = { dataset: {}, style: {} };
+  assert.equal(readThemePreference(), "system");
+  assert.deepEqual(initTheme({ root }), { preference: "system", resolved: "light" });
+  assert.deepEqual(applyThemePreference("dark", { root }), { preference: "dark", resolved: "dark" });
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(root.style.colorScheme, "dark");
+  assert.equal(typeof subscribeSystemTheme(() => {}), "function");
+});

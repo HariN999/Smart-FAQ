@@ -1,6 +1,7 @@
 import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
+import ProjectSwitcher from "./ProjectSwitcher";
 import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs } from "../api/adminApi";
@@ -10,6 +11,52 @@ import { ProjectEditsContext, useProjectEdits } from "../hooks/useProjectEdits";
 import { serviceUrl } from "../api/serviceUrl.js";
 
 const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Settings"];
+
+function NavIcon({ name }) {
+  if (name === "Overview") {
+    return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
+  }
+  if (name === "FAQs") {
+    return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>;
+  }
+  if (name === "Unanswered questions") {
+    return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></svg>;
+  }
+  if (name === "Integration") {
+    return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>;
+  }
+  return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+}
+
+function LogoutIcon() {
+  return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>;
+}
+
+function MenuIcon() {
+  return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
+}
+
+function useCompactViewport() {
+  const [compact, setCompact] = useState(() => {
+    try {
+      return Boolean(window.matchMedia("(max-width: 980px)").matches);
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    let media;
+    try {
+      media = window.matchMedia("(max-width: 980px)");
+    } catch {
+      return undefined;
+    }
+    const update = (event) => setCompact(event.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
 
 export default function AdminPanel({ brand, themeControl, token, onLogout }) {
   const [section, setSection] = useState("Overview");
@@ -21,6 +68,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [showCreator, setShowCreator] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const projectHeading = useRef(null);
   const creatorButton = useRef(null);
   const creatorInput = useRef(null);
@@ -83,6 +131,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
       setProjectId(project._id);
       setSection("Overview");
       setShowCreator(false);
+      setDrawerOpen(false);
       setName("");
     } catch (err) {
       if (handleAuthError(err)) return;
@@ -117,74 +166,89 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
     </form>
   );
 
+  const logoutButton = (
+    <button type="button" className="button faq-secondary logout-btn" onClick={() => {
+      if (confirmLeaveProject(true)) onLogout();
+    }}>
+      <LogoutIcon />
+      <span>Logout</span>
+    </button>
+  );
+
+  if (!project) {
+    return (
+      <div className="adm-auth-shell">
+        <header className="adm-auth-topbar">
+          {brand}
+          <div className="dashboard-topbar-actions">
+            {themeControl}
+            {logoutButton}
+          </div>
+        </header>
+        <main className="adm-auth-main adm-onboarding-main">
+          {listStatus !== "ready" && (
+            <section className="card workspace-state" aria-label="Website projects">
+              <h2>Website projects</h2>
+              {listStatus === "loading" ? <p role="status">Loading projects…</p> : <>
+                <p role="alert">Could not load projects. Retry before creating or managing a website project.</p>
+                <button className="button faq-secondary" type="button" onClick={() => {
+                  setListStatus("loading");
+                  setListAttempt(value => value + 1);
+                }}>Retry loading projects</button>
+              </>}
+            </section>
+          )}
+          {firstProject && (
+            <section className="card first-project" aria-labelledby="first-project-heading">
+              <div className="onboarding-form-col">
+                <p className="onboarding-eyebrow">Welcome</p>
+                <h2 id="first-project-heading">Create your first website project</h2>
+                <p>Keep each website’s FAQs, unanswered questions, and widget settings isolated in its own project.</p>
+                {createForm}
+              </div>
+              <div className="onboarding-guide">
+                <h3>From project to published answers</h3>
+                <ol>
+                  <li><strong>Create a project.</strong> Give your website a recognizable name.</li>
+                  <li><strong>Write a draft FAQ.</strong> Add a question and its answer.</li>
+                  <li><strong>Publish the answer.</strong> Only published FAQs are available to visitors.</li>
+                  <li><strong>Integrate the widget.</strong> Copy the code to your website.</li>
+                </ol>
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <>
-      <header className="dashboard-topbar">
-        {brand}
-        <div className="dashboard-topbar-actions">
-          {themeControl}
-          <button className="button faq-secondary" onClick={() => {
-            if (confirmLeaveProject(true)) onLogout();
-          }}>Logout</button>
-        </div>
-      </header>
-
-      {listStatus !== "ready" && <section className="card workspace-state" aria-label="Website projects">
-        <h2>Website projects</h2>
-        {listStatus === "loading" ? <p role="status">Loading projects…</p> : <>
-          <p role="alert">Could not load projects. Retry before creating or managing a website project.</p>
-          <button className="button faq-secondary" type="button" onClick={() => {
-            setListStatus("loading");
-            setListAttempt(value => value + 1);
-          }}>Retry loading projects</button>
-        </>}
-      </section>}
-
-      {firstProject && <section className="card first-project" aria-labelledby="first-project-heading">
-        <div>
-          <h2 id="first-project-heading">Create your first website project</h2>
-          <p>Keep each website’s FAQs, unanswered questions and widget settings in its own project.</p>
-          {createForm}
-        </div>
-        <div className="onboarding-guide">
-          <h3>From project to published answers</h3>
-          <ol>
-            <li><strong>Create a project.</strong> Give your website a recognizable name.</li>
-            <li><strong>Write a draft FAQ.</strong> Add a question and its answer.</li>
-            <li><strong>Publish the answer.</strong> Only published FAQs are available to visitors.</li>
-            <li><strong>Integrate the widget.</strong> Copy the code to your website.</li>
-          </ol>
-        </div>
-      </section>}
-
-      {project && <>
-        <section className="card project-context" aria-label="Current project">
-          <div className="project-context-name">
-            <p className="project-context-label">Current project</p>
-            <h2 ref={projectHeading} tabIndex={-1}>{project.name}</h2>
-            <p className="project-id">Project ID <code>{projectId}</code></p>
-          </div>
-          <div className="project-switch">
-            <label>Website project
-              <select value={projectId} disabled={creating} onChange={(event) => {
-                const next = event.target.value;
-                if (next !== projectId && confirmLeaveProject()) setProjectId(next);
-              }}>
-                {projects.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-              </select>
-            </label>
-            <button ref={creatorButton} type="button" className="button faq-secondary"
-              aria-expanded={showCreator} aria-controls="project-create-form" disabled={creating}
-              onClick={() => setShowCreator(value => !value)}>New project</button>
-          </div>
-          <div className="project-create-panel" hidden={!showCreator}>{createForm}</div>
-        </section>
-        <ProjectEditsContext.Provider value={registerEdit}>
-          <ProjectWorkspace key={projectId} project={project}
-            section={section} setSection={setSection} token={token} onAuthError={handleAuthError} locked={creating} />
-        </ProjectEditsContext.Provider>
-      </>}
-    </>
+    <ProjectEditsContext.Provider value={registerEdit}>
+      <ProjectWorkspace
+        key={projectId}
+        brand={brand}
+        themeControl={themeControl}
+        logoutButton={logoutButton}
+        projects={projects}
+        project={project}
+        projectId={projectId}
+        projectHeading={projectHeading}
+        creatorButton={creatorButton}
+        showCreator={showCreator}
+        setShowCreator={setShowCreator}
+        drawerOpen={drawerOpen}
+        setDrawerOpen={setDrawerOpen}
+        creating={creating}
+        createForm={createForm}
+        onSelectProject={(next) => {
+          if (next !== projectId && confirmLeaveProject()) setProjectId(next);
+        }}
+        section={section}
+        setSection={setSection}
+        token={token}
+        onAuthError={handleAuthError}
+      />
+    </ProjectEditsContext.Provider>
   );
 }
 
@@ -260,12 +324,63 @@ function OverviewCounts({ faqs, inbox, openSection, openFloatingScript }) {
   </>;
 }
 
-function ProjectWorkspace({ project, section, setSection, token, onAuthError, locked }) {
-  const projectId = project._id;
+function ProjectWorkspace({
+  brand,
+  themeControl,
+  logoutButton,
+  projects,
+  project,
+  projectId,
+  projectHeading,
+  creatorButton,
+  showCreator,
+  setShowCreator,
+  drawerOpen,
+  setDrawerOpen,
+  creating,
+  createForm,
+  onSelectProject,
+  section,
+  setSection,
+  token,
+  onAuthError,
+}) {
   const [embedMode, setEmbedMode] = useState("floating");
+  const compact = useCompactViewport();
+  const activeDrawer = compact && drawerOpen;
   const heading = useRef(null);
+  const menuButton = useRef(null);
+  const closeButton = useRef(null);
   const focusNext = useRef(false);
+  const returnFocusToMenu = useRef(false);
+
+  useEffect(() => {
+    if (activeDrawer) {
+      closeButton.current?.focus();
+      const onKeyDown = (event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          returnFocusToMenu.current = true;
+          setDrawerOpen(false);
+        }
+      };
+      document.addEventListener("keydown", onKeyDown);
+      return () => document.removeEventListener("keydown", onKeyDown);
+    }
+    if (returnFocusToMenu.current) {
+      returnFocusToMenu.current = false;
+      menuButton.current?.focus();
+    }
+    return undefined;
+  }, [activeDrawer, setDrawerOpen]);
+
+  function closeDrawer() {
+    returnFocusToMenu.current = true;
+    setDrawerOpen(false);
+  }
+
   function openSection(next) {
+    if (compact) setDrawerOpen(false);
     if (next === section) heading.current?.focus();
     else {
       focusNext.current = true;
@@ -286,33 +401,118 @@ function ProjectWorkspace({ project, section, setSection, token, onAuthError, lo
   const inbox = useProjectList(fetchUnansweredQuestions, token, projectId, onAuthError);
   const operation = useReviewOperation();
   useProjectEdits(operation.current !== null);
-  return <div className="dashboard-shell" inert={locked || undefined}>
-    <nav className="section-nav" aria-label="Project sections">
-      {sections.map(item => (
-        <button key={item} type="button" aria-current={section === item ? "page" : undefined}
-          aria-controls="project-section-content" onClick={() => openSection(item)}>{item}</button>
-      ))}
-    </nav>
-    <div className="card section-content" id="project-section-content" aria-labelledby="section-heading">
-      <h2 className="section-heading" id="section-heading" tabIndex={-1} ref={heading}>{section}</h2>
-      {section === "Overview" && <section aria-label="Project overview">
-        <OverviewCounts faqs={faqs} inbox={inbox} openSection={openSection} openFloatingScript={openFloatingScript} />
-      </section>}
-      <div hidden={section !== "FAQs"}>
-        <ProjectFaqs openFloatingScript={openFloatingScript} operation={operation} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
-      </div>
-      <div hidden={section !== "Unanswered questions"}>
-        <QuestionInbox operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
-      </div>
-      <div hidden={section !== "Integration"}>
-        <EmbedSnippet mode={embedMode} setMode={setEmbedMode} widgetUrl={project.public_widget_origin || serviceUrl}
-          projectId={projectId} title={project.name} />
-      </div>
-      <div hidden={section !== "Settings"}>
-        <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
+  const inboxCount = inbox.status === "ready" ? inbox.items.length : 0;
+  const hideDrawer = compact && !activeDrawer;
+
+  return (
+    <div className="adm-shell">
+      {activeDrawer && (
+        <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />
+      )}
+      <aside
+        id="admin-sidebar-drawer"
+        className={`adm-sidebar${activeDrawer ? " is-open" : ""}`}
+        aria-label={compact ? "Navigation drawer" : "Workspace navigation"}
+        aria-hidden={hideDrawer || undefined}
+        inert={hideDrawer || undefined}
+      >
+        <div className="adm-sidebar-brand">
+          {brand}
+          {compact && (
+            <button ref={closeButton} type="button" className="button faq-secondary drawer-close-btn"
+              aria-label="Close navigation menu" onClick={closeDrawer}>Close</button>
+          )}
+        </div>
+
+        <section className="project-context" aria-label="Current project">
+          <h2 className="sr-only" ref={projectHeading} tabIndex={-1}>{project.name}</h2>
+          <ProjectSwitcher
+            projects={projects}
+            project={project}
+            disabled={creating}
+            onSelect={(next) => {
+              if (compact) setDrawerOpen(false);
+              onSelectProject(next);
+            }}
+          />
+          <button ref={creatorButton} type="button" className="button faq-secondary project-new-btn"
+            aria-expanded={showCreator} aria-controls="project-create-form" disabled={creating}
+            onClick={() => setShowCreator(value => !value)}>New project</button>
+          <div className="project-create-panel" hidden={!showCreator}>{createForm}</div>
+        </section>
+
+        <nav className="section-nav" aria-label="Project sections" inert={creating || undefined}>
+          {sections.map(item => (
+            <button key={item} type="button" aria-current={section === item ? "page" : undefined}
+              aria-controls="project-section-content" onClick={() => openSection(item)}>
+              <NavIcon name={item} />
+              <span className="section-nav-label">{item}</span>
+              {item === "Unanswered questions" && inboxCount > 0 && (
+                <span className="nav-count" aria-hidden="true">{inboxCount}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="adm-sidebar-foot">
+          {logoutButton}
+        </div>
+      </aside>
+
+      <div className="adm-main" inert={creating || activeDrawer || undefined}>
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
+            <button
+              ref={menuButton}
+              type="button"
+              className="button faq-secondary drawer-btn"
+              aria-label="Open navigation menu"
+              aria-controls="admin-sidebar-drawer"
+              aria-expanded={activeDrawer}
+              onClick={() => setDrawerOpen(true)}
+            >
+              <MenuIcon />
+              <span>Menu</span>
+            </button>
+            <div className="adm-topbar-title">
+              <span className="adm-topbar-project" aria-hidden="true">{project.name}</span>
+              <span className="adm-topbar-sep" aria-hidden="true">/</span>
+              <h2 className="section-heading" id="section-heading" tabIndex={-1} ref={heading}>{section}</h2>
+            </div>
+          </div>
+          <div className="dashboard-topbar-actions">
+            {themeControl}
+          </div>
+        </header>
+
+        <main className="adm-stage" id="project-section-content" aria-labelledby="section-heading">
+          {section === "Overview" && <section aria-label="Project overview">
+            <OverviewCounts faqs={faqs} inbox={inbox} openSection={openSection} openFloatingScript={openFloatingScript} />
+          </section>}
+          <div hidden={section !== "FAQs"}>
+            <ProjectFaqs openFloatingScript={openFloatingScript} operation={operation} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
+          </div>
+          <div hidden={section !== "Unanswered questions"}>
+            <QuestionInbox compact={compact} operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
+          </div>
+          <div hidden={section !== "Integration"}>
+            <EmbedSnippet mode={embedMode} setMode={setEmbedMode} widgetUrl={project.public_widget_origin || serviceUrl}
+              projectId={projectId} title={project.name} />
+          </div>
+          <div hidden={section !== "Settings"}>
+            <section className="settings-identity" aria-label="Project details">
+              <h3>Project identity</h3>
+              <dl className="settings-meta">
+                <div><dt>Project name</dt><dd>{project.name}</dd></div>
+                <div><dt>Stable project ID</dt><dd><code>{projectId}</code></dd></div>
+              </dl>
+            </section>
+            <WidgetSettings projectId={projectId} token={token} onAuthError={onAuthError} />
+          </div>
+        </main>
       </div>
     </div>
-  </div>;
+  );
 }
 
 function escapeAttribute(value) {
@@ -358,15 +558,40 @@ function EmbedSnippet({ widgetUrl, projectId, title, mode, setMode }) {
   );
 }
 
-function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list, operation }) {
+function QuestionInbox({ compact, token, projectId, onAuthError, onDraftCreated, list, operation }) {
   const { items: questions, setItems: setQuestions, status, reload: refresh } = list;
   const [feedback, setFeedback] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [mobileDetail, setMobileDetail] = useState(false);
   const dirty = useRef(new Set());
   const { scope, move } = useReviewFocus();
   const registerDirty = useCallback((id, value) => {
     if (value) dirty.current.add(id);
     else dirty.current.delete(id);
   }, []);
+
+  const selected = questions.find((item) => item.id === selectedId) ?? questions[0] ?? null;
+  const activeId = selected?.id ?? null;
+
+  function selectQuestion(nextId) {
+    if (nextId === activeId && (!compact || mobileDetail)) return;
+    if (operation.current !== null) return;
+    if (dirty.current.size && !window.confirm("Switch question groups and discard unfinished review inputs? Pending drafts saved by the service can be resumed.")) return;
+    setSelectedId(nextId);
+    setMobileDetail(true);
+    setFeedback("");
+  }
+
+  function handleMasterKeyDown(event, index) {
+    if (event.key === "ArrowDown" && index < questions.length - 1) {
+      event.preventDefault();
+      selectQuestion(questions[index + 1].id);
+    } else if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      selectQuestion(questions[index - 1].id);
+    }
+  }
+
   return (
     <section ref={scope} className="review-workspace" aria-label="Unanswered questions">
       <div className="review-list-header">
@@ -378,6 +603,7 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list, op
           if (dirty.current.size && !window.confirm("Refresh the inbox and discard unfinished review inputs? Pending drafts saved by the service can be resumed.")) return;
           move("[data-inbox-heading]", event.currentTarget);
           setFeedback("");
+          setMobileDetail(false);
           refresh();
         }}>Refresh</button>
       </div>
@@ -385,17 +611,70 @@ function QuestionInbox({ token, projectId, onAuthError, onDraftCreated, list, op
       {status === "loading" && <p role="status">Loading questions…</p>}
       {status === "error" && <p role="alert">Could not load unanswered questions. Try Refresh.</p>}
       {status === "ready" && (questions.length ? (
-        <ul className="faq-list">
-          {questions.map((item) => (
-            <InboxItem key={item.id} item={item} token={token} projectId={projectId} operation={operation}
-              registerDirty={registerDirty} onAuthError={onAuthError} onReviewed={(action, origin) => {
-                move("[data-inbox-heading]", origin);
-                setQuestions((items) => items.filter((row) => row.id !== item.id));
-                setFeedback({ draft: "Draft saved. Publish it in FAQs when ready.", link: "Question group linked to the FAQ.", dismiss: "Question group dismissed." }[action]);
-                if (action === "draft") onDraftCreated();
-              }} />
-          ))}
-        </ul>
+        <div className={`inbox-split${compact && mobileDetail ? " is-detail-open" : ""}`}>
+          <div className="inbox-master" role="region" aria-label="Question group list">
+            <ul className="inbox-master-list">
+              {questions.map((item, index) => {
+                const isSelected = item.id === activeId;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="inbox-master-row"
+                      aria-current={isSelected ? "true" : undefined}
+                      data-inbox-select={item.id}
+                      onClick={() => selectQuestion(item.id)}
+                      onKeyDown={(event) => handleMasterKeyDown(event, index)}
+                    >
+                      <span className="inbox-master-q">{item.question}</span>
+                      <span className="inbox-master-meta">
+                        <span>{item.count}× asked</span>
+                        {item.pending_draft && <span className="inbox-master-pending">Pending draft</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <div className="inbox-detail" role="region" aria-label="Selected question group">
+            {compact && (
+              <button
+                type="button"
+                className="button faq-secondary inbox-back-btn"
+                disabled={operation.current !== null}
+                onClick={() => {
+                  if (dirty.current.size && !window.confirm("Return to the list and discard unfinished review inputs? Pending drafts saved by the service can be resumed.")) return;
+                  setMobileDetail(false);
+                }}
+              >← Back to question groups</button>
+            )}
+            {selected && (
+              <ul className="inbox-detail-list">
+                <InboxItem
+                  key={selected.id}
+                  item={selected}
+                  token={token}
+                  projectId={projectId}
+                  operation={operation}
+                  registerDirty={registerDirty}
+                  onAuthError={onAuthError}
+                  onReviewed={(action, origin) => {
+                    move("[data-inbox-heading]", origin);
+                    setQuestions((items) => {
+                      const remaining = items.filter((row) => row.id !== selected.id);
+                      setSelectedId(remaining[0]?.id ?? null);
+                      return remaining;
+                    });
+                    setMobileDetail(false);
+                    setFeedback({ draft: "Draft saved. Publish it in FAQs when ready.", link: "Question group linked to the FAQ.", dismiss: "Question group dismissed." }[action]);
+                    if (action === "draft") onDraftCreated();
+                  }}
+                />
+              </ul>
+            )}
+          </div>
+        </div>
       ) : <div className="empty-state review-empty">
         <h3>No unanswered questions</h3>
         <p>No unanswered questions for this project yet. New unmatched visitor questions will appear here.</p>

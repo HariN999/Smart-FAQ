@@ -168,6 +168,8 @@ test("before/after admin screenshots and accessible visual foundations", async t
         await screenshot("faqs");
         if (version === "after") {
           for (const section of ["Unanswered questions", "Integration", "Settings"]) {
+            const menu = page.getByRole("button", { name: "Open navigation menu" });
+            if (await menu.isVisible()) await menu.click();
             await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name: section, exact: true }).click();
             if (section === "Settings") {
               await page.getByLabel("Accent color").waitFor();

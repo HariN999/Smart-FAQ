@@ -121,6 +121,33 @@ async function login(page, origin) {
   await page.getByRole("region", { name: "Project overview" }).getByText("Total FAQs").waitFor();
 }
 
+async function openDrawer(page) {
+  const menu = page.getByRole("button", { name: "Open navigation menu" });
+  if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) !== "true") {
+    await menu.click();
+  }
+}
+async function openNav(page, name) {
+  await openDrawer(page);
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name, exact: true }).click();
+}
+async function selectProject(page, value) {
+  await openDrawer(page);
+  await page.getByRole("button", { name: "Website project" }).click();
+  await page.locator(`[role="option"][data-value="${value}"]`).click();
+}
+async function projectId(page) {
+  await openDrawer(page);
+  return page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
+}
+async function selectInboxGroup(page, question) {
+  const back = page.getByRole("button", { name: /Back to question groups/ });
+  if (await back.isVisible()) await back.click();
+  const row = page.locator(".inbox-master-row").filter({ has: page.getByText(question, { exact: true }) });
+  await row.waitFor();
+  await row.click();
+}
+
 const nav = (page, name) => page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name, exact: true });
 const faq = (page, question) => page.locator(".faq-item:not(.inbox-item)").filter({ has: page.getByText(question, { exact: true }) });
 const inbox = (page, question) => page.locator(".inbox-item").filter({ has: page.getByText(question, { exact: true }) });
@@ -133,7 +160,7 @@ const twice = form => form.evaluate(el => {
 });
 async function fit(page) {
   const report = await page.evaluate(() => {
-    const visible = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length);
+    const visible = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
     return {
       width: innerWidth, scroll: document.documentElement.scrollWidth,
       clipped: visible.filter(el => {
@@ -207,7 +234,7 @@ async function runBefore(page, width, data) {
 async function runAfter(page, width, data) {
   const shot = name => screenshot(page, "after", width, name);
   const count = (shown, total) => page.getByText("Showing " + shown + " of " + total + " FAQs", { exact: true }).waitFor();
-  await nav(page, "FAQs").click();
+  await openNav(page, "FAQs");
   await count(2, 2);
   const oldPublished = faq(page, longQuestion);
   const oldDraft = faq(page, initialFaqs.default[1].question);
@@ -323,8 +350,9 @@ async function runAfter(page, width, data) {
   await shot("faq-no-results");
   await page.getByRole("button", { name: "Clear filters" }).click();
 
-  await nav(page, "Unanswered questions").click();
+  await openNav(page, "Unanswered questions");
   const draftGroup = inbox(page, inboxQuestion), linkGroup = inbox(page, linkQuestion);
+  await selectInboxGroup(page, inboxQuestion);
   await draftGroup.waitFor();
   await shot("inbox-list");
   await button(draftGroup, "Create draft FAQ").click();
@@ -344,6 +372,7 @@ async function runAfter(page, width, data) {
   await shot("inbox-draft-failure");
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await selectInboxGroup(page, inboxQuestion);
   await draftGroup.getByText("Pending draft", { exact: true }).waitFor();
   assert.ok(await draftGroup.getByLabel("FAQ question").evaluate(el => el.readOnly));
   await shot("inbox-resume-draft");
@@ -351,6 +380,7 @@ async function runAfter(page, width, data) {
   await draftGroup.waitFor({ state: "detached" });
   assert.ok(await focused(page.locator("[data-inbox-heading]")));
   assert.equal(data.faqs.default.find(row => row._id === "draft-group").published, false);
+  await selectInboxGroup(page, linkQuestion);
   assert.ok(await linkGroup.isVisible());
   const failedLink = data.gate("GET", "/admin/faqs");
   await button(linkGroup, "Link existing FAQ").click();
@@ -373,6 +403,7 @@ async function runAfter(page, width, data) {
   await shot("inbox-link-failure");
   await button(linkGroup, "Link FAQ").click();
   await linkGroup.waitFor({ state: "detached" });
+  await selectInboxGroup(page, dismissQuestion);
   const dismissGroup = inbox(page, dismissQuestion);
   await button(dismissGroup, "Dismiss").click();
   await shot("inbox-dismiss");
@@ -381,6 +412,7 @@ async function runAfter(page, width, data) {
   await button(dismissGroup, "Dismiss").click();
   await button(dismissGroup, "Confirm dismissal").click();
   await dismissGroup.waitFor({ state: "detached" });
+  await selectInboxGroup(page, pendingQuestion);
   const pendingGroup = inbox(page, pendingQuestion);
   await pendingGroup.getByText("Pending draft", { exact: true }).waitFor();
   await button(pendingGroup, "Resume draft save").click();
@@ -389,20 +421,20 @@ async function runAfter(page, width, data) {
   assert.equal(data.faqs.default.find(row => row._id === "pending-group").published, false);
   await page.getByText(/No unanswered questions for this project yet/).waitFor();
   await shot("inbox-empty");
-  await nav(page, "FAQs").click();
+  await openNav(page, "FAQs");
   await count(4, 4);
   await page.getByLabel("New FAQ question").fill("Unfinished input");
-  const picker = page.getByLabel("Website project");
   page.once("dialog", dialog => dialog.dismiss());
-  await picker.selectOption("regional");
-  assert.equal(await picker.inputValue(), "default");
+  await selectProject(page, "regional");
+  assert.equal(await projectId(page), "default");
   assert.equal(await page.getByLabel("New FAQ question").inputValue(), "Unfinished input");
   page.once("dialog", dialog => dialog.accept());
-  await picker.selectOption("regional");
+  await selectProject(page, "regional");
   await page.getByText("No FAQs yet. Add your first one above!").waitFor();
   assert.equal(await page.getByLabel("New FAQ question").inputValue(), "");
   await shot("faq-empty");
-  await nav(page, "Unanswered questions").click();
+  await openNav(page, "Unanswered questions");
+  await selectInboxGroup(page, noFaqQuestion);
   const regional = inbox(page, noFaqQuestion);
   await button(regional, "Link existing FAQ").click();
   await regional.getByText(/No FAQs are available to link/).waitFor();

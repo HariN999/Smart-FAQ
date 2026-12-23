@@ -77,7 +77,7 @@ async function counts(page, expected) {
 
 async function fit(page) {
   const measure = await page.evaluate(() => {
-    const out = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+    const out = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[inert]"))
       .flatMap(el => {
         const r = el.getBoundingClientRect();
         const card = el.closest(".card, .section-nav");
@@ -92,7 +92,24 @@ async function fit(page) {
 }
 
 async function context(page, name) {
+  await openDrawer(page);
   await page.getByRole("region", { name: "Current project" }).getByRole("heading", { name, exact: true }).waitFor();
+}
+
+async function openDrawer(page) {
+  const menu = page.getByRole("button", { name: "Open navigation menu" });
+  if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) !== "true") {
+    await menu.click();
+  }
+}
+async function projectId(page) {
+  await openDrawer(page);
+  return page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
+}
+async function selectProject(page, value) {
+  await openDrawer(page);
+  await page.getByRole("button", { name: "Website project" }).click();
+  await page.locator(`[role="option"][data-value="${value}"]`).click();
 }
 
 test("dashboard and first-project before/after screenshots at 320, 375, 768 and 1280px", async t => {
@@ -128,13 +145,14 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
             if (version === "after") {
               await context(page, "First website");
               await fit(page);
-              assert.equal(await page.getByLabel("Website project").inputValue(), "first-created");
+              assert.equal(await projectId(page), "first-created");
             }
           } else {
             await counts(page, [2, 1, 1, 1]);
             if (version === "after") {
               assert.match(await page.locator(".overview-next p").textContent(), /Review unanswered questions to identify gaps/);
               assert.equal(await page.locator(".overview-actions button").first().textContent(), "Review unanswered questions");
+              await openDrawer(page);
               const ratios = await page.evaluate(() => {
                 const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => x / 255)
                   .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
@@ -156,17 +174,36 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
               assert.ok(ratios.activeText >= 4.5 && ratios.activeBoundary >= 3 &&
                 ratios.primaryText >= 4.5 && ratios.metricText >= 4.5, JSON.stringify(ratios));
               console.log("Dashboard contrast at", width, "px:", ratios);
+              const closeBtn = page.getByRole("button", { name: "Close navigation menu" });
+              if (await closeBtn.isVisible()) {
+                await closeBtn.click();
+                const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Closing drawer restores focus to Menu button");
+                await menuBtn.click();
+                await page.keyboard.press("Escape");
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Escape restores focus to Menu button");
+              }
             }
             await screenshot("overview");
-            const picker = page.getByLabel("Website project");
-            await picker.selectOption("regional");
+            if (version === "before") {
+              await page.getByLabel("Website project").selectOption("regional");
+            } else {
+              await selectProject(page, "regional");
+            }
             await counts(page, [1, 1, 0, 0]);
+            if (version === "after") await openDrawer(page);
             await page.getByRole("heading", { name: longName, exact: true }).waitFor();
             await screenshot("long-project");
             if (version === "after") {
               await fit(page);
               await context(page, longName);
-              assert.equal(await picker.locator("option").count(), 2);
+              await openDrawer(page);
+              const picker = page.getByRole("button", { name: "Website project" });
+              await picker.click();
+              const listbox = page.getByRole("listbox", { name: "Website project" });
+              assert.equal(await listbox.getByRole("option").count(), 2);
+              await page.keyboard.press("Escape");
+              assert.ok(await picker.evaluate(el => el === document.activeElement), "Escape restores focus to switcher");
               const nav = page.getByRole("navigation", { name: "Project sections" });
               assert.equal(await nav.getByRole("button").count(), 5);
               await nav.getByRole("button", { name: "Overview" }).focus();
@@ -178,19 +215,34 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
               const heading = page.locator("#section-heading");
               assert.equal(await heading.textContent(), "FAQs");
               assert.ok(await heading.evaluate(el => el === document.activeElement));
+              await openDrawer(page);
               assert.equal(await faqButton.getAttribute("aria-current"), "page");
               assert.equal(await nav.locator("[aria-current]").count(), 1);
+              const closeBtn = page.getByRole("button", { name: "Close navigation menu" });
+              if (await closeBtn.isVisible()) {
+                await closeBtn.click();
+                const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Closing drawer restores focus to Menu button");
+                await menuBtn.click();
+                await page.keyboard.press("Escape");
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Escape restores focus to Menu button");
+              }
               await page.getByText("Where is the regional office?", { exact: true }).waitFor();
               await fit(page);
               for (const name of ["Unanswered questions", "Integration", "Settings"]) {
+                await openDrawer(page);
                 await nav.getByRole("button", { name, exact: true }).click();
-                await context(page, longName);
                 assert.equal(await heading.textContent(), name);
                 assert.ok(await heading.evaluate(el => el === document.activeElement));
+                await context(page, longName);
+                await openDrawer(page);
                 assert.equal(await nav.getByRole("button", { name, exact: true }).getAttribute("aria-current"), "page");
+                const close = page.getByRole("button", { name: "Close navigation menu" });
+                if (await close.isVisible()) await close.click();
                 if (name === "Settings") await page.getByLabel("Accent color").waitFor();
                 await fit(page);
               }
+              await openDrawer(page);
               await page.getByRole("button", { name: "New project", exact: true }).click();
               assert.ok(await page.getByLabel("New project name").evaluate(el => el === document.activeElement));
               await fit(page);
@@ -221,7 +273,8 @@ test("project-list and count recovery, no redundant reads, and guarded project s
   await page.getByRole("alert").filter({ hasText: "Could not load projects" }).waitFor();
   await page.getByRole("button", { name: "Retry loading projects" }).click();
   await page.getByText("Loading project counts…", { exact: true }).waitFor();
-  const picker = page.getByLabel("Website project");
+  await openDrawer(page);
+  const picker = page.getByRole("button", { name: "Website project" });
   await picker.focus();
   assert.equal(await page.locator(".overview-counts").count(), 0);
   loading.resolve();
@@ -229,7 +282,10 @@ test("project-list and count recovery, no redundant reads, and guarded project s
   assert.ok(await picker.evaluate(el => el === document.activeElement), "Background loading must not move focus");
   const initialReads = reads.length;
   const nav = page.getByRole("navigation", { name: "Project sections" });
-  const open = name => nav.getByRole("button", { name, exact: true }).click();
+  const open = async name => {
+    await openDrawer(page);
+    await nav.getByRole("button", { name, exact: true }).click();
+  };
   await open("FAQs");
   const question = page.getByLabel("New FAQ question");
   await question.fill("Unfinished question");
@@ -241,16 +297,17 @@ test("project-list and count recovery, no redundant reads, and guarded project s
     assert.match(dialog.message(), /unfinished edits/i);
     await dialog.dismiss();
   });
-  await picker.selectOption("regional");
-  assert.equal(await picker.inputValue(), "default");
+  await selectProject(page, "regional");
+  assert.equal(await projectId(page), "default");
   assert.equal(await question.inputValue(), "Unfinished question");
   assert.equal(reads.length, initialReads);
   page.once("dialog", async dialog => {
     assert.match(dialog.message(), /unfinished edits/i);
     await dialog.accept();
   });
-  await picker.selectOption("regional");
+  await selectProject(page, "regional");
   await context(page, longName);
+  await openDrawer(page);
   assert.equal(await nav.getByRole("button", { name: "FAQs" }).getAttribute("aria-current"), "page");
   await open("Overview");
   const alert = page.getByRole("alert").filter({ hasText: "Could not load project counts" });

@@ -32,7 +32,10 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
 
   return (
     <form className="card admin-login" aria-labelledby="sign-in-heading" onSubmit={handleLogin}>
-      <h2 id="sign-in-heading">Admin sign in</h2>
+      <div className="admin-login-head">
+        <h2 id="sign-in-heading">Sign in to IntelliFAQ</h2>
+        <p>Manage website projects, published FAQs, and widget settings.</p>
+      </div>
       <label>
         Username
         <input name="username" autoComplete="username" required onChange={clearFeedback} />

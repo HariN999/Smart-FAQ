@@ -68,21 +68,32 @@ export default function WidgetSettings({ projectId, token, onAuthError }) {
     }
   }
 
-  return <section className="embed-snippet" aria-label="Widget settings">
-    <h3>Widget settings</h3>
-    {form ? <form onSubmit={save}>
-      <fieldset disabled={saving}>
+  const dirty = Boolean(form && saved && JSON.stringify(form) !== JSON.stringify(saved));
+  return <section className="embed-snippet settings-panel" aria-label="Widget settings">
+    <div className="settings-panel-head">
+      <div>
+        <h3>Widget settings</h3>
+        <p className="settings-sub">Changes take effect on host websites after saving and reloading the widget.</p>
+      </div>
+      {form && <span className={`publication-badge ${dirty ? "is-draft" : "is-published"}`}>
+        {dirty ? "Unsaved changes" : "Saved"}
+      </span>}
+    </div>
+    {form ? <form className="settings-grid" onSubmit={save}>
+      <fieldset disabled={saving} className="settings-fields">
         <label>Widget title<input className="input" value={form.title} maxLength={80} placeholder="Use default title" onChange={(e) => change("title", e.target.value)} /></label>
         <label>Accent color<input type="color" value={form.accent} onChange={(e) => change("accent", e.target.value)} /></label>
         <label>Welcome message<textarea value={form.welcome} maxLength={300} placeholder="Use default greeting" onChange={(e) => change("welcome", e.target.value)} /></label>
         <label>Suggested questions (one per line)<textarea rows={4} value={form.suggestions} onChange={(e) => change("suggestions", e.target.value)} /></label>
-        <button type="submit" className="button faq-secondary">{saving ? "Saving…" : "Save settings"}</button>
-        <button type="button" className="button faq-secondary" onClick={() => { setForm(saved); setStatus("Restored saved settings."); }}>Discard edits</button>
+        <div className="faq-actions">
+          <button type="submit" className="button">{saving ? "Saving…" : "Save settings"}</button>
+          <button type="button" className="button faq-secondary" disabled={!dirty} onClick={() => { setForm(saved); setStatus("Restored saved settings."); }}>Discard edits</button>
+        </div>
       </fieldset>
-      <section aria-label="Live widget preview">
+      <section className="settings-preview" aria-label="Live widget preview">
         <h3>Live widget preview</h3>
         <p>Only you can see these edits until you save. Search is disabled in the preview.</p>
-        <iframe title="Inline FAQ preview" ref={frame} src={previewUrl.href} onLoad={updatePreview} width="100%" height="300" />
+        <iframe title="Inline FAQ preview" ref={frame} src={previewUrl.href} onLoad={updatePreview} width="100%" height="340" />
       </section>
     </form> : status ? <button onClick={() => { setStatus(""); setAttempt(attempt + 1); }}>Retry</button> : <p>Loading settings…</p>}
     <p role="status">{status}</p>
