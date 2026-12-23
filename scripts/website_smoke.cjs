@@ -14,6 +14,7 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push("console: " + msg.text()); });
   page.on("response", res => { if (res.status() >= 400) errors.push(res.status() + " " + res.url()); });
   const output = process.env.WEBSITE_SCREENSHOTS;
   if (output) await mkdir(output, { recursive: true });
@@ -23,16 +24,20 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
   async function fits() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), page.url());
   }
-  for (const width of [1280, 768, 390, 320]) {
+  for (const width of [1440, 1280, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 860 });
     for (const theme of ["light", "dark"]) {
       await page.goto(origin);
       await page.locator('[data-theme-choice="' + theme + '"]').click();
       await fits();
+      assert.deepEqual(await page.locator("header nav.site-nav a").allTextContents(), ["Home", "Docs", "Demo", "GitHub"]);
+      assert.equal(await page.locator('header nav.site-nav a[aria-current="page"]').textContent(), "Home");
       await capture("home-" + width + "-" + theme);
       await page.getByRole("link", { name: "Get started", exact: true }).click();
       await page.getByRole("heading", { level: 1, name: "Quick Start" }).waitFor();
       assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
+      assert.deepEqual(await page.locator("header nav.site-nav a").allTextContents(), ["Home", "Docs", "Demo", "GitHub"]);
+      assert.equal(await page.locator('header nav.site-nav a[aria-current="page"]').textContent(), "Docs");
       await fits();
       await capture("quick-start-" + width + "-" + theme);
       await page.goto(origin + "/docs/#api-reference");
@@ -97,6 +102,32 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
   await page.getByText("No confident match in this project").waitFor();
   await page.getByRole("button", { name: "Copy code" }).click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), (await page.locator("#hero-snippet").textContent()).trim());
+  // Skip link, favicon, and Admin Dashboard Showcase tabs (click + keyboard + images)
+  assert.equal(await page.locator("a.skip-link").getAttribute("href"), "#main-content");
+  assert.equal(await page.locator('link[rel="icon"]').count(), 1);
+  const showcaseTabs = page.locator('.showcase-tabs [role="tab"]');
+  assert.equal(await showcaseTabs.count(), 3);
+  await showcaseTabs.nth(0).focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await showcaseTabs.nth(1).getAttribute("aria-selected"), "true");
+  await page.keyboard.press("End");
+  assert.equal(await showcaseTabs.nth(2).getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Home");
+  assert.equal(await showcaseTabs.nth(0).getAttribute("aria-selected"), "true");
+  for (let i = 0; i < 3; i++) {
+    await showcaseTabs.nth(i).click();
+    const img = page.locator(".showcase-panel:not([hidden]) img");
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(el => el.complete ? null : new Promise(r => { el.addEventListener("load", r, { once: true }); el.addEventListener("error", r, { once: true }); }));
+    assert.equal(await img.evaluate(el => el.naturalWidth), 1200, "showcase image " + i);
+  }
+  // System theme follows OS preference and reduced-motion disables smooth scrolling
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.locator('[data-theme-choice="system"]').click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   for (const link of await page.locator("a").evaluateAll(els => els.map(el => el.href))) {
     const url = new URL(link);
     if (url.origin !== origin) { assert.equal(url.hostname, "github.com"); continue; }

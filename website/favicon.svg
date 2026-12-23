@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="IntelliFAQ">
+  <rect width="32" height="32" rx="7" fill="#1a4d52"/>
+  <rect x="8" y="10" width="16" height="3" rx="1.5" fill="#ffffff"/>
+  <rect x="8" y="16" width="12" height="3" rx="1.5" fill="#ffffff" fill-opacity="0.88"/>
+  <rect x="8" y="22" width="8" height="2.5" rx="1.25" fill="#ffffff" fill-opacity="0.68"/>
+</svg>

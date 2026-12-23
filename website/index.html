@@ -5,15 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IntelliFAQ — Intelligent FAQs. Your answers. Your data.</title>
   <meta name="description" content="Open-source, self-hosted semantic FAQ platform. Install once, manage multiple isolated projects, and embed anywhere with no paid AI API required.">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IntelliFAQ — Intelligent FAQs. Your answers. Your data.">
+  <meta property="og:description" content="Open-source, self-hosted semantic FAQ platform. Install once, manage multiple isolated projects, and embed anywhere with no paid AI API required.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
   <script src="./theme.js"></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="wordmark" href="./">IntelliFAQ</a>
       <nav class="site-nav" aria-label="Primary">
+        <a href="./" aria-current="page">Home</a>
         <a href="./docs/">Docs</a>
         <a href="#demo">Demo</a>
         <a href="https://github.com/HariN999/IntelliFAQ">GitHub</a>
@@ -32,7 +41,7 @@
     </div>
   </header>
 
-  <main class="site-main">
+  <main id="main-content" class="site-main" tabindex="-1">
     <section class="hero" aria-label="Overview">
       <div>
         <h1>Intelligent FAQs.<br>Your answers. Your data.</h1>
@@ -68,7 +77,7 @@
               <span class="badge badge-ok" id="demo-badge">Matched published FAQ</span>
               <span class="demo-answer-proj" id="demo-proj-label">docs</span>
             </div>
-            <h3 id="demo-q">Can I back up and migrate my FAQs?</h3>
+            <h2 id="demo-q" class="demo-q">Can I back up and migrate my FAQs?</h2>
             <p id="demo-a">Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.</p>
           </div>
         </section>
@@ -105,6 +114,33 @@
           <h3>No mandatory paid AI APIs</h3>
           <p>CPU inference runs locally inside the container with zero per-query fees or external LLM keys.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="band" id="dashboard" aria-labelledby="showcase-heading">
+      <h2 id="showcase-heading">One dashboard. Every website.</h2>
+      <p class="band-lead">Manage approved FAQs, review unanswered questions, and customize widgets across multiple websites from a single workspace.</p>
+      <div class="showcase">
+        <div class="showcase-tabs" role="tablist" aria-label="Administrator workflows">
+          <button type="button" role="tab" id="tab-faqs" aria-selected="true" aria-controls="panel-faqs" tabindex="0">FAQ management</button>
+          <button type="button" role="tab" id="tab-inbox" aria-selected="false" aria-controls="panel-inbox" tabindex="-1">Unanswered inbox</button>
+          <button type="button" role="tab" id="tab-widget" aria-selected="false" aria-controls="panel-widget" tabindex="-1">Widget integration</button>
+        </div>
+
+        <figure class="showcase-panel" id="panel-faqs" role="tabpanel" aria-labelledby="tab-faqs">
+          <img src="./docs/assets/faqs-management.png" width="1200" height="760" loading="lazy" alt="IntelliFAQ FAQs screen showing draft creation, search, status filtering, and published entries">
+          <figcaption>Write drafts privately, filter by publication status, and publish approved answers when ready. <a href="./docs/#faqs">FAQ guide →</a></figcaption>
+        </figure>
+
+        <figure class="showcase-panel" id="panel-inbox" role="tabpanel" aria-labelledby="tab-inbox" hidden>
+          <img src="./docs/assets/unanswered-inbox.png" width="1200" height="760" loading="lazy" alt="IntelliFAQ unanswered-questions inbox showing grouped visitor questions with draft, link, and dismiss actions">
+          <figcaption>Repeated unmatched questions are grouped by project so you can draft new FAQs, link existing ones, or dismiss them. <a href="./docs/#inbox">Inbox guide →</a></figcaption>
+        </figure>
+
+        <figure class="showcase-panel" id="panel-widget" role="tabpanel" aria-labelledby="tab-widget" hidden>
+          <img src="./docs/assets/integration-inline.png" width="1200" height="760" loading="lazy" alt="IntelliFAQ Integration screen showing widget customization controls and a live inline FAQ embed preview">
+          <figcaption>Customize title, accent, greeting, and suggestions while previewing both <a href="./docs/#floating-widget">floating</a> and <a href="./docs/#inline-widget">inline</a> embeds with stable snippets.</figcaption>
+        </figure>
       </div>
     </section>
 
