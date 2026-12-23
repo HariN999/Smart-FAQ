@@ -23,7 +23,7 @@ test("FAQ filters combine text and publication state within one project", async 
   await page.getByRole("heading", { name: "Support", exact: true }).waitFor();
   await page.getByRole("button", { name: "Manage FAQs" }).click();
   await page.getByText("No FAQs yet. Add your first one above!").waitFor();
-  const button = name => page.getByRole("button", { name, exact: true });
+  const button = name => page.getByRole("button", { name: ["Publish", "Unpublish", "Edit", "Delete"].includes(name) ? new RegExp("^" + name + " FAQ:") : name, exact: true });
   const count = (shown, total) => page.getByText(`Showing ${shown} of ${total} FAQs`, { exact: true }).waitFor();
   async function add(question, answer) {
     await page.getByLabel("New FAQ question").fill(question);
@@ -47,7 +47,9 @@ test("FAQ filters combine text and publication state within one project", async 
   await count(2, 2);
   await search.press("Tab");
   assert.equal(await filter.evaluate(el => el === document.activeElement), true);
-  await filter.press("End");
+  // Native select typeahead also works on macOS, where End does not change the selection.
+  await filter.press("d");
+  assert.equal(await filter.inputValue(), "draft");
   await count(1, 2);
   await page.getByText("When can I call?", { exact: true }).waitFor();
   await filter.selectOption("published");

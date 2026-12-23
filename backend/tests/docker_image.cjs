@@ -18,7 +18,7 @@ test("packaged dashboard publishes an answer for the visitor page and both embed
   await page.getByLabel("New FAQ question").fill(question);
   await page.getByLabel("New FAQ answer").fill(answer);
   await page.getByRole("button", { name: /Add FAQ/ }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).click();
   await page.getByRole("button", { name: "Get floating widget script" }).click();
   const snippet = page.locator("textarea[readonly]:visible");
   const floating = await snippet.inputValue();

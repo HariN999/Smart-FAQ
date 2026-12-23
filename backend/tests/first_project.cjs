@@ -27,12 +27,12 @@ test("a first-time admin can resume a draft, publish it and copy the project scr
   await page.getByLabel("New FAQ question").fill("When do you open?");
   await page.getByLabel("New FAQ answer").fill("We open at nine.");
   await page.getByRole("button", { name: /Add FAQ/ }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).waitFor();
+  await page.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).waitFor();
 
   await page.reload();
   await overview.getByText(/Your drafts are saved/).waitFor();
   await overview.getByRole("button", { name: "Manage FAQs" }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: /^Publish(?: FAQ)?:/ }).click();
   const next = page.getByRole("button", { name: "Get floating widget script" });
   await next.scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

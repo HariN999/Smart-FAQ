@@ -44,7 +44,7 @@ curl --cacert "$SMARTFAQ_STAGING_DIR/server-ca.crt" \
   --resolve admin.faq.localhost:8443:127.0.0.1 https://admin.faq.localhost:8443/admin/projects
 ~~~
 
-The last request should return 401 until authenticated. Create a project and publish a FAQ in the dashboard. Embed the generated floating or inline snippet on an independent test website using the public hostname. Replace the origin in the generated snippet with https://faq.localhost:8443 when copying it from the administrator hostname. Public widget responses allow independent origins. If the website has a Content Security Policy, allow the IntelliFAQ origin in script-src, style-src, frame-src and connect-src as appropriate. Each test client must trust the local server CA.
+The last request should return 401 until authenticated. Create a project and publish a FAQ in the dashboard. Embed the generated floating or inline snippet on an independent test website using the public hostname. Staging Compose supplies the public widget origin using the published staging port. Both generated snippets use that origin. The dashboard preview and authenticated API requests continue to use the administrator address. Public widget responses allow independent origins. If the website has a Content Security Policy, allow the IntelliFAQ origin in script-src, style-src, frame-src and connect-src as appropriate. Each test client must trust the local server CA.
 
 ## Boundaries
 

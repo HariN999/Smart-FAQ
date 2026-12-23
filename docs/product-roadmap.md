@@ -18,7 +18,7 @@ The final product must have:
 - Secure infrastructure.
 - Genuine multi-project integrations.
 - A welcoming open-source contribution experience.
-- A verified stable v1.0.0 release.
+- A verified future stable release.
 
 The objective is not merely to close issues, merge pull requests or pass automated tests.
 
@@ -342,7 +342,7 @@ Do not introduce mandatory telemetry, cloud accounts or centralized runtime serv
 
 A managed IntelliFAQ cloud service may be considered separately in the future.
 
-It is not part of v1.0.0.
+It is outside the scope of the planned stable release.
 
 Do not implement subscription billing, mandatory registration, cloud tenancy or managed hosting features under this roadmap.
 
@@ -484,7 +484,7 @@ Do not claim independent human acceptance based solely on agent-generated tests 
 
 Do not create stable release tags.
 
-Do not publish v1.0.0.
+Release publication requires separate approval.
 
 Do not deploy publicly.
 
@@ -1266,7 +1266,7 @@ Document failures, limitations and unresolved risks.
 
 ---
 
-## 22. Phase D12 — v1.0.0 release readiness
+## 22. Phase D12 — stable release readiness
 
 Prepare a final release-readiness report.
 
@@ -1291,7 +1291,7 @@ Required release gates:
 - Verified release artifacts.
 - Approved release notes.
 
-Do not automatically publish v1.0.0.
+Publication of a future stable release requires explicit approval.
 
 Do not create release tags before authorization.
 

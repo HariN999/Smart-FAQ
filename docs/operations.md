@@ -286,6 +286,8 @@ port in your browser). Restart the backend after changing the setting. Invalid
 origins and wildcards are rejected. Do not add visitor website origins here.
 The dashboard must also be configured to point to the API origin.
 
+For split-host installations, set `INTELLIFAQ_PUBLIC_WIDGET_ORIGIN` in the backend runtime environment to the canonical public HTTPS origin, for example `https://faq.example.org`. Restart the app and reload the dashboard. This setting changes the addresses in the floating and inline snippets. Leave it unset for a shared host to keep using the configured service URL. Operators must configure DNS, TLS and the public proxy route allowlist separately. Existing snippets on other websites must be recopied if their hostname changes.
+
 Admin routes use bearer authentication. CORS controls browser access to
 responses and does not authenticate callers or prevent direct HTTP requests.
 Public ask, widget assets and public widget settings remain available to

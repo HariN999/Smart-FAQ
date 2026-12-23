@@ -266,3 +266,32 @@ test("project-list and count recovery, no redundant reads, and guarded project s
   assert.equal(await page.getByText("When does support open?", { exact: true }).count(), 0);
   await fit(page);
 });
+
+test("inline and floating snippets use the public origin while admin requests stay on the service", async t => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  for (const publicOrigin of [null, "https://public.example:8443"]) {
+    const page = await browser.newPage();
+    const unexpectedRequests = [];
+    page.on("request", req => {
+      if (new URL(req.url()).origin !== after) unexpectedRequests.push(req.url());
+    });
+    await fixture(page, after);
+    if (publicOrigin) {
+      await page.route(after + "/admin/projects", route => route.fulfill({
+        json: projects.map(project => ({ ...project, public_widget_origin: publicOrigin })),
+      }));
+    }
+    await login(page, after);
+    await page.getByRole("navigation").getByRole("button", { name: "Integration" }).click();
+    for (const mode of ["floating", "inline"]) {
+      await page.getByLabel("Display").selectOption(mode);
+      const code = await page.getByRole("region", { name: "Integration", exact: true }).getByRole("textbox").inputValue();
+      const src = new URL(code.match(/src="([^"]+)"/)[1]);
+      assert.equal(src.origin, publicOrigin || after);
+      assert.equal(src.pathname, mode === "inline" ? "/widget/" : "/widget/loader.js");
+    }
+    assert.deepEqual(unexpectedRequests, []);
+    await page.close();
+  }
+});

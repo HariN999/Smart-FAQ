@@ -7,7 +7,7 @@ IntelliFAQ is a full-stack AI application that allows users to ask natural-langu
 
 Built using **FastAPI, React, MongoDB, and SentenceTransformers**, the system analyzes the meaning of user queries through embeddings and returns the most relevant FAQ answer with a confidence score.
 
-See the [development roadmap](ROADMAP.md) for milestone status and v1.0.0 release criteria.
+See the [development roadmap](ROADMAP.md) for milestone status and future release criteria.
 
 ---
 

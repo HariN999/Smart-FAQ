@@ -35,6 +35,14 @@ class AdminProjectTests(AdminApiCase):
         self.assertEqual(self.db.projects.count_documents({}), 1)
         self.assertEqual(self.db.faqs.count_documents({}), 1)
 
+    def test_split_host_origin_is_dashboard_metadata_only(self):
+        with patch.object(self.api, "PUBLIC_WIDGET_ORIGIN", "https://public.example"):
+            created = self.client.post("/admin/projects", headers=self.headers, json={"name": "Docs"}).json()
+            self.assertEqual(created["public_widget_origin"], "https://public.example")
+            self.assertEqual(self.client.get("/admin/projects", headers=self.headers).json(), [created])
+            self.assertNotIn("public_widget_origin", self.db.projects.find_one({"_id": created["_id"]}))
+            self.assertEqual(self.client.get("/admin/projects").status_code, 401)
+
     def test_identical_questions_are_isolated_across_all_admin_operations(self):
         question = "How do I get started?"
         records = []

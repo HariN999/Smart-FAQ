@@ -150,7 +150,7 @@ test("before/after admin screenshots and accessible visual foundations", async t
           await search.focus();
           await search.press("Tab");
           await visibleFocus(page.getByLabel("Publication status"));
-          await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+          await page.getByRole("button", { name: /^Edit(?: FAQ)?:/ }).first().click();
           await withinPage(page);
           await page.getByLabel("Question", { exact: true }).focus();
           await page.keyboard.press("Tab");
