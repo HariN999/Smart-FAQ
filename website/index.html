@@ -37,7 +37,7 @@
       <div>
         <h1>Intelligent FAQs.<br>Your answers. Your data.</h1>
         <p class="hero-lead">
-          Turn your FAQs into a fast semantic search experience. Self-host once, manage multiple isolated websites in one place, and embed anywhere without paid AI APIs.
+          Turn your FAQs into a fast semantic search experience. Self-host once, manage multiple websites in one place, and embed anywhere.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="./docs/#quick-start">Get started</a>
@@ -46,34 +46,35 @@
         <p class="hero-meta">Open source (MIT) · Self-hosted · No paid AI API required</p>
       </div>
 
-      <section class="demo-card" id="demo" aria-label="Illustrative FAQ search demo">
-        <div class="demo-head">
-          <span class="badge badge-warn">Illustrative demo</span>
-          <label class="sr-only" for="demo-project">Demo project</label>
-          <select id="demo-project" class="demo-proj-select">
-            <option value="docs">Project: IntelliFAQ Docs</option>
-            <option value="library">Project: Public Library</option>
-          </select>
-        </div>
-
-        <form class="demo-form" id="demo-form">
-          <label class="sr-only" for="demo-input">Ask a demo question</label>
-          <input id="demo-input" class="demo-input" type="text" value="How do I move my FAQs to another server?" placeholder="Ask a question…">
-          <button class="btn btn-primary" type="submit">Ask</button>
-        </form>
-
-        <div class="demo-suggestions" id="demo-suggestions" aria-label="Example questions"></div>
-
-        <div class="demo-answer" role="status" aria-live="polite">
-          <div class="demo-answer-head">
-            <span class="badge badge-ok" id="demo-badge">Matched published FAQ</span>
-            <span class="demo-answer-proj" id="demo-proj-label">docs</span>
+      <div class="demo-col">
+        <section class="demo-card" id="demo" aria-label="Illustrative FAQ search demo">
+          <div class="demo-head">
+            <span class="badge badge-warn">Illustrative demo</span>
+            <label class="sr-only" for="demo-project">Demo project</label>
+            <select id="demo-project" class="demo-proj-select">
+              <option value="docs">Project: IntelliFAQ Docs</option>
+              <option value="library">Project: Public Library</option>
+            </select>
           </div>
-          <h3 id="demo-q">Can I back up and migrate my FAQs?</h3>
-          <p id="demo-a">Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.</p>
-        </div>
-        <p class="demo-note">Client-side illustrative keyword preview only. Self-hosted IntelliFAQ runs local <code>all-MiniLM-L6-v2</code> semantic embeddings against your own MongoDB.</p>
-      </section>
+
+          <form class="demo-form" id="demo-form">
+            <label class="sr-only" for="demo-input">Ask a demo question</label>
+            <input id="demo-input" class="demo-input" type="text" value="How do I move my FAQs to another server?" placeholder="Ask a question…">
+            <button class="btn btn-primary" type="submit">Ask</button>
+          </form>
+
+          <div class="demo-answer" role="status" aria-live="polite">
+            <div class="demo-answer-head">
+              <span class="badge badge-ok" id="demo-badge">Matched published FAQ</span>
+              <span class="demo-answer-proj" id="demo-proj-label">docs</span>
+            </div>
+            <h3 id="demo-q">Can I back up and migrate my FAQs?</h3>
+            <p id="demo-a">Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.</p>
+          </div>
+        </section>
+        <div class="demo-suggestions" id="demo-suggestions" aria-label="Example questions"></div>
+        <p class="demo-note">Client-side keyword preview only. Self-hosted IntelliFAQ runs local <code>all-MiniLM-L6-v2</code> embeddings.</p>
+      </div>
     </section>
 
     <section class="band" aria-labelledby="cap-heading">
