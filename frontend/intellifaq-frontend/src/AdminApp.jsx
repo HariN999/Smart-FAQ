@@ -38,25 +38,27 @@ export default function AdminApp() {
   }, []);
 
   const brand = (
-    <div className={`admin-brand${session ? "" : " sign-in-brand"}`}>
-      <div>
-        <h1 className="wordmark">IntelliFAQ</h1>
-        <p>Administration</p>
-      </div>
+    <div className="admin-brand">
+      <h1 className="wordmark">IntelliFAQ</h1>
+      <span className="admin-brand-sub">Admin</span>
     </div>
   );
 
   return (
-    <main className={`app-container${session ? " admin-workspace" : ""}`}>
-      {session ? <AdminPanel brand={brand} themeControl={<ThemeControl />} token={session.token} onLogout={handleLogout} /> : (
+    <div className={session ? "adm-app" : "adm-auth-shell"}>
+      {session ? (
+        <AdminPanel brand={brand} themeControl={<ThemeControl />} token={session.token} onLogout={handleLogout} />
+      ) : (
         <>
-          <header className="sign-in-topbar">
+          <header className="adm-auth-topbar">
             {brand}
             <ThemeControl />
           </header>
-          <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
+          <main className="adm-auth-main">
+            <AdminLogin onLogin={handleLogin} sessionMessage={sessionMessage} onDismissSessionMessage={clearSessionMessage} />
+          </main>
         </>
       )}
-    </main>
+    </div>
   );
 }

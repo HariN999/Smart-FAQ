@@ -3,13 +3,30 @@
 export const THEME_STORAGE_KEY = "intellifaq.theme";
 export const THEME_PREFERENCES = ["system", "light", "dark"];
 
+function defaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function defaultMatchMedia() {
+  try {
+    return globalThis.matchMedia ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeThemePreference(value) {
   return THEME_PREFERENCES.includes(value) ? value : "system";
 }
 
-export function readThemePreference(storage = globalThis.localStorage) {
+export function readThemePreference(storage) {
   try {
-    return normalizeThemePreference(storage?.getItem(THEME_STORAGE_KEY));
+    const target = arguments.length ? storage : defaultStorage();
+    return normalizeThemePreference(target?.getItem(THEME_STORAGE_KEY));
   } catch {
     return "system";
   }
@@ -21,23 +38,20 @@ export function resolveTheme(preference, systemPrefersDark = false) {
   return normalized;
 }
 
-function systemPrefersDark(matchMediaFn = globalThis.matchMedia) {
+function systemPrefersDark(matchMediaFn) {
   try {
-    return Boolean(matchMediaFn?.("(prefers-color-scheme: dark)")?.matches);
+    const fn = arguments.length ? matchMediaFn : defaultMatchMedia();
+    return Boolean(fn?.("(prefers-color-scheme: dark)")?.matches);
   } catch {
     return false;
   }
 }
 
-export function applyThemePreference(
-  preference,
-  {
-    root = globalThis.document?.documentElement,
-    storage = globalThis.localStorage,
-    matchMediaFn = globalThis.matchMedia,
-    persist = true,
-  } = {},
-) {
+export function applyThemePreference(preference, options = {}) {
+  const root = "root" in options ? options.root : globalThis.document?.documentElement;
+  const storage = "storage" in options ? options.storage : defaultStorage();
+  const matchMediaFn = "matchMediaFn" in options ? options.matchMediaFn : defaultMatchMedia();
+  const persist = "persist" in options ? options.persist : true;
   const normalized = normalizeThemePreference(preference);
   const resolved = resolveTheme(normalized, systemPrefersDark(matchMediaFn));
   if (root?.dataset) {
@@ -58,13 +72,15 @@ export function applyThemePreference(
 }
 
 export function initTheme(options = {}) {
-  return applyThemePreference(readThemePreference(options.storage), { ...options, persist: false });
+  const storage = "storage" in options ? options.storage : defaultStorage();
+  return applyThemePreference(readThemePreference(storage), { ...options, storage, persist: false });
 }
 
-export function subscribeSystemTheme(onChange, matchMediaFn = globalThis.matchMedia) {
+export function subscribeSystemTheme(onChange, matchMediaFn) {
   let media;
   try {
-    media = matchMediaFn?.("(prefers-color-scheme: dark)");
+    const fn = arguments.length >= 2 ? matchMediaFn : defaultMatchMedia();
+    media = fn?.("(prefers-color-scheme: dark)");
   } catch {
     return () => {};
   }
