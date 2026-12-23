@@ -115,13 +115,21 @@ test("before/after admin screenshots and accessible visual foundations", async t
         if (version === "after") {
           await withinPage(page);
           await page.keyboard.press("Tab");
+          await visibleFocus(page.getByRole("button", { name: "System theme" }));
+          await page.keyboard.press("Tab");
+          await visibleFocus(page.getByRole("button", { name: "Light theme" }));
+          await page.keyboard.press("Tab");
+          await visibleFocus(page.getByRole("button", { name: "Dark theme" }));
+          await page.keyboard.press("Tab");
           await visibleFocus(username);
           await contrast(page);
           await page.keyboard.press("Tab");
           await visibleFocus(password);
           await page.keyboard.press("Tab");
           await visibleFocus(page.getByRole("button", { name: "Sign in" }));
-          assert.equal(await page.locator(".admin-brand img").evaluate(el => el.complete && el.naturalWidth > 0), true);
+          // Approved Concept D branding is text-only (no logo, IF monogram, or decorative mark).
+          assert.equal(await page.locator(".admin-brand img").count(), 0);
+          assert.equal(await page.locator(".admin-brand").getByRole("heading", { name: "IntelliFAQ" }).isVisible(), true);
           assert.equal(await page.evaluate(() => document.fonts.size), 0, "No downloaded fonts");
         }
         await username.fill("fixture-admin");
@@ -208,4 +216,63 @@ test("fixture authentication feedback remains accessible and recovers", async t 
   assert.equal(await expiry.count(), 0);
   await page.getByText("Forgot credentials?").click();
   assert.ok(await page.getByRole("link", { name: "administrator recovery guide" }).isVisible());
+});
+
+test("Concept D appearance modes, persistence, OS sync, header-only control and independent widget accent", async t => {
+  assert.ok(after, "Set FOUNDATIONS_AFTER_URL");
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light", reducedMotion: "reduce" });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const external = [];
+  await fixture(page, after, external);
+
+  // Header-only appearance control, text-only branding, System follows OS changes.
+  await page.goto(after + "/admin/");
+  await page.getByLabel("Username").waitFor();
+  assert.equal(await page.locator("header .theme-seg").count(), 1);
+  assert.equal(await page.locator("footer .theme-seg").count(), 0);
+  assert.equal(await page.locator(".admin-brand img").count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.themePreference), "system");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+
+  // Explicit dark override persists across reload and is applied before React finishes mounting on DOMContentLoaded.
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  assert.equal(await page.getByRole("button", { name: "Dark theme" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate(() => localStorage.getItem("intellifaq.theme")), "dark");
+  assert.equal(await page.evaluate(() => localStorage.getItem("token")), null);
+  await contrast(page);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.themePreference), "dark");
+  await page.getByLabel("Username").waitFor();
+
+  // Explicit light override is also unaffected by OS dark mode.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("button", { name: "Light theme" }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+  assert.equal(await page.evaluate(() => localStorage.getItem("intellifaq.theme")), "light");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+
+  // Independent customer widget accent remains unchanged while admin uses dark mode.
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await page.goto(after + "/widget/?project_id=default");
+  const widgetAccent = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--faq-accent").trim()
+  );
+  assert.equal(widgetAccent.toLowerCase(), settings.accent.toLowerCase());
+  assert.deepEqual(external, [], "No external requests allowed");
 });
