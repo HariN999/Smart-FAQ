@@ -24,6 +24,13 @@ test("preserves the default-project POST contract and returned published answer"
   assert.deepEqual(JSON.parse(calls[0].options.body), { question: " Where is my account? " });
 });
 
+test("scopes standalone ask requests when an explicit project_id is provided", async t => {
+  const data = { answer: "Project answer.", confidence: 0.91 };
+  const calls = mockFetch(t, () => Response.json(data));
+  assert.deepEqual(await askQuestion("Hours?", "docs"), { ...data, noMatch: false });
+  assert.deepEqual(JSON.parse(calls[0].options.body), { project_id: "docs", question: "Hours?" });
+});
+
 test("uses the existing exact fallback, not a client-side score threshold", async t => {
   let data = { answer: NO_MATCH_ANSWER, confidence: -0.2 };
   mockFetch(t, () => Response.json(data));

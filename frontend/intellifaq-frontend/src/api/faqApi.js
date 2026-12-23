@@ -25,13 +25,14 @@ export function retryAfterDeadline(header, now = Date.now()) {
   return Number.isSafeInteger(deadline) ? Math.max(now, deadline) : null;
 }
 
-export async function askQuestion(question) {
+export async function askQuestion(question, projectId) {
+  const payload = projectId ? { project_id: projectId, question } : { question };
   let response;
   try {
     response = await fetch(`${serviceUrl}/ask`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(payload),
     });
   } catch {
     throw new FaqRequestError("network");

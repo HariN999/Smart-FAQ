@@ -24,7 +24,7 @@ function errorMessage(error, retryAt) {
   }
 }
 
-export default function ChatBox() {
+export default function ChatBox({ projectId = "" } = {}) {
   const [question, setQuestion] = useState("");
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
@@ -58,7 +58,7 @@ export default function ChatBox() {
     setResponse(null);
     setError(null);
     try {
-      setResponse(await askQuestion(question));
+      setResponse(await askQuestion(question, projectId || undefined));
     } catch (failure) {
       setError(failure);
       if (failure.kind === "throttled" && failure.retryAt > Date.now()) {

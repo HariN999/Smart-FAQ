@@ -78,7 +78,10 @@ class AdminProjectTests(AdminApiCase):
                               {"_id": "b", "name": "B"}])
         get = lambda key: self.client.get(f"/projects/{key}/widget-settings")
         url = "/admin/projects/a/widget-settings"
-        defaults = get("b").json()
+        default_response = get("b")
+        self.assertEqual(default_response.headers.get("cache-control"), "no-store")
+        self.assertEqual(default_response.headers.get("x-content-type-options"), "nosniff")
+        defaults = default_response.json()
         self.assertEqual(defaults["suggestions"], [])
         self.assertEqual(defaults["title"], "")
         self.assertNotIn("widget_settings", projects.find_one({"_id": "b"}))

@@ -1,9 +1,10 @@
 :root, :host {
-  --faq-accent: #6044b8;
-  --faq-surface: #fff;
-  --faq-ink: #22212b;
-  --faq-muted: #625f70;
-  --faq-line: #dedde5;
-  --faq-soft: #f3f2f6;
-  --faq-font: system-ui, -apple-system, sans-serif;
+  /* Concept D default for unconfigured widgets; saved project accents always override this. */
+  --faq-accent: #1a4d52;
+  --faq-surface: #ffffff;
+  --faq-ink: #16181a;
+  --faq-muted: #55575b;
+  --faq-line: #e2e2df;
+  --faq-soft: #f4f4f1;
+  --faq-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
