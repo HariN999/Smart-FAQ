@@ -185,13 +185,9 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
               }
             }
             await screenshot("overview");
-            if (version === "before") {
-              await page.getByLabel("Website project").selectOption("regional");
-            } else {
-              await selectProject(page, "regional");
-            }
+            await selectProject(page, "regional");
             await counts(page, [1, 1, 0, 0]);
-            if (version === "after") await openDrawer(page);
+            await openDrawer(page);
             await page.getByRole("heading", { name: longName, exact: true }).waitFor();
             await screenshot("long-project");
             if (version === "after") {
