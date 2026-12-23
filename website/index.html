@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IntelliFAQ — Intelligent FAQs. Your answers. Your data.</title>
+  <meta name="description" content="Open-source, self-hosted semantic FAQ platform. Install once, manage multiple isolated projects, and embed anywhere with no paid AI API required.">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./theme.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="wordmark" href="./">IntelliFAQ</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./docs/">Docs</a>
+        <a href="#demo">Demo</a>
+        <a href="https://github.com/HariN999/IntelliFAQ">GitHub</a>
+      </nav>
+      <div class="theme-seg" role="group" aria-label="Appearance">
+        <button type="button" data-theme-choice="system" aria-label="System theme" aria-pressed="true" title="System">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        </button>
+        <button type="button" data-theme-choice="light" aria-label="Light theme" aria-pressed="false" title="Light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button type="button" data-theme-choice="dark" aria-label="Dark theme" aria-pressed="false" title="Dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <section class="hero" aria-label="Overview">
+      <div>
+        <h1>Intelligent FAQs.<br>Your answers. Your data.</h1>
+        <p class="hero-lead">
+          Turn your FAQs into a fast semantic search experience. Self-host once, manage multiple isolated websites in one place, and embed anywhere without paid AI APIs.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./docs/#quick-start">Get started</a>
+          <a class="btn" href="#demo">Try demo</a>
+        </div>
+        <p class="hero-meta">Open source (MIT) · Self-hosted · No paid AI API required</p>
+      </div>
+
+      <section class="demo-card" id="demo" aria-label="Illustrative FAQ search demo">
+        <div class="demo-head">
+          <span class="badge badge-warn">Illustrative demo</span>
+          <label class="sr-only" for="demo-project">Demo project</label>
+          <select id="demo-project" class="demo-proj-select">
+            <option value="docs">Project: IntelliFAQ Docs</option>
+            <option value="library">Project: Public Library</option>
+          </select>
+        </div>
+
+        <form class="demo-form" id="demo-form">
+          <label class="sr-only" for="demo-input">Ask a demo question</label>
+          <input id="demo-input" class="demo-input" type="text" value="How do I move my FAQs to another server?" placeholder="Ask a question…">
+          <button class="btn btn-primary" type="submit">Ask</button>
+        </form>
+
+        <div class="demo-suggestions" id="demo-suggestions" aria-label="Example questions"></div>
+
+        <div class="demo-answer" role="status" aria-live="polite">
+          <div class="demo-answer-head">
+            <span class="badge badge-ok" id="demo-badge">Matched published FAQ</span>
+            <span class="demo-answer-proj" id="demo-proj-label">docs</span>
+          </div>
+          <h3 id="demo-q">Can I back up and migrate my FAQs?</h3>
+          <p id="demo-a">Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.</p>
+        </div>
+        <p class="demo-note">Client-side illustrative keyword preview only. Self-hosted IntelliFAQ runs local <code>all-MiniLM-L6-v2</code> semantic embeddings against your own MongoDB.</p>
+      </section>
+    </section>
+
+    <section class="band" aria-labelledby="cap-heading">
+      <h2 id="cap-heading">Built for predictable answers</h2>
+      <p class="band-lead">Semantic understanding without losing control of what your website says.</p>
+      <div class="cap-grid">
+        <div class="cap-item">
+          <h3>Semantic search, approved answers only</h3>
+          <p>Matches paraphrased questions using local <code>all-MiniLM-L6-v2</code> embeddings and returns only administrator-published FAQs.</p>
+        </div>
+        <div class="cap-item">
+          <h3>Multi-project isolation</h3>
+          <p>Serve separate websites from one installation with strict project boundaries and independent widget settings.</p>
+        </div>
+        <div class="cap-item">
+          <h3>Unanswered-question inbox</h3>
+          <p>Groups repeated unmatched queries so you can draft new FAQs, link existing ones, or dismiss duplicates systematically.</p>
+        </div>
+        <div class="cap-item">
+          <h3>Floating &amp; inline widgets</h3>
+          <p>Customizable launcher or embedded iframe isolated from host-page styles, updated centrally without redeploying your site.</p>
+        </div>
+        <div class="cap-item">
+          <h3>Self-hosted data ownership</h3>
+          <p>Private MongoDB archives and JWT admin authentication with zero mandatory cloud accounts or vendor lock-in.</p>
+        </div>
+        <div class="cap-item">
+          <h3>No mandatory paid AI APIs</h3>
+          <p>CPU inference runs locally inside the container with zero per-query fees or external LLM keys.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="steps-heading">
+      <h2 id="steps-heading">Get started in three steps</h2>
+      <p class="band-lead">Deploy once. Embed once. Manage centrally. Own your data.</p>
+      <div class="steps-grid">
+        <div class="step">
+          <span class="step-num">01</span>
+          <h3>Deploy IntelliFAQ</h3>
+          <p>Self-host with Docker, private MongoDB 8.0, and owner-only administrator environment files.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <h3>Create a project &amp; publish FAQs</h3>
+          <p>Start from a clean zero-project database, write answers as drafts, review them, and publish when ready.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <h3>Embed on any website</h3>
+          <p>Paste the stable floating script or inline iframe snippet once—future FAQ and accent updates apply automatically.</p>
+        </div>
+      </div>
+
+      <div class="code-strip">
+        <div class="code-strip-head">
+          <span class="code-strip-label">Example · floating widget (stable snippet)</span>
+          <div class="code-strip-actions">
+            <span class="copy-msg" id="hero-copy-status" role="status"></span>
+            <button type="button" class="btn" data-copy-target="hero-snippet" data-copy-status="hero-copy-status">Copy code</button>
+            <a class="btn btn-primary" href="./docs/#quick-start">Full installation guide →</a>
+          </div>
+        </div>
+        <pre><code id="hero-snippet">&lt;script async src="https://faq.example.org/widget/loader.js?v=2" data-project-id="YOUR_PROJECT_ID"&gt;&lt;/script&gt;</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-brand">
+        <span class="wordmark">IntelliFAQ</span>
+        <p>Open-source, self-hosted semantic FAQ platform for any website. No subscriptions or paid AI APIs required.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="./">Overview</a></li>
+          <li><a href="#demo">Demo</a></li>
+          <li><a href="./docs/#floating-widget">Integration</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Resources</h3>
+        <ul>
+          <li><a href="./docs/">Documentation</a></li>
+          <li><a href="./docs/#quick-start">Quick Start</a></li>
+          <li><a href="./docs/#api-reference">API Reference</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Open source</h3>
+        <ul>
+          <li><a href="https://github.com/HariN999/IntelliFAQ">GitHub</a></li>
+          <li><a href="https://github.com/HariN999/IntelliFAQ/issues">Report an issue</a></li>
+          <li><a href="https://github.com/HariN999/IntelliFAQ/blob/main/LICENSE">MIT License</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Copyright (c) 2026 Hariharan Narlakanti</span>
+      <span>MIT License · Self-hosted</span>
+    </div>
+  </footer>
+</body>
+</html>
