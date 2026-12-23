@@ -160,6 +160,26 @@
 }
 .docs-callout strong { color: var(--primary); }
 
+.docs-figure {
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+}
+.docs-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.docs-figure figcaption {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .docs-code {
   margin: 14px 0;
   border: 1px solid var(--border);
