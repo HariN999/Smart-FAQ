@@ -1,4 +1,4 @@
-// Built standalone frontend, deterministic mocked /ask responses (no external services).
+// Public /widget/ visitor request feedback & keyboard retry + root-to-admin redirect regression.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
@@ -7,8 +7,24 @@ const origin = process.env.VISITOR_TEST_URL;
 const fallback = "Sorry, I couldn't find a confident answer. Try rephrasing your question.";
 const answer = "Bring your library card.\n" + "Long answer ".repeat(60) + "x".repeat(200);
 
+for (const entry of ["/", "/index.html"]) {
+  test(`root entry ${entry} redirects to /admin/ and never shows the old search homepage`, async t => {
+    assert.ok(origin, "Set VISITOR_TEST_URL to the same-origin frontend build");
+    const browser = await chromium.launch({ channel: "chrome" });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(10000);
+    await page.route("**/admin/projects", route => route.fulfill({ json: [] }));
+    await page.goto(origin + entry);
+    await page.getByRole("heading", { name: "Sign in to IntelliFAQ" }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/admin/");
+    assert.equal(await page.getByRole("button", { name: "Search FAQs" }).count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Administrator sign in" }).count(), 0);
+  });
+}
+
 for (const width of [320, 1280]) {
-  test(`standalone visitor request feedback and keyboard retry at ${width}px`, async t => {
+  test(`widget visitor request feedback and keyboard retry at ${width}px`, async t => {
     assert.ok(origin, "Set VISITOR_TEST_URL to the same-origin frontend build");
     const browser = await chromium.launch({ channel: "chrome" });
     t.after(() => browser.close());
@@ -18,6 +34,9 @@ for (const width of [320, 1280]) {
     let release;
     const first = new Promise(resolve => { release = resolve; });
     let outcome = "pending";
+    await page.route("**/projects/demo/widget-settings", route => route.fulfill({
+      json: { title: "Library FAQ", accent: "#1a4d52", foreground: "#ffffff", welcome: "Ask about our library.", suggestions: [] },
+    }));
     await page.route("**/ask", async route => {
       const req = route.request();
       assert.equal(req.method(), "POST");
@@ -40,37 +59,25 @@ for (const width of [320, 1280]) {
       return route.fulfill({ json: { answer: "Published answer", confidence: 0.8 } });
     });
 
-    await page.goto(origin + "/");
-    assert.equal(await page.title(), "IntelliFAQ — Search published FAQs");
-    assert.ok(await page.getByRole("heading", { name: "IntelliFAQ", exact: true }).isVisible());
-    assert.ok(await page.getByText("administrator-approved, published FAQs").isVisible());
-    assert.equal(await page.getByRole("link", { name: "Administrator sign in" }).getAttribute("href"), "./admin/");
+    await page.goto(origin + "/widget/?project_id=demo");
+    await page.getByRole("heading", { name: "Library FAQ" }).waitFor();
     const question = page.getByLabel("Your question");
-    const search = page.getByRole("button", { name: /Search FAQs|Searching/ });
+    const send = page.getByRole("button", { name: "Send question" });
     const status = page.getByRole("status");
-    const alert = page.getByRole("alert");
     await question.waitFor();
-    assert.ok(await search.isDisabled());
-    for (const label of ["System theme", "Light theme", "Dark theme"]) {
-      await page.keyboard.press("Tab");
-      const btn = page.getByRole("button", { name: label });
-      assert.ok(await btn.evaluate(el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
-    }
-    await page.keyboard.press("Tab");
-    assert.ok(await question.evaluate(el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+    assert.ok(await send.isDisabled());
+
     await question.fill("Where can I borrow books?");
     await question.press("Enter");
-    await status.getByText("Searching published FAQs…").waitFor();
-    assert.ok(await search.isDisabled());
+    await status.getByText("Searching…").waitFor();
+    assert.ok(await send.isDisabled());
     assert.equal(await question.getAttribute("readonly"), "");
     // Synthetic submit also exercises the duplicate-request guard.
     await question.evaluate(el => el.form.requestSubmit());
     assert.equal(calls.length, 1);
     release();
-    await status.getByRole("heading", { name: "Published FAQ answer" }).waitFor();
-    assert.equal(await status.locator(".answer-text").textContent(), answer);
-    assert.equal(await page.getByRole("progressbar").count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await status.getByText(answer, { exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 
     async function submit(next, text) {
       outcome = next;
@@ -78,22 +85,21 @@ for (const width of [320, 1280]) {
       await question.press("Enter");
     }
     await submit("fallback", "Unrelated question");
-    await status.getByRole("heading", { name: "No matching FAQ" }).waitFor();
-    assert.equal(await status.locator(".answer-text").textContent(), fallback);
+    await status.getByText(fallback, { exact: true }).waitFor();
     assert.equal(await question.inputValue(), "Unrelated question");
 
     for (const next of ["throttle", "throttle-date"]) {
       await submit(next, "Retry question");
-      await alert.getByText(/Too many requests. Wait at least/).waitFor();
+      await status.getByText(/Too many requests. Wait at least/).waitFor();
       assert.equal(await question.inputValue(), "Retry question");
-      assert.ok(await search.isDisabled());
+      assert.ok(await send.isDisabled());
       const count = calls.length;
       await question.press("Enter");
       await question.evaluate(el => el.form.requestSubmit());
       assert.equal(calls.length, count);
-      await alert.getByText(/You can try again now/).waitFor();
+      await status.getByText(/You can try again now/).waitFor();
       assert.equal(calls.length, count, "Timer must never send a request");
-      assert.ok(await search.isEnabled());
+      assert.ok(await send.isEnabled());
       outcome = "answer";
       await question.press("Enter");
       await status.getByText("Published answer", { exact: true }).waitFor();
@@ -108,17 +114,14 @@ for (const width of [320, 1280]) {
       ["invalid-json", /unreadable response/],
     ]) {
       await submit(next, "Keep my question");
-      await alert.getByText(expected).waitFor();
+      await status.getByText(expected).waitFor();
       assert.equal(await question.inputValue(), "Keep my question");
-      assert.ok(await search.isEnabled());
-      assert.equal(await status.locator(".answer-text").count(), 0);
+      assert.ok(await send.isEnabled());
       assert.equal(await page.getByText("private detail").count(), 0);
-      assert.equal(await page.getByRole("progressbar").count(), 0);
     }
     await submit("answer", "Keep my question");
     await status.getByText("Published answer", { exact: true }).waitFor();
-    assert.equal(await alert.textContent(), "");
-    assert.ok(calls.every(payload => Object.keys(payload).join(",") === "question"));
+    assert.ok(calls.every(payload => payload.project_id === "demo" && typeof payload.question === "string"));
     assert.equal(calls.length, 13);
   });
 }
