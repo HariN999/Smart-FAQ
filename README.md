@@ -1,207 +1,109 @@
+# IntelliFAQ
 
-# 🧠 IntelliFAQ
+**Intelligent FAQs. Your answers. Your data.**
 
-> **AI-powered semantic FAQ platform with FastAPI, React, MongoDB, and JWT authentication.**
+Open-source (MIT), self-hosted semantic FAQ platform built with **FastAPI**, **React**, **MongoDB 8.0**, and local **SentenceTransformers** (`all-MiniLM-L6-v2`).
 
-IntelliFAQ is a full-stack AI application that allows users to ask natural-language questions and receive intelligent responses using semantic similarity instead of traditional keyword matching.
+**Install once. Embed anywhere. Manage centrally. Own your data.**
 
-Built using **FastAPI, React, MongoDB, and SentenceTransformers**, the system analyzes the meaning of user queries through embeddings and returns the most relevant FAQ answer with a confidence score.
-
-See the [development roadmap](ROADMAP.md) for milestone status and future release criteria.
-
----
-
-## 🚀 Overview
-
-The platform consists of:
-
-* ⚡ FastAPI backend
-* 🎨 React frontend (Vite)
-* 🔐 JWT-based admin authentication
-* 🧠 Semantic search with embeddings
-* 🍃 MongoDB integration
-
-Admins can manage FAQs through a protected dashboard, while users interact with a clean AI-powered search interface.
+No subscriptions, mandatory cloud accounts, or paid AI APIs required.
 
 ---
 
-## ✨ Features
+## Key Capabilities
 
-* Semantic FAQ search using embeddings
-* Confidence score for responses
-* Fallback handling for low-confidence matches
-* Secure admin dashboard for FAQ management
-* JWT-protected admin APIs
-* MongoDB-based storage
-* Responsive modern UI
+- **Semantic search, approved answers only:** Matches paraphrased questions locally with `all-MiniLM-L6-v2` and returns only administrator-published FAQs.
+- **Multi-project isolation:** Serve multiple independent websites from a single installation with strict project boundaries.
+- **Draft / publish workflow:** Create drafts, edit answers, filter by status, and publish or unpublish instantaneously.
+- **Unanswered-question inbox:** Groups repeated unmatched queries so you can draft new FAQs, link existing ones, or dismiss duplicates.
+- **Stable floating & inline widgets:** Embed one immutable `<script>` or `<iframe>` snippet per project—routine FAQ and appearance updates apply centrally without redeploying host websites.
+- **React & Next.js support:** Clean mount/unmount lifecycle via `script.intellifaqUnmount?.()`.
+- **Self-hosted ownership & security:** PBKDF2 admin credentials, HS256 JWT sessions (`sessionStorage`), login throttling, `Cache-Control: no-store` public settings, framing protection, and checksummed MongoDB archives.
 
 ---
 
-## 🧠 Architecture
+## Quick Start (Docker Compose + Bundled MongoDB 8.0)
 
-```text
-React Frontend
-        ↓
-FastAPI Backend
-        ↓
-SentenceTransformer Embeddings
-        ↓
-MongoDB Database
-````
+```bash
+git clone https://github.com/HariN999/IntelliFAQ.git
+cd IntelliFAQ
 
-### Request Flow
+config_dir="$HOME/.config/intellifaq"
+mkdir -p "$HOME/.config" && mkdir -m 700 "$config_dir"
+export INTELLIFAQ_ENV_FILE="$config_dir/admin.env"
+export INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"
+export COMPOSE_PROJECT_NAME=intellifaq-pilot
 
-1. User submits a question from the frontend
-2. FastAPI generates embeddings for the query
-3. Stored FAQ embeddings are compared semantically
-4. Best-matching answer and confidence score are returned
+docker compose -f compose.yaml -f compose.mongo.yaml build app
+docker run --rm -it --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$config_dir,dst=/config" \
+  intellifaq:local python setup_admin.py --env-file /config/admin.env init
 
-### Embedding Model
+(
+  umask 077
+  mongo_password="$(openssl rand -hex 32)"
+  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq\nMONGO_INITDB_ROOT_PASSWORD=%s\n' "$mongo_password" > "$INTELLIFAQ_MONGO_ENV_FILE"
+  printf 'MONGODB_URI=mongodb://intellifaq:%s@mongo:27017/intellifaq?authSource=admin\n' "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"
+)
 
-```text
-all-MiniLM-L6-v2
+docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait mongo
+docker compose -f compose.yaml -f compose.mongo.yaml run --rm app python migrate_default_project.py --indexes-only
+docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait
+curl --fail http://127.0.0.1:8080/healthz
 ```
 
----
-
-## 🛠 Tech Stack
-
-### Frontend
-
-* React (Vite)
-* Fetch API
-* Modern CSS UI
-
-### Backend
-
-* FastAPI
-* Uvicorn
-* SentenceTransformers
-* PyTorch
-* JWT Authentication
-
-### Database
-
-* MongoDB
+Every fresh installation starts with zero projects, zero FAQs, and no seeded demo data. Open `http://127.0.0.1:8080/admin/` to create your first project and publish FAQs.
 
 ---
 
-## Self-hosting
+## Documentation & Website
 
-The [operator guide](docs/operations.md) covers versioned image installation, bundled or external MongoDB, administrator setup, upgrades, backup and recovery. Download the revision-matched preview package with Compose files and guides; normal installation requires no source checkout or frontend build tools. The [distribution workflow](https://github.com/HariN999/intellifaq/actions/workflows/distribution.yml) verifies preview artifacts on clean Linux runners.
-
-## ⚙️ Setup Instructions
-
-Use the setup guide in each application folder.
-
-- [Backend setup](backend/README.md) covers dependencies, MongoDB, migration and FastAPI. From `backend/`, run `python setup_admin.py` once to set your local admin password or again to change it.
-- [Frontend setup](frontend/intellifaq-frontend/README.md) for npm dependencies and the Vite development server.
+- **Official Website (static, zero dependencies):** [`website/index.html`](website/index.html)
+- **Developer Documentation & API Reference (3-column):** [`website/docs/index.html`](website/docs/index.html)
+- **Operator Guide (install, backup, restore, upgrade):** [`docs/operations.md`](docs/operations.md)
+- **Administrator Recovery:** [`docs/admin-recovery.md`](docs/admin-recovery.md)
+- **Live OpenAPI Schema & Swagger UI:** `/openapi.json` and `/docs` on any running instance
+- **Backend Setup:** [`backend/README.md`](backend/README.md)
+- **Frontend Setup:** [`frontend/intellifaq-frontend/README.md`](frontend/intellifaq-frontend/README.md)
 
 ---
 
-## Project widget settings
+## Embedding (Stable Snippets)
 
-Open the frontend at `/admin/` (locally `http://localhost:5173/admin/`) to sign in and manage projects. The frontend root `/` serves visitor search. The production frontend build includes both pages.
-
-For a new website, create its project, open **Manage FAQs**, and add a question and answer. Review the draft and choose **Publish**. Choose **Get floating widget script**, then **Copy code** in Integration and paste it before the closing body tag on your website. Returning admins can select the project and resume from its Overview.
-
-Select a website project in the dashboard and open **Settings**. Save a title, accent, welcome message and up to five suggested questions. Both embeds read the saved settings when loaded. Selecting a suggestion submits an ordinary question to that project. Existing projects use the built-in appearance until an admin saves settings.
-
-## Embed a project on a website
-
-Select a project in the admin dashboard, open **Integration**, choose a display option and copy the code. Publish at least one FAQ to serve an answer.
-
-**Floating button** — Paste the script once before the closing `</body>` tag. Replace the example URL and project ID with your own.
+**Floating button** — paste once before `</body>`:
 
 ```html
-<script async src="https://faq.example.org/widget/loader.js" data-project-id="YOUR_PROJECT_ID"></script>
+<script async src="https://faq.example.org/widget/loader.js?v=2" data-project-id="YOUR_PROJECT_ID"></script>
 ```
 
-The bottom-right button loads the FAQ when opened. The floating panel keeps its message history in the open iframe. Each question is searched independently. Minimize or press Escape to keep the conversation. Close clears the panel for the next visit. Only the first configured launcher on a page is used. If your site uses a Content Security Policy, allow the trusted service origin for scripts, styles, frames and connections used to load public widget settings.
-
-**Inline FAQ** — Paste the iframe where the form should appear.
+**Inline embed** — paste where search should appear:
 
 ```html
-<iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID"
-        title="Website FAQ" width="100%" height="300" loading="lazy"></iframe>
+<iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID" title="Website FAQ" width="100%" height="340" loading="lazy" style="border:0;"></iframe>
 ```
 
-For deployment, set `VITE_INTELLIFAQ_URL` to the public HTTPS URL of your FastAPI service before building the dashboard. Local development defaults to `http://127.0.0.1:8000`. The embed contains only the service address and a public project ID. Visitors can ask questions without signing in. Each submission reads the project's current published FAQs, so changing an answer in the dashboard takes effect on the next question.
-
-## 🔌 API Endpoints
-
-### Public Routes
-
-* `GET /` — Health check
-* `POST /ask` — Search the published FAQs for one project
-* `POST /admin/login` — Verify admin credentials and issue a token
-
-Send `POST /ask` a JSON body with the website’s project ID (the `_id` from the admin projects list). This public endpoint accepts requests without an admin token.
-
-```json
-{"question": "How do I get started?", "project_id": "your-project-id"}
-```
-
-An example response is `{"answer": "Choose a paper to compare.", "confidence": 0.92}`. Omitting `project_id` searches the default project. Run the [default-project migration](backend/README.md) for existing or seeded FAQs. If the project has no published FAQs or no confident match, the response contains the fallback answer. For an existing project, fallback submissions appear under **Unanswered questions**. Select the project and choose **Refresh**. The dashboard groups capitalization, whitespace and trailing question-mark variants, including previously recorded questions. **Asked N times** counts submissions. The most frequent groups appear first, with the most recently asked first on ties.
-
-From an inbox group, choose **Create draft FAQ** to write an answer, **Link existing FAQ** to associate a FAQ from the selected project, or **Dismiss**. All three remove the group from the open inbox. A later fallback starts a new count. A saved draft appears under **Existing FAQs**. Choose **Publish** there when the answer is ready for visitors. Linking a group records the association without changing the FAQ text or search ranking.
-
-### Admin Routes (JWT Protected)
-
-Choose a website from **Website project**, or select **New project**, enter a name and select **Create project**. If no projects exist, the first-project form is already open. The FAQ list and all FAQ actions use the selected project. Run the default-project migration in the backend setup guide to include existing FAQs.
-
-* `GET /admin/projects` and `POST /admin/projects` list and create projects.
-* Supply `?project_id=<id>` on the FAQ endpoints below. Omitting it selects the migrated default project.
-* `GET /admin/faqs`
-* `POST /admin/faqs` — Create a draft
-* `PUT /admin/faqs/{faq_id}` — Update an existing question and answer
-* `PATCH /admin/faqs/{faq_id}/publication` — Set `published` to true or false
-* `DELETE /admin/faqs/{faq_id}`
-
-In **FAQs**, search by question or answer and choose **All**, **Published** or **Draft**. The matching count applies to the selected website project. Save or cancel an open edit before adjusting filters.
-
-Select **Publish** in the dashboard to make a draft searchable. **Unpublish** removes it from public search on the next question. Existing FAQs without a publication field are treated as published.
+Title, accent color, welcome message, and suggested questions are managed remotely in the dashboard (`Integration` / `Settings`) and delivered with `Cache-Control: no-store`—no host website redeployment required.
 
 ---
 
-## 🔐 Authentication
+## API Overview
 
-Admin login requires the server-configured username and password. See the [backend setup guide](backend/README.md).
-
----
-
-## 📸 Screenshots
-
-### User Interface
-
-![User UI](screenshots/User.png)
-
-### Admin Dashboard
-
-![Admin UI](screenshots/Admin.png)
-
-### API Documentation
-
-![Swagger](screenshots/Swagger.png)
+| Route | Auth | Purpose |
+| --- | --- | --- |
+| `GET /healthz` | Public | Readiness check (`503` if MongoDB unavailable) |
+| `POST /ask` | Public | Semantic search over published FAQs (`8192` byte max, `60 req/60s`, `2` concurrent) |
+| `GET /projects/{project_id}/widget-settings` | Public | Saved widget settings + WCAG `foreground` (`Cache-Control: no-store`) |
+| `POST /admin/login` | Public (throttled) | Issue HS256 JWT (2h expiry) |
+| `GET / POST /admin/projects` | JWT | List or create isolated website projects |
+| `PUT /admin/projects/{project_id}/widget-settings` | JWT | Update widget appearance & suggestions |
+| `GET / POST /admin/faqs` | JWT | List or create draft FAQs (`?project_id=`) |
+| `PUT / DELETE /admin/faqs/{faq_id}` | JWT | Update or delete FAQ (`?project_id=`) |
+| `PATCH /admin/faqs/{faq_id}/publication` | JWT | Publish or unpublish FAQ |
+| `GET /admin/unanswered-questions` | JWT | Grouped unmatched visitor questions (`?project_id=`) |
+| `POST /admin/unanswered-questions/{group_id}/review` | JWT | Draft, link, or dismiss question group |
 
 ---
 
-## 🎯 Future Improvements
+## License
 
-* Vector database integration
-* Role-based access control
-* FAQ categorization and filtering
-* Docker deployment support
-* Multi-language support
-
----
-
-## 📄 License
-
-MIT License
-
----
-
-## 👤 Author
-
-**Hariharan Narlakanti**
+MIT License — Copyright (c) 2026 Hariharan Narlakanti. See [LICENSE](LICENSE).

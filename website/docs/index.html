@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — IntelliFAQ</title>
+  <meta name="description" content="Official IntelliFAQ documentation: Quick Start, installation, project and FAQ management, floating/inline/React widgets, REST API reference, security, backups, and upgrades.">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./docs.css">
+  <script src="../theme.js"></script>
+  <script src="./docs.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" class="docs-drawer-btn" id="docs-menu-btn" aria-label="Open documentation navigation" aria-controls="docs-sidebar" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span>Menu</span>
+        </button>
+        <a class="wordmark" href="../">IntelliFAQ</a>
+      </div>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./" aria-current="page">Docs</a>
+        <a href="../#demo">Demo</a>
+        <a href="https://github.com/HariN999/IntelliFAQ">GitHub</a>
+      </nav>
+      <div class="theme-seg" role="group" aria-label="Appearance">
+        <button type="button" data-theme-choice="system" aria-label="System theme" aria-pressed="true" title="System">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        </button>
+        <button type="button" data-theme-choice="light" aria-label="Light theme" aria-pressed="false" title="Light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button type="button" data-theme-choice="dark" aria-label="Dark theme" aria-pressed="false" title="Dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="docs-backdrop" id="docs-backdrop" hidden aria-hidden="true"></div>
+
+  <div class="docs-shell">
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+      <div class="docs-sidebar-head">
+        <span class="wordmark">IntelliFAQ</span>
+        <button type="button" class="btn" id="docs-close-btn" aria-label="Close documentation navigation">Close</button>
+      </div>
+      <label class="sr-only" for="docs-search">Search documentation</label>
+      <input type="search" id="docs-search" class="docs-search" placeholder="Search docs…" autocomplete="off">
+      <nav id="docs-nav" aria-label="Documentation pages"></nav>
+    </aside>
+
+    <main class="docs-article" id="docs-article" tabindex="-1"></main>
+
+    <aside class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-title">On this page</p>
+      <ul id="docs-toc-list"></ul>
+    </aside>
+  </div>
+
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <span>IntelliFAQ · Copyright (c) 2026 Hariharan Narlakanti · MIT License</span>
+      <span style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="../">Home</a>
+        <a href="#api-reference">API Reference</a>
+        <a href="https://github.com/HariN999/IntelliFAQ/issues">Report an issue</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>
