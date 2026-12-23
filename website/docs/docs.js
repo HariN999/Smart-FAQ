@@ -43,6 +43,7 @@
         {
           id: "clone",
           h: "1. Clone the repository",
+          html: `<p>Use Linux AMD64, Docker Engine, Compose 2.30 or later, Git, OpenSSL and curl. The source build downloads dependencies and the pinned model. The resulting image runs inference locally. For a prebuilt package and sizing guidance, see the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/operations.md">operator guide</a>.</p>`,
           code: {
             lang: "bash",
             body: `git clone https://github.com/HariN999/IntelliFAQ.git\ncd IntelliFAQ`,
@@ -54,7 +55,7 @@
           html: `<p><code>compose.yaml</code> and <code>compose.mongo.yaml</code> read two owner-only (<code>0600</code>) files stored outside Git via <code>INTELLIFAQ_ENV_FILE</code> and <code>INTELLIFAQ_MONGO_ENV_FILE</code>.</p>`,
           code: {
             lang: "bash",
-            body: `config_dir="$HOME/.config/intellifaq"\nmkdir -p "$HOME/.config" && mkdir -m 700 "$config_dir"\nexport INTELLIFAQ_ENV_FILE="$config_dir/admin.env"\nexport INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"\nexport COMPOSE_PROJECT_NAME=intellifaq-pilot\n\ndocker compose -f compose.yaml -f compose.mongo.yaml build app\ndocker run --rm -it --user "$(id -u):$(id -g)" \\\n  --mount "type=bind,src=$config_dir,dst=/config" \\\n  intellifaq:local python setup_admin.py --env-file /config/admin.env init\n\n(\n  umask 077\n  mongo_password="$(openssl rand -hex 32)"\n  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq\\nMONGO_INITDB_ROOT_PASSWORD=%s\\n' "$mongo_password" > "$INTELLIFAQ_MONGO_ENV_FILE"\n  printf 'MONGODB_URI=mongodb://intellifaq:%s@mongo:27017/intellifaq?authSource=admin\\n' "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"\n)`,
+            body: `set -e\nconfig_dir="$HOME/.config/intellifaq"\nmkdir -p "$HOME/.config" && mkdir -m 700 "$config_dir"\nexport INTELLIFAQ_ENV_FILE="$config_dir/admin.env"\nexport INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"\nexport COMPOSE_PROJECT_NAME=intellifaq-pilot\n\ndocker build --platform linux/amd64 -t intellifaq:local .\ndocker run --rm -it --user "$(id -u):$(id -g)" \\\n  --mount "type=bind,src=$config_dir,dst=/config" \\\n  intellifaq:local python setup_admin.py --env-file /config/admin.env init\n\n(\n  umask 077\n  mongo_password="$(openssl rand -hex 32)"\n  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq\\nMONGO_INITDB_ROOT_PASSWORD=%s\\n' "$mongo_password" > "$INTELLIFAQ_MONGO_ENV_FILE"\n  printf 'MONGODB_URI=mongodb://intellifaq:%s@mongo:27017/intellifaq?authSource=admin\\n' "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"\n)`,
           },
         },
         {
@@ -311,19 +312,19 @@
         {
           id: "backup-cmd",
           h: "Create a verified archive",
-          html: `<p>Stop all IntelliFAQ writers during backup while leaving MongoDB running. Store <code>admin.env</code>, <code>mongo.env</code>, and TLS material separately in your secrets backup.</p>`,
+          html: `<p>From the checkout or extracted package, use the same Compose project, env files and network as the running installation. Create a mode-700 private backup directory and a mode-600 <code>source.json</code> inside it with a single <code>uri</code> field pointing to the authenticated MongoDB server without a database path. The source account needs read access to all application collections and their metadata. These commands use the bundled Quick Start network and database. Stop all IntelliFAQ writers while leaving MongoDB running. Store <code>admin.env</code>, <code>mongo.env</code>, and TLS material separately in your secrets backup.</p>`,
           code: {
             lang: "bash",
-            body: `set -e\numask 077\nprivate="$HOME/.intellifaq/backups"\narchive_dir=$(mktemp -d "$private/backup.XXXXXXXX")\ndocker compose -f compose.yaml -f compose.mongo.yaml stop app\ndocker run --rm -i --network intellifaq-pilot_default \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/source.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh backup intellifaq /run/tools.json > "$archive_dir/database.partial"\nmv "$archive_dir/database.partial" "$archive_dir/database.archive.gz"\n(cd "$archive_dir" && sha256sum database.archive.gz > SHA256SUMS)\ndocker compose -f compose.yaml -f compose.mongo.yaml up -d --wait app`,
+            body: `set -e\numask 077\nprivate="$HOME/.intellifaq/backups"\nmkdir -p -m 700 "$private"\ntest -f "$private/source.json"\narchive_dir=$(mktemp -d "$private/backup.XXXXXXXX")\ndocker compose -f compose.yaml -f compose.mongo.yaml stop app\ndocker run --rm -i --network intellifaq-pilot_default \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/source.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh backup intellifaq /run/tools.json > "$archive_dir/database.partial"\nmv "$archive_dir/database.partial" "$archive_dir/database.archive.gz"\n(cd "$archive_dir" && sha256sum database.archive.gz > SHA256SUMS)\ndocker compose -f compose.yaml -f compose.mongo.yaml up -d --wait app`,
           },
         },
         {
           id: "restore-cmd",
           h: "Restore into an empty database",
-          html: `<p>Always restore onto a fresh empty database—the restore script refuses populated targets.</p>`,
+          html: `<p>In the same shell, set <code>TARGET_NET</code> to a Docker network that can reach a separate, empty MongoDB server. Prepare a private mode-600 <code>target.json</code> in the backup directory with a single <code>uri</code> field for that server, without a database path. The target account needs to list and create collections, insert documents and create indexes. Use the same database name as the backup. Verify the target is reachable on that network before restoring. Keep the app and migrations off the target until restoration completes. See the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/operations.md">operator guide</a> for permissions, verification and rollback.</p>`,
           code: {
             lang: "bash",
-            body: `(cd "$archive_dir" && sha256sum -c SHA256SUMS)\ndocker run --rm -i --network "$TARGET_NET" \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/target.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh restore intellifaq /run/tools.json < "$archive_dir/database.archive.gz"`,
+            body: `set -e\ntest -f "$private/target.json"\n(cd "$archive_dir" && sha256sum -c SHA256SUMS)\ndocker run --rm -i --network "$TARGET_NET" \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/target.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh restore intellifaq /run/tools.json < "$archive_dir/database.archive.gz"`,
           },
         },
       ],
@@ -524,7 +525,10 @@
     closeBtn.addEventListener("click", () => closeDrawer(true));
     backdrop.addEventListener("click", () => closeDrawer(true));
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && sidebar.classList.contains("is-open")) closeDrawer(true);
+      if (e.key === "Escape" && sidebar.classList.contains("is-open")) {
+        e.preventDefault();
+        closeDrawer(true);
+      }
     });
     document.getElementById("docs-search").addEventListener("input", (e) => renderNav(e.target.value));
     window.addEventListener("hashchange", routeFromHash);

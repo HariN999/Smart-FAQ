@@ -14,11 +14,15 @@ PERSISTENCE = ("backend/database.py", "backend/repository.py", "backend/migrate*
                "backend/inbox*.py", "backend/mongo_archive.sh", "backend/settings.py",
                "backend/auth.py", "backend/setup_admin.py", "backend/tests/recovery*")
 
+WIDGET_BROWSER = ("backend/static/*", "backend/tests/dynamic_integration_acceptance.cjs",
+                  "backend/tests/widget_browser.cjs")
+
 # Core suites eligible on pull requests and branch pushes (fast, no Docker builds).
 PR_RULES = {
+    "website": ("README.md", "website/*", "scripts/website_smoke.cjs"),
     "backend": ("backend/*", "Dockerfile", ".dockerignore", ".github/workflows/*", ".github/ci/*"),
-    "frontend": ("frontend/*", "examples/*", "*/package*.json", ".github/workflows/*", ".github/ci/*"),
-    "browser": ("frontend/*", "backend/static/*", "examples/*"),
+    "frontend": ("frontend/*", "examples/*", "*/package*.json", *WIDGET_BROWSER, ".github/workflows/*", ".github/ci/*"),
+    "browser": ("frontend/*", "examples/*", *WIDGET_BROWSER),
     "audits": ("scripts/audit_python_lock.py", "backend/requirements*", "*/package*.json",
                ".github/workflows/*", ".github/ci/*"),
 }
@@ -50,7 +54,7 @@ def select(paths, *, release=False):
         return _dedupe(set(PR_RULES) | set(RELEASE_RULES) | set(RELEASE))
     selected = set()
     for path in paths:
-        if path.endswith(".md") or path.startswith("screenshots/") or path.startswith("website/"):
+        if (path.endswith(".md") and path != "README.md") or path.startswith("screenshots/"):
             continue
         if not any(fnmatchcase(path, pattern) for pattern in KNOWN):
             selected.update(CORE_FALLBACK)

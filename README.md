@@ -24,17 +24,20 @@ No subscriptions, mandatory cloud accounts, or paid AI APIs required.
 
 ## Quick Start (Docker Compose + Bundled MongoDB 8.0)
 
+Use Linux AMD64, Docker Engine, Compose 2.30+, Git, OpenSSL and curl. Building downloads the pinned model. For a prebuilt package and sizing guidance, follow the [operator guide](docs/operations.md).
+
 ```bash
 git clone https://github.com/HariN999/IntelliFAQ.git
 cd IntelliFAQ
 
+set -e
 config_dir="$HOME/.config/intellifaq"
 mkdir -p "$HOME/.config" && mkdir -m 700 "$config_dir"
 export INTELLIFAQ_ENV_FILE="$config_dir/admin.env"
 export INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"
 export COMPOSE_PROJECT_NAME=intellifaq-pilot
 
-docker compose -f compose.yaml -f compose.mongo.yaml build app
+docker build --platform linux/amd64 -t intellifaq:local .
 docker run --rm -it --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$config_dir,dst=/config" \
   intellifaq:local python setup_admin.py --env-file /config/admin.env init
@@ -61,6 +64,7 @@ Every fresh installation starts with zero projects, zero FAQs, and no seeded dem
 - **Official Website (static, zero dependencies):** [`website/index.html`](website/index.html)
 - **Developer Documentation & API Reference (3-column):** [`website/docs/index.html`](website/docs/index.html)
 - **Operator Guide (install, backup, restore, upgrade):** [`docs/operations.md`](docs/operations.md)
+- **[Independent installation and recovery checklist](docs/independent-acceptance.md)**
 - **Administrator Recovery:** [`docs/admin-recovery.md`](docs/admin-recovery.md)
 - **Live OpenAPI Schema & Swagger UI:** `/openapi.json` and `/docs` on any running instance
 - **Backend Setup:** [`backend/README.md`](backend/README.md)
@@ -82,7 +86,7 @@ Every fresh installation starts with zero projects, zero FAQs, and no seeded dem
 <iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID" title="Website FAQ" width="100%" height="340" loading="lazy" style="border:0;"></iframe>
 ```
 
-Title, accent color, welcome message, and suggested questions are managed remotely in the dashboard (`Integration` / `Settings`) and delivered with `Cache-Control: no-store`—no host website redeployment required.
+Title, accent color, welcome message, and suggested questions are managed remotely in the dashboard (`Integration` / `Settings`) and delivered with `Cache-Control: no-store`. Reload the host page to refresh all appearance settings. Minimizing and reopening preserves the existing conversation and frame.
 
 ---
 

@@ -22,6 +22,7 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      website: ${{ steps.select.outputs.website }}
       backend: ${{ steps.select.outputs.backend }}
       frontend: ${{ steps.select.outputs.frontend }}
       browser: ${{ steps.select.outputs.browser }}
@@ -46,6 +47,25 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 .github/ci/select_checks.py
+
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Browse the static website and documentation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+          python3 -m http.server 4180 --bind 127.0.0.1 --directory website &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:4180/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test scripts/website_smoke.cjs
 
   backend:
     needs: changes
@@ -168,7 +188,7 @@ jobs:
         if: needs.changes.outputs.browser == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/widget-tests" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
-          WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs
+          WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs ../../backend/tests/dynamic_integration_acceptance.cjs
       - uses: actions/upload-artifact@v4
         if: needs.changes.outputs.browser == 'true'
         with:
