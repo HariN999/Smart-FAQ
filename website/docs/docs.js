@@ -295,6 +295,7 @@
   <tr><td><code>GET /projects/{project_id}/widget-settings</code></td><td>Public</td><td>Returns saved settings + computed WCAG <code>foreground</code> (<code>Cache-Control: no-store</code>).</td></tr>
   <tr><td><code>GET / POST /admin/projects</code></td><td>JWT</td><td>List or create projects.</td></tr>
   <tr><td><code>DELETE /admin/projects/{project_id}</code></td><td>JWT</td><td>Permanently delete a project and all its FAQs, embeddings, unanswered questions, and widget settings.</td></tr>
+  <tr><td><code>POST /admin/projects/{project_id}/test-search</code></td><td>JWT</td><td>Read-only retrieval test against published FAQs (same <code>0.4</code> threshold and <code>search_budget</code> limits as <code>/ask</code>). Body: <code>{"question": "..."}</code> (≤1000 chars). Returns <code>{"answer", "confidence", "matched", "matched_question"}</code>; never writes to FAQs, embeddings, settings, or the inbox.</td></tr>
   <tr><td><code>PUT /admin/projects/{project_id}/widget-settings</code></td><td>JWT</td><td><code>title</code> ≤80, <code>accent</code> <code>#RRGGBB</code>, <code>welcome</code> ≤300, ≤5 <code>suggestions</code> (≤200 chars each).</td></tr>
   <tr><td><code>GET / POST /admin/faqs</code></td><td>JWT</td><td>Scoped by <code>?project_id=</code>; <code>POST</code> creates a draft.</td></tr>
   <tr><td><code>PUT / DELETE /admin/faqs/{faq_id}</code></td><td>JWT</td><td>Scoped by <code>?project_id=</code>.</td></tr>
@@ -398,7 +399,7 @@
   <tr><td><code>429</code> on sign-in or <code>/ask</code></td><td>Wait for <code>Retry-After</code> seconds before retrying; never run automatic retry loops.</td></tr>
   <tr><td>Widget blocked by CSP</td><td>Add your IntelliFAQ HTTPS origin to the host site's <code>script-src</code>, <code>style-src</code>, <code>connect-src</code>, and <code>frame-src</code> directives.</td></tr>
   <tr><td>Stale widget appearance</td><td>Confirm proxy does not strip <code>Cache-Control: no-store</code> on <code>/projects/{id}/widget-settings</code>; reload the host tab.</td></tr>
-  <tr><td>Lost admin password</td><td>Run <code>python setup_admin.py --env-file /config/admin.env</code> inside the container to reset password and rotate <code>JWT_SECRET_KEY</code>.</td></tr>
+  <tr><td>Lost admin password</td><td>Run <code>python setup_admin.py --env-file /config/admin.env reset-password</code> inside a container mounting your private config directory (<code>--user "$(id -u):$(id -g)"</code>, <code>--mount "type=bind,src=$config_dir,dst=/config"</code>, installed image) to reset the password and rotate <code>JWT_SECRET_KEY</code>. Then recreate the app container so it loads the updated env file (a plain restart keeps the old environment), for example <code>docker compose -f compose.yaml -f compose.mongo.yaml up -d --no-build --pull never --no-deps --force-recreate --wait app</code>. See <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md">admin-recovery.md</a> for source, external MongoDB, and secret-manager steps.</td></tr>
 </tbody>
 </table></div>`,
         },
@@ -413,20 +414,40 @@
     return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   }
 
+  let searchIndex = null;
+
+  function textFromHtml(html) {
+    if (!html) return "";
+    const template = document.createElement("template");
+    template.innerHTML = html.replace(/<\/(?:p|li|td|th|tr|div|figcaption|h[1-6])>|<br\s*\/?>/gi, " ");
+    return template.content.textContent || "";
+  }
+
+  function getSearchIndex() {
+    if (!searchIndex) {
+      searchIndex = Object.fromEntries(
+        PAGES.map((p) => {
+          const parts = [p.title, p.lead];
+          for (const s of p.sections) {
+            parts.push(s.h, textFromHtml(s.html), s.code?.body || "", textFromHtml(s.after));
+          }
+          return [p.id, parts.join(" ").replace(/\s+/g, " ").toLowerCase()];
+        }),
+      );
+    }
+    return searchIndex;
+  }
+
   function renderNav(filter = "") {
     const q = filter.trim().toLowerCase();
+    const index = q ? getSearchIndex() : null;
     const nav = document.getElementById("docs-nav");
     nav.replaceChildren();
     let count = 0;
 
     for (const group of GROUPS) {
       const matches = PAGES.filter(
-        (p) =>
-          p.group === group &&
-          (!q ||
-            p.title.toLowerCase().includes(q) ||
-            p.lead.toLowerCase().includes(q) ||
-            p.sections.some((s) => s.h.toLowerCase().includes(q) || (s.html || "").toLowerCase().includes(q))),
+        (p) => p.group === group && (!q || index[p.id].includes(q)),
       );
       if (!matches.length) continue;
       count += matches.length;

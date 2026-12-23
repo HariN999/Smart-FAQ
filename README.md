@@ -86,7 +86,7 @@ Every fresh installation starts with zero projects, zero FAQs, and no seeded dem
 <iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID" title="Website FAQ" width="100%" height="340" loading="lazy" style="border:0;"></iframe>
 ```
 
-Title, accent color, welcome message, and suggested questions are managed remotely in the dashboard (`Integration` / `Settings`) and delivered with `Cache-Control: no-store`. Reload the host page to refresh all appearance settings. Minimizing and reopening preserves the existing conversation and frame.
+Title, accent color, welcome message, and suggested questions are managed remotely in the dashboard (`Integration`) and delivered with `Cache-Control: no-store`. Reload the host page to refresh all appearance settings. Minimizing and reopening preserves the existing conversation and frame.
 
 ---
 
