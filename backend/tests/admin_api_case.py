@@ -37,6 +37,7 @@ class AdminApiCase(unittest.TestCase):
         database.faq_collection.find.return_value = []
         chatbot = ModuleType("chatbot")
         chatbot.get_best_faq = Mock()
+        chatbot.match_best_faq = Mock(return_value=(None, 0.0))
         with patch.dict(sys.modules, auth=cls.auth, database=database, chatbot=chatbot):
             cls.api = load("app")
         cls.client = TestClient(cls.api.app)

@@ -55,7 +55,7 @@ docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait
 curl --fail http://127.0.0.1:8080/healthz
 ```
 
-Every fresh installation starts with zero projects, zero FAQs, and no seeded demo data. Open `http://127.0.0.1:8080/admin/` to create your first project and publish FAQs.
+Every fresh installation starts with zero projects, zero FAQs, and no seeded demo data. Opening `/` redirects to `/admin/` for administrator sign-in; create your first project and publish FAQs there. Standalone project-scoped search remains available at `/widget/?project_id=YOUR_PROJECT_ID`.
 
 ---
 
@@ -99,6 +99,7 @@ Title, accent color, welcome message, and suggested questions are managed remote
 | `GET /projects/{project_id}/widget-settings` | Public | Saved widget settings + WCAG `foreground` (`Cache-Control: no-store`) |
 | `POST /admin/login` | Public (throttled) | Issue HS256 JWT (2h expiry) |
 | `GET / POST /admin/projects` | JWT | List or create isolated website projects |
+| `POST /admin/projects/{project_id}/test-search` | JWT | Test published FAQ retrieval (no inbox/FAQ/embedding writes) |
 | `PUT /admin/projects/{project_id}/widget-settings` | JWT | Update widget appearance & suggestions |
 | `GET / POST /admin/faqs` | JWT | List or create draft FAQs (`?project_id=`) |
 | `PUT / DELETE /admin/faqs/{faq_id}` | JWT | Update or delete FAQ (`?project_id=`) |

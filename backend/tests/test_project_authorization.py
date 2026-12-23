@@ -17,7 +17,7 @@ class AuthorizationMatrixTests(AdminApiCase):
     def test_route_matrix_and_invalid_tokens(self):
         # Each API route must be classified explicitly when routes change.
         public = {
-            ("GET", "/"), ("GET", "/healthz"), ("POST", "/ask"),
+            ("GET", "/"), ("GET", "/index.html"), ("GET", "/healthz"), ("POST", "/ask"),
             ("POST", "/admin/login"), ("GET", "/projects/{project_id}/widget-settings"),
         }
         protected = {
@@ -26,6 +26,8 @@ class AuthorizationMatrixTests(AdminApiCase):
             ("POST", "/admin/projects"): ("/admin/projects", {"name": "New"}),
             ("PUT", "/admin/projects/{project_id}/widget-settings"): (
                 "/admin/projects/p/widget-settings", {"title": "Help"}),
+            ("POST", "/admin/projects/{project_id}/test-search"): (
+                "/admin/projects/p/test-search", {"question": "Help?"}),
             ("GET", "/admin/unanswered-questions"): ("/admin/unanswered-questions", None),
             ("POST", "/admin/unanswered-questions/{group_id}/review"): (
                 "/admin/unanswered-questions/0123456789abcdef01234567/review", {"action": "dismiss"}),
