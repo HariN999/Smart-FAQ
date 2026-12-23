@@ -99,6 +99,7 @@ Title, accent color, welcome message, and suggested questions are managed remote
 | `GET /projects/{project_id}/widget-settings` | Public | Saved widget settings + WCAG `foreground` (`Cache-Control: no-store`) |
 | `POST /admin/login` | Public (throttled) | Issue HS256 JWT (2h expiry) |
 | `GET / POST /admin/projects` | JWT | List or create isolated website projects |
+| `DELETE /admin/projects/{project_id}` | JWT | Permanently delete project and all associated data |
 | `POST /admin/projects/{project_id}/test-search` | JWT | Test published FAQ retrieval (no inbox/FAQ/embedding writes) |
 | `PUT /admin/projects/{project_id}/widget-settings` | JWT | Update widget appearance & suggestions |
 | `GET / POST /admin/faqs` | JWT | List or create draft FAQs (`?project_id=`) |

@@ -7,6 +7,7 @@ import {
   adminLogin,
   createProject,
   deleteFaq,
+  deleteProject,
   fetchFaqs,
   fetchProjects,
   reviewQuestion,
@@ -34,6 +35,7 @@ test("admin endpoints throw AdminAuthError on 401 and 403", async () => {
     () => fetchUnansweredQuestions("expired", "default"),
     () => reviewQuestion("expired", "default", "1", { action: "dismiss" }),
     () => createProject("expired", "Saaram"),
+    () => deleteProject("expired", "default"),
     () => fetchFaqs("expired", "default"),
     () => addFaq("expired", "default", { question: "Q", answer: "A" }),
     () => updateFaq("expired", "default", "1", { question: "Q", answer: "A" }),
@@ -114,6 +116,28 @@ test("testProjectSearch posts to project-scoped test-search endpoint with bearer
     assert.deepEqual(JSON.parse(captured.init.body), { question: "When open?" });
     assert.equal(result.matched, true);
     assert.equal(result.matched_question, "Opening hours?");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("deleteProject sends DELETE to encoded project endpoint with bearer token", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url, init };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ message: "Project deleted", project_id: "site/a", deleted_faqs: 2, deleted_unanswered_questions: 1 }),
+    };
+  };
+  try {
+    const result = await deleteProject("valid-token", "site/a");
+    assert.match(captured.url, /\/admin\/projects\/site%2Fa$/);
+    assert.equal(captured.init.method, "DELETE");
+    assert.equal(captured.init.headers.Authorization, "Bearer valid-token");
+    assert.equal(result.deleted_faqs, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

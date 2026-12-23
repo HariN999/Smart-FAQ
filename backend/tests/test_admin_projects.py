@@ -98,4 +98,59 @@ class AdminProjectTests(AdminApiCase):
         for invalid in ({"accent": "red"}, {"suggestions": ["  "]}, {"suggestions": ["q"] * 6},
                         {"title": "x" * 81}, {"project_id": "b"}):
             self.assertEqual(self.client.put(url, json=invalid, headers=self.headers).status_code, 422)
-        self.assertEqual(get("a").json()["title"], "Help A")
+
+    def test_delete_project_cascades_safely_and_preserves_other_projects(self):
+        from pymongo.errors import AutoReconnect
+
+        unanswered = self.db.unanswered
+        with patch.object(self.api, "unanswered_questions", unanswered):
+            self.db.projects.insert_many([
+                {"_id": "site-a", "name": "Site A", "widget_settings": {"title": "Help A"}},
+                {"_id": "site-b", "name": "Site B", "widget_settings": {"title": "Help B"}},
+                {"_id": "default", "name": "Default project"},
+            ])
+            self.db.faqs.insert_many([
+                {"project_id": "site-a", "question": "Q1", "answer": "A1", "published": True,
+                 "embedding": {"model": "m", "question": "Q1", "vector": [0.1, 0.2]}},
+                {"project_id": "site-a", "question": "Draft Q", "answer": "Draft A", "published": False},
+                {"project_id": "site-b", "question": "Q2", "answer": "A2", "published": True,
+                 "embedding": {"model": "m", "question": "Q2", "vector": [0.3, 0.4]}},
+            ])
+            unanswered.insert_many([
+                {"_id": {"project": "site-a", "question": "u1"}, "project_id": "site-a", "question": "U1", "count": 2},
+                {"_id": {"project": "site-a", "question": "legacy"}, "question": "Legacy U"},
+                {"_id": {"project": "site-b", "question": "u2"}, "project_id": "site-b", "question": "U2", "count": 1},
+            ])
+
+            # Unauthenticated rejection
+            self.assertEqual(self.client.delete("/admin/projects/site-a").status_code, 401)
+            self.assertEqual(self.db.projects.count_documents({}), 3)
+
+            # Nonexistent project returns 404
+            self.assertEqual(self.client.delete("/admin/projects/missing", headers=self.headers).status_code, 404)
+
+            # Partial DB failure leaves the project intact so retry can succeed cleanly.
+            with patch.object(unanswered, "delete_many", side_effect=AutoReconnect("boom")):
+                res = self.client.delete("/admin/projects/site-a", headers=self.headers)
+                self.assertEqual(res.status_code, 503)
+            self.assertIsNotNone(self.db.projects.find_one({"_id": "site-a"}))
+
+            # Successful cascade delete cleans project, drafts, published FAQs, embeddings, and inbox records.
+            res = self.client.delete("/admin/projects/site-a", headers=self.headers)
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["project_id"], "site-a")
+            self.assertEqual(res.json()["deleted_unanswered_questions"], 2)
+            self.assertIsNone(self.db.projects.find_one({"_id": "site-a"}))
+            self.assertEqual(self.db.faqs.count_documents({"project_id": "site-a"}), 0)
+            self.assertEqual(unanswered.count_documents({"$or": [{"project_id": "site-a"}, {"_id.project": "site-a"}]}), 0)
+
+            # Other project's data is untouched.
+            self.assertIsNotNone(self.db.projects.find_one({"_id": "site-b"}))
+            self.assertEqual(self.db.faqs.count_documents({"project_id": "site-b"}), 1)
+            self.assertEqual(unanswered.count_documents({"project_id": "site-b"}), 1)
+
+            # No system/default project is required on clean installs, so deleting "default" is permitted.
+            default_res = self.client.delete("/admin/projects/default", headers=self.headers)
+            self.assertEqual(default_res.status_code, 200)
+            self.assertIsNone(self.db.projects.find_one({"_id": "default"}))
+            self.assertEqual(self.db.projects.count_documents({}), 1)

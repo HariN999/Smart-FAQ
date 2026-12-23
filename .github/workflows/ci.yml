@@ -229,6 +229,7 @@ jobs:
           FOUNDATIONS_SCREENSHOTS="$RUNNER_TEMP/foundations-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/dashboard_shell.cjs
           REVIEW_SCREENSHOTS="$RUNNER_TEMP/review-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/faq_inbox_review.cjs
           FOUNDATIONS_AFTER_URL="$FOUNDATIONS_AFTER_URL" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/test_faq_tester_browser.cjs
+          FOUNDATIONS_AFTER_URL="$FOUNDATIONS_AFTER_URL" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/test_project_delete_browser.cjs
           VISITOR_TEST_URL="$FOUNDATIONS_AFTER_URL" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/visitor_feedback_browser.cjs
       - uses: actions/upload-artifact@v4
         if: always() && needs.changes.outputs.browser == 'true'

@@ -18,6 +18,29 @@ def create_project(projects, name):
     return project
 
 
+def delete_project(projects, faqs, unanswered, project_id):
+    """Delete a project's FAQs (with embeddings), unanswered questions, and project record.
+
+    Children are deleted before the project document so that if a failure occurs
+    mid-operation on a standalone MongoDB server, the project remains visible
+    and deletion can be safely retried without leaving orphaned hidden data.
+    """
+    if not project_exists(projects, project_id):
+        return None
+    deleted_faqs = faqs.delete_many({"project_id": project_id}).deleted_count
+    deleted_unanswered = unanswered.delete_many(
+        {"$or": [{"project_id": project_id}, {"_id.project": project_id}]}
+    ).deleted_count
+    deleted_project = projects.delete_one({"_id": project_id}).deleted_count
+    if deleted_project == 0:
+        return None
+    return {
+        "project_id": project_id,
+        "deleted_faqs": deleted_faqs,
+        "deleted_unanswered_questions": deleted_unanswered,
+    }
+
+
 def list_faqs(faqs, project_id):
     return list(faqs.find({"project_id": project_id}, {"embedding": 0}))
 

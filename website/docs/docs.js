@@ -265,6 +265,7 @@
   <tr><td><code>POST /admin/login</code></td><td>Public (throttled)</td><td>Issues HS256 bearer JWT (2h expiry). 5 fails / 60s → <code>429</code>.</td></tr>
   <tr><td><code>GET /projects/{project_id}/widget-settings</code></td><td>Public</td><td>Returns saved settings + computed WCAG <code>foreground</code> (<code>Cache-Control: no-store</code>).</td></tr>
   <tr><td><code>GET / POST /admin/projects</code></td><td>JWT</td><td>List or create projects.</td></tr>
+  <tr><td><code>DELETE /admin/projects/{project_id}</code></td><td>JWT</td><td>Permanently delete a project and all its FAQs, embeddings, unanswered questions, and widget settings.</td></tr>
   <tr><td><code>PUT /admin/projects/{project_id}/widget-settings</code></td><td>JWT</td><td><code>title</code> ≤80, <code>accent</code> <code>#RRGGBB</code>, <code>welcome</code> ≤300, ≤5 <code>suggestions</code> (≤200 chars each).</td></tr>
   <tr><td><code>GET / POST /admin/faqs</code></td><td>JWT</td><td>Scoped by <code>?project_id=</code>; <code>POST</code> creates a draft.</td></tr>
   <tr><td><code>PUT / DELETE /admin/faqs/{faq_id}</code></td><td>JWT</td><td>Scoped by <code>?project_id=</code>.</td></tr>
