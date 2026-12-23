@@ -14,13 +14,29 @@ test("FAQ filters combine text and publication state within one project", async 
   await page.getByLabel("Username").fill("ci");
   await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  const picker = page.getByLabel("Website project");
+  async function openDrawer() {
+    const menu = page.getByRole("button", { name: "Open navigation menu" });
+    if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) !== "true") {
+      await menu.click();
+    }
+  }
+  const picker = page.getByRole("button", { name: "Website project" });
+  const projectId = () => picker.getAttribute("data-project-id");
+  async function selectProject(id) {
+    await openDrawer();
+    await picker.click();
+    await page.getByRole("listbox", { name: "Website project" }).locator(`[data-value="${id}"]`).click();
+  }
+  await openDrawer();
   await page.getByRole("navigation", { name: "Project sections" }).waitFor();
-  const firstProject = await picker.inputValue();
+  const firstProject = await projectId();
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByLabel("New project name").fill("Support");
   await page.getByRole("button", { name: "Create project" }).click();
+  await openDrawer();
   await page.getByRole("heading", { name: "Support", exact: true }).waitFor();
+  const closeMenu = page.getByRole("button", { name: "Close navigation menu" });
+  if (await closeMenu.isVisible()) await closeMenu.click();
   await page.getByRole("button", { name: "Manage FAQs" }).click();
   await page.getByText("No FAQs yet. Add your first one above!").waitFor();
   const button = name => page.getByRole("button", { name: ["Publish", "Unpublish", "Edit", "Delete"].includes(name) ? new RegExp("^" + name + " FAQ:") : name, exact: true });
@@ -75,7 +91,7 @@ test("FAQ filters combine text and publication state within one project", async 
   page.once("dialog", dialog => dialog.accept());
   await button("Delete").click();
   await count(0, 1);
-  await picker.selectOption(firstProject);
+  await selectProject(firstProject);
   await count(1, 1);
   assert.equal(await search.inputValue(), "");
   assert.equal(await filter.inputValue(), "all");

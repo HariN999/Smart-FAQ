@@ -21,7 +21,7 @@ async function main() {
     await page.getByLabel("New project name").fill("Independent library");
     await page.getByRole("button", { name: "Create project" }).click();
     await page.getByRole("heading", { name: "Independent library", exact: true }).waitFor();
-    const id = await page.getByLabel("Website project").inputValue();
+    const id = await page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
     assert.notEqual(id, "default");
     const section = name => page.getByRole("navigation", { name: "Project sections" })
       .getByRole("button", { name, exact: true }).click();
@@ -50,12 +50,13 @@ async function main() {
     assert.equal(await ask(question), answer);
     await section("Unanswered questions");
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.locator(".inbox-master-row").filter({ hasText: question }).click();
     const group = page.locator(".inbox-item").filter({ hasText: question });
     await group.getByRole("button", { name: "Link existing FAQ" }).click();
     await group.getByLabel("Existing FAQ").selectOption({ label: question });
     await group.getByRole("button", { name: /^Link FAQ(?: FAQ)?:/ }).click();
     await group.waitFor({ state: "detached" });
-    await page.locator(".inbox-item").filter({ hasText: "Are lunar telescopes available?" }).waitFor();
+    await page.locator(".inbox-master-row").filter({ hasText: "Are lunar telescopes available?" }).waitFor();
     await section("Settings");
     await page.getByLabel("Widget title").fill(title);
     await page.getByLabel("Welcome message").fill("Welcome to the library.");

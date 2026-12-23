@@ -33,24 +33,41 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     await page.getByLabel("Password").fill(process.env.WIDGET_TEST_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("button", { name: "Retry loading projects" }).click();
-    const project = page.getByLabel("Website project");
+    async function openDrawer() {
+      const menu = page.getByRole("button", { name: "Open navigation menu" });
+      if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) !== "true") {
+        await menu.click();
+      }
+    }
+    const project = page.getByRole("button", { name: "Website project" });
+    const projectId = () => project.getAttribute("data-project-id");
+    async function selectProject(id) {
+      await openDrawer();
+      await project.click();
+      await page.getByRole("listbox", { name: "Website project" }).locator(`[data-value="${id}"]`).click();
+    }
     const frame = page.frameLocator('iframe[title="Inline FAQ preview"]');
     async function open(title) {
+      await openDrawer();
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       await frame.getByRole("heading", { name: title, exact: true }).waitFor();
     }
     const nav = page.getByRole("navigation", { name: "Project sections" });
     await page.getByRole("region", { name: "Project overview" }).waitFor();
+    await openDrawer();
     await nav.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(process.env.WIDGET_SCREENSHOTS, device + "-dashboard-overview.png") });
     await nav.getByRole("button", { name: "FAQs", exact: true }).focus();
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: /Existing FAQs/ }).waitFor();
+    await openDrawer();
     await nav.getByRole("button", { name: "Unanswered questions" }).click();
     await page.getByRole("button", { name: "Refresh" }).waitFor();
+    await openDrawer();
     await nav.getByRole("button", { name: "Integration" }).click();
     await page.getByRole("button", { name: "Copy code" }).waitFor();
-    assert.equal(await page.getByLabel("Website project").inputValue(), "default");
+    await openDrawer();
+    assert.equal(await projectId(), "default");
     assert.ok(await nav.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await open(initial.title);
     const title = "Visitor help (" + device + ")";
@@ -79,16 +96,17 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
       assert.match(dialog.message(), /unfinished edits/i);
       await dialog.dismiss();
     });
-    await project.selectOption("saaram");
-    assert.equal(await project.inputValue(), "default");
+    await selectProject("saaram");
+    await openDrawer();
+    assert.equal(await projectId(), "default");
     assert.equal(await page.getByLabel("Widget title").inputValue(), "Unsaved title");
     page.once("dialog", async dialog => {
       assert.match(dialog.message(), /unfinished edits/i);
       await dialog.accept();
     });
-    await project.selectOption("saaram");
+    await selectProject("saaram");
     await open(other.title);
-    await project.selectOption("default");
+    await selectProject("default");
     await open(initial.title);
     assert.deepEqual(writes, []);
     await page.getByLabel("Widget title").fill(title);
@@ -98,6 +116,7 @@ test("drafts stay in the selected dashboard preview until explicitly saved", asy
     assert.deepEqual(await persisted("saaram"), other);
     assert.deepEqual(writes, ["/admin/projects/default/widget-settings"]);
     await page.reload();
+    await openDrawer();
     await page.getByRole("navigation", { name: "Project sections" }).waitFor();
     await page.getByRole("button", { name: "Logout" }).click();
     await page.reload();
@@ -131,7 +150,7 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
   await page.getByRole("region", { name: "Current project" }).getByRole("heading", { name: "Overview lifecycle" }).waitFor();
   await counts([0, 0, 0, 0]);
   await overview.getByText("Open Manage FAQs to write your first question and answer. It will be saved as a draft.").waitFor();
-  const id = await page.getByLabel("Website project").inputValue();
+  const id = await page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
   const reads = [];
   page.on("request", req => {
     if (req.method() === "GET" && /\/admin\/(faqs|unanswered-questions)\?/.test(req.url())) reads.push(req.url());
@@ -175,7 +194,8 @@ test("Overview shares list reads and follows the selected project's FAQ and revi
   await openOverview();
   await counts([1, 0, 1, 0]);
   await page.route("**/admin/faqs?project_id=default", route => route.fulfill({ status: 503 }), { times: 1 });
-  await page.getByLabel("Website project").selectOption("default");
+  await page.getByRole("button", { name: "Website project" }).click();
+  await page.getByRole("listbox", { name: "Website project" }).locator('[data-value="default"]').click();
   await overview.getByRole("button", { name: "Retry counts" }).click();
   await counts([1, 1, 0, 0]);
 });

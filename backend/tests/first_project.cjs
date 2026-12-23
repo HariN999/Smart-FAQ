@@ -21,7 +21,7 @@ test("a first-time admin can resume a draft, publish it and copy the project scr
   await page.getByRole("button", { name: "Create project" }).click();
   const overview = page.getByRole("region", { name: "Project overview" });
   await overview.getByText(/write your first question and answer/).waitFor();
-  const project = await page.getByLabel("Website project").inputValue();
+  const project = await page.getByRole("button", { name: "Website project" }).getAttribute("data-project-id");
   assert.ok(project);
   await overview.getByRole("button", { name: "Manage FAQs" }).click();
   await page.getByLabel("New FAQ question").fill("When do you open?");

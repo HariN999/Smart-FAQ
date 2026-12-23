@@ -34,23 +34,42 @@ test("recover the full project list before creating a third project", async t =>
   assert.equal(await page.getByRole("heading", { name: "Create your first website project" }).count(), 0);
   await retry.click();
 
-  const picker = page.getByLabel("Website project");
-  const options = picker.locator("option");
+  async function openDrawer() {
+    const menu = page.getByRole("button", { name: "Open navigation menu" });
+    if (await menu.isVisible() && (await menu.getAttribute("aria-expanded")) !== "true") {
+      await menu.click();
+    }
+  }
+  await openDrawer();
+  const picker = page.getByRole("button", { name: "Website project" });
+  const listbox = page.getByRole("listbox", { name: "Website project" });
+  const options = listbox.getByRole("option");
+  const optionNames = async () => {
+    await picker.click();
+    const names = await options.locator(".proj-switcher-name").allTextContents();
+    await page.keyboard.press("Escape");
+    return names;
+  };
   await newProject.waitFor();
   await newProject.click();
   await create.waitFor();
-  const original = await options.allTextContents();
+  const original = await optionNames();
   assert.deepEqual(original.slice().sort(), ["Support", "Visitor guide"]);
   await page.getByLabel("New project name").fill("Third site");
   await create.click();
+  await openDrawer();
   await page.getByRole("heading", { name: "Third site", exact: true }).waitFor();
-  assert.equal(await picker.locator("option:checked").innerText(), "Third site");
-  assert.deepEqual((await options.allTextContents()).sort(), ["Support", "Third site", "Visitor guide"]);
+  assert.equal(await picker.locator(".proj-switcher-name").innerText(), "Third site");
+  assert.deepEqual((await optionNames()).sort(), ["Support", "Third site", "Visitor guide"]);
   for (const label of original) {
-    await picker.selectOption({ label });
+    await openDrawer();
+    await picker.click();
+    await options.filter({ has: page.locator(".proj-switcher-name", { hasText: new RegExp("^" + label + "$") }) }).click();
+    await openDrawer();
     await page.getByRole("heading", { name: label, exact: true }).waitFor();
   }
   await page.reload();
   await page.getByRole("region", { name: "Project overview" }).waitFor();
-  assert.equal(await options.count(), 3);
+  await openDrawer();
+  assert.equal((await optionNames()).length, 3);
 });
