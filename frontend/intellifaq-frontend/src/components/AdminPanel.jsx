@@ -4,6 +4,7 @@ import WidgetSettings from "./WidgetSettings";
 import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
 import ProjectSwitcher from "./ProjectSwitcher";
+import TestFaqSearch from "./TestFaqSearch";
 import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs } from "../api/adminApi";
@@ -12,7 +13,7 @@ import { ProjectEditsContext, useProjectEdits } from "../hooks/useProjectEdits";
 
 import { serviceUrl } from "../api/serviceUrl.js";
 
-const sections = ["Overview", "FAQs", "Unanswered questions", "Integration", "Settings"];
+const sections = ["Overview", "FAQs", "Test Your FAQs", "Unanswered questions", "Integration", "Settings"];
 
 function NavIcon({ name }) {
   if (name === "Overview") {
@@ -20,6 +21,9 @@ function NavIcon({ name }) {
   }
   if (name === "FAQs") {
     return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>;
+  }
+  if (name === "Test Your FAQs") {
+    return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>;
   }
   if (name === "Unanswered questions") {
     return <svg className="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></svg>;
@@ -495,6 +499,17 @@ function ProjectWorkspace({
           <div hidden={section !== "FAQs"}>
             <ProjectFaqs openFloatingScript={openFloatingScript} operation={operation} list={faqs} token={token} projectId={projectId} onAuthError={onAuthError} />
           </div>
+          {section === "Test Your FAQs" && (
+            <TestFaqSearch
+              token={token}
+              projectId={projectId}
+              project={project}
+              projects={projects}
+              onSelectProject={onSelectProject}
+              disabled={creating}
+              onAuthError={onAuthError}
+            />
+          )}
           <div hidden={section !== "Unanswered questions"}>
             <QuestionInbox compact={compact} operation={operation} list={inbox} onDraftCreated={faqs.reload} token={token} projectId={projectId} onAuthError={onAuthError} />
           </div>

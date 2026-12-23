@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { testProjectSearch } from "../api/adminApi";
+import ProjectSwitcher from "./ProjectSwitcher";
 
 function formatConfidence(score, matched) {
   if (!Number.isFinite(score)) return "Score unavailable";
@@ -8,7 +9,15 @@ function formatConfidence(score, matched) {
   return `${percent}% confidence — below 40% threshold (score ${score.toFixed(3)})`;
 }
 
-export default function TestFaqSearch({ token, projectId, onAuthError }) {
+export default function TestFaqSearch({
+  token,
+  projectId,
+  project,
+  projects = [],
+  onSelectProject,
+  disabled = false,
+  onAuthError,
+}) {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -54,11 +63,23 @@ export default function TestFaqSearch({ token, projectId, onAuthError }) {
   }
 
   return (
-    <section className="faq-tester" aria-labelledby="faq-tester-heading">
+    <section className="faq-tester" aria-label="Test Your FAQs">
       <div className="faq-tester-head">
-        <h3 id="faq-tester-heading">Test your FAQs</h3>
-        <p>Ask a question against this project’s published FAQs. Test queries are never added to Unanswered questions and do not modify FAQs or embeddings.</p>
+        <p className="faq-tester-desc">
+          Test how your project’s published FAQs respond to real visitor questions before integrating IntelliFAQ into your website.
+        </p>
+        {project && onSelectProject && (
+          <div className="faq-tester-project">
+            <ProjectSwitcher
+              projects={projects}
+              project={project}
+              disabled={disabled || loading}
+              onSelect={onSelectProject}
+            />
+          </div>
+        )}
       </div>
+
       <form className="faq-tester-form" onSubmit={handleSubmit}>
         <label htmlFor="test-faq-question" className="sr-only">Test question</label>
         <input
@@ -75,6 +96,11 @@ export default function TestFaqSearch({ token, projectId, onAuthError }) {
           {loading ? "Testing…" : "Test question"}
         </button>
       </form>
+
+      <p className="faq-tester-note">
+        Test queries are never added to Unanswered Questions and do not modify FAQs or embeddings.
+      </p>
+
       <div className="faq-tester-feedback" role="status" aria-live="polite">
         {loading && <p className="review-progress">Testing published FAQs…</p>}
         {result && !loading && (
@@ -90,7 +116,7 @@ export default function TestFaqSearch({ token, projectId, onAuthError }) {
             )}
             <p className="faq-tester-answer">{result.answer}</p>
             {!result.matched && (
-              <p className="review-helper">Only published FAQs are searched. This test was not recorded in Unanswered questions.</p>
+              <p className="review-helper">Only published FAQs are searched. Nothing was recorded in Unanswered Questions.</p>
             )}
           </div>
         )}
