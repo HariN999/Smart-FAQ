@@ -77,7 +77,7 @@ async function counts(page, expected) {
 
 async function fit(page) {
   const measure = await page.evaluate(() => {
-    const out = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+    const out = [...document.querySelectorAll("button,input,select,textarea")].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[inert]"))
       .flatMap(el => {
         const r = el.getBoundingClientRect();
         const card = el.closest(".card, .section-nav");
@@ -175,7 +175,14 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
                 ratios.primaryText >= 4.5 && ratios.metricText >= 4.5, JSON.stringify(ratios));
               console.log("Dashboard contrast at", width, "px:", ratios);
               const closeBtn = page.getByRole("button", { name: "Close navigation menu" });
-              if (await closeBtn.isVisible()) await closeBtn.click();
+              if (await closeBtn.isVisible()) {
+                await closeBtn.click();
+                const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Closing drawer restores focus to Menu button");
+                await menuBtn.click();
+                await page.keyboard.press("Escape");
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Escape restores focus to Menu button");
+              }
             }
             await screenshot("overview");
             if (version === "before") {
@@ -212,7 +219,14 @@ test("dashboard and first-project before/after screenshots at 320, 375, 768 and 
               assert.equal(await faqButton.getAttribute("aria-current"), "page");
               assert.equal(await nav.locator("[aria-current]").count(), 1);
               const closeBtn = page.getByRole("button", { name: "Close navigation menu" });
-              if (await closeBtn.isVisible()) await closeBtn.click();
+              if (await closeBtn.isVisible()) {
+                await closeBtn.click();
+                const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Closing drawer restores focus to Menu button");
+                await menuBtn.click();
+                await page.keyboard.press("Escape");
+                assert.ok(await menuBtn.evaluate(el => el === document.activeElement), "Escape restores focus to Menu button");
+              }
               await page.getByText("Where is the regional office?", { exact: true }).waitFor();
               await fit(page);
               for (const name of ["Unanswered questions", "Integration", "Settings"]) {

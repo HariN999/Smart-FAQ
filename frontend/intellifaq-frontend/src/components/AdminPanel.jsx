@@ -352,24 +352,31 @@ function ProjectWorkspace({
   const menuButton = useRef(null);
   const closeButton = useRef(null);
   const focusNext = useRef(false);
+  const returnFocusToMenu = useRef(false);
 
   useEffect(() => {
-    if (!activeDrawer) return undefined;
-    closeButton.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        event.preventDefault();
-        setDrawerOpen(false);
-        menuButton.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    if (activeDrawer) {
+      closeButton.current?.focus();
+      const onKeyDown = (event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          returnFocusToMenu.current = true;
+          setDrawerOpen(false);
+        }
+      };
+      document.addEventListener("keydown", onKeyDown);
+      return () => document.removeEventListener("keydown", onKeyDown);
+    }
+    if (returnFocusToMenu.current) {
+      returnFocusToMenu.current = false;
+      menuButton.current?.focus();
+    }
+    return undefined;
   }, [activeDrawer, setDrawerOpen]);
 
   function closeDrawer() {
+    returnFocusToMenu.current = true;
     setDrawerOpen(false);
-    menuButton.current?.focus();
   }
 
   function openSection(next) {

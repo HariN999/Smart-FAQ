@@ -1026,6 +1026,23 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .embed-snippet, .settings-identity, .overview-next { padding: var(--space-4); }
   .overview-counts div { padding: var(--space-4); }
 }
+@media (max-width: 640px) {
+  .adm-topbar {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    gap: var(--space-2) var(--space-3);
+  }
+  .adm-topbar-left { display: contents; }
+  .drawer-btn { order: 1; }
+  .adm-topbar .dashboard-topbar-actions { order: 2; margin-left: auto; }
+  .adm-topbar-title { order: 3; width: 100%; }
+  .adm-topbar-title .section-heading {
+    font-size: 19px;
+    line-height: 1.25;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
 @media (max-width: 480px) {
   .overview-actions .button { flex: 1 1 100%; }
   .faq-actions .button { flex: 1 1 auto; }
