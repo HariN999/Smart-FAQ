@@ -24,6 +24,7 @@ class AuthorizationMatrixTests(AdminApiCase):
             ("GET", "/admin/protected"): ("/admin/protected", None),
             ("GET", "/admin/projects"): ("/admin/projects", None),
             ("POST", "/admin/projects"): ("/admin/projects", {"name": "New"}),
+            ("DELETE", "/admin/projects/{project_id}"): ("/admin/projects/p", None),
             ("PUT", "/admin/projects/{project_id}/widget-settings"): (
                 "/admin/projects/p/widget-settings", {"title": "Help"}),
             ("POST", "/admin/projects/{project_id}/test-search"): (

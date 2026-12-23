@@ -5,6 +5,7 @@ import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
 import ProjectSwitcher from "./ProjectSwitcher";
 import TestFaqSearch from "./TestFaqSearch";
+import DeleteProjectSection from "./DeleteProjectSection";
 import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs } from "../api/adminApi";
@@ -73,6 +74,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
   const [listStatus, setListStatus] = useState("loading");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [showCreator, setShowCreator] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const projectHeading = useRef(null);
@@ -139,12 +141,25 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
       setShowCreator(false);
       setDrawerOpen(false);
       setName("");
+      setNotice("");
     } catch (err) {
       if (handleAuthError(err)) return;
       setError("Could not create the project. Please try again.");
     } finally {
       setCreating(false);
     }
+  }
+
+  function handleProjectDeleted(deleted) {
+    setProjects((items) => {
+      const remaining = items.filter((item) => item._id !== deleted._id);
+      const next = (remaining.find((item) => item._id === "default") ?? remaining[0])?._id ?? "";
+      setProjectId(next);
+      return remaining;
+    });
+    setSection("Overview");
+    setDrawerOpen(false);
+    setNotice(`Deleted project “${deleted.name}” and its associated FAQs, embeddings, and unanswered questions.`);
   }
 
   const project = projects.find(item => item._id === projectId);
@@ -192,6 +207,9 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
           </div>
         </header>
         <main className="adm-auth-main adm-onboarding-main">
+          {notice && (
+            <p className="project-notice" role="status">{notice}</p>
+          )}
           {listStatus !== "ready" && (
             <section className="card workspace-state" aria-label="Website projects">
               <h2>Website projects</h2>
@@ -251,6 +269,9 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
         }}
         section={section}
         setSection={setSection}
+        notice={notice}
+        onDismissNotice={() => setNotice("")}
+        onProjectDeleted={handleProjectDeleted}
         token={token}
         onAuthError={handleAuthError}
       />
@@ -348,6 +369,9 @@ function ProjectWorkspace({
   onSelectProject,
   section,
   setSection,
+  notice,
+  onDismissNotice,
+  onProjectDeleted,
   token,
   onAuthError,
 }) {
@@ -493,6 +517,12 @@ function ProjectWorkspace({
         </header>
 
         <main className="adm-stage" id="project-section-content" aria-labelledby="section-heading">
+          {notice && (
+            <div className="project-notice" role="status">
+              <span>{notice}</span>
+              <button type="button" className="button faq-secondary project-notice-dismiss" onClick={onDismissNotice}>Dismiss</button>
+            </div>
+          )}
           {section === "Overview" && <section aria-label="Project overview">
             <OverviewCounts faqs={faqs} inbox={inbox} openSection={openSection} openFloatingScript={openFloatingScript} />
           </section>}
@@ -533,6 +563,14 @@ function ProjectWorkspace({
                 </dl>
               </section>
               <WidgetSettings projectId={projectId} widgetSettings={widgetSettings} />
+              <DeleteProjectSection
+                key={project._id}
+                project={project}
+                token={token}
+                onAuthError={onAuthError}
+                onDeleted={onProjectDeleted}
+                disabled={creating}
+              />
             </div>
           )}
         </main>

@@ -1776,3 +1776,131 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
     flex-direction: column;
   }
 }
+
+/* Project deletion notice, Danger Zone, and confirmation dialog */
+.project-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-md);
+  background: var(--success-soft);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.project-notice-dismiss {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-5, 20px);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.danger-zone-copy {
+  display: grid;
+  gap: 4px;
+  max-width: 620px;
+}
+.danger-zone-copy h3 {
+  font-size: 15.5px;
+  color: var(--danger);
+}
+.danger-zone-copy p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.danger-zone-btn {
+  flex: none;
+  min-height: 44px;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 50%);
+}
+.modal-dialog {
+  width: min(460px, 100%);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.modal-dialog h3 {
+  font-size: 18px;
+}
+.modal-dialog p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.danger-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.danger-confirm-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.danger-confirm-form label {
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.danger-confirm-form .input {
+  min-height: 44px;
+}
+.danger-error {
+  font-size: 13.5px;
+  color: var(--danger);
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.modal-actions .button {
+  min-height: 44px;
+}
+.button-danger-solid {
+  background: var(--danger);
+  color: #ffffff;
+  border: 1px solid var(--danger);
+}
+.button-danger-solid:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.button-danger-solid:disabled {
+  background: var(--disabled-bg);
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  cursor: default;
+}
+html[data-theme="dark"] .button-danger-solid {
+  background: #b42318;
+  border-color: #b42318;
+  color: #ffffff;
+}

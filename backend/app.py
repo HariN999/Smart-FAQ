@@ -247,6 +247,15 @@ def create_project(data: ProjectCreateRequest, user=Depends(verify_token)):
     return dashboard_project(repository.create_project(project_collection, data.name))
 
 
+@app.delete("/admin/projects/{project_id}")
+def delete_project(project_id: str, user=Depends(verify_token)):
+    """Permanently delete a project and all of its associated FAQs, embeddings, inbox records, and settings."""
+    result = repository.delete_project(project_collection, faq_collection, unanswered_questions, project_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return {"message": "Project deleted", **result}
+
+
 def selected_project(project_id: str = DEFAULT_PROJECT_ID, user=Depends(verify_token)):
     if not repository.project_exists(project_collection, project_id):
         raise HTTPException(status_code=404, detail="Project not found")

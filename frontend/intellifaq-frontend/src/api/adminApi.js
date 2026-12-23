@@ -40,6 +40,10 @@ export function createProject(token, name) {
   return adminRequest(token, "projects", "POST", { name });
 }
 
+export function deleteProject(token, projectId) {
+  return adminRequest(token, `projects/${encodeURIComponent(projectId)}`, "DELETE");
+}
+
 export function fetchUnansweredQuestions(token, projectId) {
   return adminRequest(token, `unanswered-questions?project_id=${encodeURIComponent(projectId)}`);
 }
