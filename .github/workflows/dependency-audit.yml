@@ -1,4 +1,4 @@
-name: Production dependency and secret audit
+name: Production dependency audit
 
 on:
   workflow_call:

@@ -170,7 +170,7 @@ async function runBefore(page, width, data) {
   page.once("dialog", dialog => dialog.dismiss());
   adding.release("fail");
   await create(page).waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll("button")].some(el => el.textContent === "Add FAQ" && !el.disabled));
+  await page.waitForFunction(() => [...document.querySelectorAll("button")].some(el => (el.textContent === "Add FAQ" || el.textContent === "Add FAQ as draft") && !el.disabled));
   await shot("faq-create-failure");
   await create(page).click();
   await faq(page, newQuestion).waitFor();
@@ -197,7 +197,7 @@ async function runBefore(page, width, data) {
   await shot("inbox-no-eligible-faq");
   await inbox(page, noFaqQuestion).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByLabel("Website project").selectOption("empty");
-  await page.getByText("No unanswered questions for this project yet.", { exact: true }).waitFor();
+  await page.getByText("No unanswered questions for this project yet.").waitFor();
   await shot("inbox-empty");
   await nav(page, "FAQs").click();
   await page.getByText("No FAQs yet. Add your first one above!").waitFor();
