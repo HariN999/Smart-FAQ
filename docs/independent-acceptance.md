@@ -2,6 +2,10 @@
 
 A developer who did not implement IntelliFAQ should run this rehearsal using the public documentation alone. Record what actually happened in [issue #123](https://github.com/HariN999/IntelliFAQ/issues/123). Keep passwords, JWTs, private environment files, full database URIs and customer questions out of evidence.
 
+**Target candidate baseline:** `edefe0c0ade5b3efe04348427f10f9fad5abeab4` (PR `#173` merge; tree `d676350466a7d40b74c1cc9d78c3d0591538d660`). If a later Stage 6 verification commit is merged before rehearsal, record that exact commit and image digest below.
+
+**Prerequisites:** Clean **Linux AMD64** host with Docker Engine (BuildKit enabled), **Docker Compose 2.30+**, at least **4 GiB RAM** available to Docker (2 vCPU / 4 GiB is an unverified pilot estimate; 8 GiB gives more headroom), sufficient disk for the ~2.3 GB image and MongoDB volumes, `curl`, `sha256sum`, `python3`, and `openssl` (1.1.1+ if testing controlled HTTPS staging). A modern desktop browser is required. No external AI API key or public domain is required.
+
 | Record before starting | Actual value |
 | --- | --- |
 | Tester, date, OS and CPU architecture | |
@@ -28,5 +32,33 @@ A developer who did not implement IntelliFAQ should run this rehearsal using the
 | Outage and restart | Hosts usable, data retained, widgets recover | | | |
 | Archive and restore | Independent destination matches source | | | |
 | Credential recovery | Fresh session works with original data | | | |
+
+## Evidence submission template
+
+Copy and complete this block in [issue #123](https://github.com/HariN999/IntelliFAQ/issues/123) with all secrets, tokens, full URIs, and personal questions redacted:
+
+```text
+Tester role / date:
+OS / architecture / CPU / RAM / free disk:
+Docker / Compose versions:
+Tested commit SHA / package artifact URL / image digest / SHA256SUMS result:
+Topology (bundled or external MongoDB version):
+Browser:
+Steps passed / failed / blocked:
+First confusing documentation step or command needing help:
+Backup checksum verified & restore snapshot matched (yes/no):
+Admin password reset invalidated old password & old JWT (yes/no):
+Rollback outcome (if exercised):
+Additional limitations or unexpected behavior observed:
+```
+
+## Known limitations to expect during rehearsal
+
+- **Root URL redirects to `/admin/`:** There is no unauthenticated standalone search page at `/`; project-scoped visitor search lives at `/widget/?project_id=YOUR_PROJECT_ID`.
+- **Single-worker rate limiters:** Public `/ask` enforces `60` requests/minute and `2` concurrent searches per process (`HTTP 429` with `Retry-After`); admin login throttles `5` failures/`60s`.
+- **Retrieval scope:** `all-MiniLM-L6-v2` (`qa_v1`, `384`-dim, `256`-token window, English-focused) with `0.425` similarity threshold and `0.06` confidence margin (bypassed when a project has 1 published FAQ). Synthetic evaluation recorded `5.30%` incorrect-answer rate (`7/132`) vs an aspirational `<5%` target.
+- **Embedding format compatibility:** Older `Q-only` cached vectors are lazily regenerated as `qa_v1` on public `/ask` (admin `test-search` is strictly read-only). Rollback to older `Q-only` builds lazily regenerates `Q-only` vectors.
+- **Sizing and infrastructure:** `2 vCPU / 4 GiB RAM` is an unverified planning estimate. Target-infrastructure TLS, DNS, reverse proxy, and off-host backup durability remain deployment-specific.
+- **Widget focus ring and chip height:** With very pale custom accents (e.g., `#ffffff`, `#fff1aa`), widget focus outlines inherit `--faq-accent` instead of a neutral high-contrast color; suggestion chips have `min-height: 34px` (`>= 24px` WCAG 2.5.8 AA, below `44px` target).
 
 Attach redacted evidence, limitations, assistance received and the rollback outcome. Leave the issue open for maintainer review of the independent developer's results.

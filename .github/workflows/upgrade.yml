@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      BASELINE: f7d4235607706d5bc02fb79fd24cb0f187121549
+      BASELINE: e863715aac47c5f8acb305b196be5957dce9bd6f
     steps:
       - uses: actions/checkout@v4
       - name: Build the previous and candidate application images
