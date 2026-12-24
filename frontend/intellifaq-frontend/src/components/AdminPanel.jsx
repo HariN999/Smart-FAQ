@@ -8,6 +8,7 @@ import DeleteProjectSection from "./DeleteProjectSection";
 import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminAuthError, fetchUnansweredQuestions, fetchProjects, createProject, fetchFaqs } from "../api/adminApi";
+import { PROJECT_NAME_MAX, lengthError } from "../api/inputLimits";
 
 import { ProjectEditsContext, useProjectEdits } from "../hooks/useProjectEdits";
 
@@ -64,7 +65,7 @@ function useCompactViewport() {
   return compact;
 }
 
-export default function AdminPanel({ brand, themeControl, token, onLogout }) {
+export default function AdminPanel({ brand, themeControl, token, onLogout, sessionWarning = "" }) {
   const [section, setSection] = useState("Overview");
   const [listAttempt, setListAttempt] = useState(0);
   const [projects, setProjects] = useState([]);
@@ -128,7 +129,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
 
   async function handleCreate(event) {
     event.preventDefault();
-    if (listStatus !== "ready" || creating || !name.trim() || !confirmLeaveProject()) return;
+    if (listStatus !== "ready" || creating || !name.trim() || projectNameError || !confirmLeaveProject()) return;
     setCreating(true);
     setError("");
     try {
@@ -163,14 +164,18 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
 
   const project = projects.find(item => item._id === projectId);
   const firstProject = listStatus === "ready" && !projects.length;
+  const projectNameError = name.trim() ? lengthError(name, PROJECT_NAME_MAX, "Project name") : "";
   const createForm = (
     <form className="project-create-form" id="project-create-form" onSubmit={handleCreate}>
       <label>New project name
-        <input ref={creatorInput} className="input" value={name} maxLength={100} required readOnly={creating}
+        <input ref={creatorInput} className="input" value={name} required readOnly={creating}
+          aria-invalid={projectNameError ? "true" : undefined}
+          aria-describedby={projectNameError ? "project-name-limit-error" : undefined}
           onChange={(event) => setName(event.target.value)} />
       </label>
+      {projectNameError && <p id="project-name-limit-error" role="alert">{projectNameError}</p>}
       <div className="project-create-actions">
-        <button className="button" type="submit" disabled={creating || !name.trim()}>
+        <button className="button" type="submit" disabled={creating || !name.trim() || Boolean(projectNameError)}>
           {creating ? "Creating…" : "Create project"}
         </button>
         {!firstProject && <button type="button" className="button faq-secondary" disabled={creating}
@@ -206,6 +211,9 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
           </div>
         </header>
         <main className="adm-auth-main adm-onboarding-main">
+          {sessionWarning && (
+            <p className="session-warning" role="status">{sessionWarning}</p>
+          )}
           {notice && (
             <p className="project-notice" role="status">{notice}</p>
           )}
@@ -252,6 +260,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
         brand={brand}
         themeControl={themeControl}
         logoutButton={logoutButton}
+        sessionWarning={sessionWarning}
         projects={projects}
         project={project}
         projectId={projectId}
@@ -354,6 +363,7 @@ function ProjectWorkspace({
   brand,
   themeControl,
   logoutButton,
+  sessionWarning,
   projects,
   project,
   projectId,
@@ -516,6 +526,9 @@ function ProjectWorkspace({
         </header>
 
         <main className="adm-stage" id="project-section-content" aria-labelledby="section-heading">
+          {sessionWarning && (
+            <p className="session-warning" role="status">{sessionWarning}</p>
+          )}
           {notice && (
             <div className="project-notice" role="status">
               <span>{notice}</span>
