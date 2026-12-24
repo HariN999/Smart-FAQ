@@ -22,7 +22,7 @@ Authoritative report for controlled offline retrieval experiments (Experiments A
    - `blank_clinic` (edge case: 0 pub / 1 draft / 6 queries)
 3. The SHA-256 hash of `retrieval_eval_fresh_v2.json` was recorded **before** running any evaluation on it.
 4. Exactly **one** candidate configuration was selected on dev and frozen prior to the single blind pass on `retrieval_eval_fresh_v2.json` (no post-test retuning).
-5. **Limitation:** Both datasets were authored by the same engineer/agent session (no independent human annotator was available).
+5. **Limitation:** Both datasets were authored by the same engineer/agent session (no independent human annotator was available). The dataset, runner, and results were committed together in one commit (`ba157e4`), so git history alone cannot prove chronology prior to commit. The dev sweep evaluated **`191` candidate configurations** on `n=208` queries (moderate selection-optimism risk, partially mitigated by blind fresh evaluation).
 
 ## 2. Development Experiments (Stage 4, `n=208` English queries)
 
@@ -108,7 +108,7 @@ Hardware: `Darwin arm64`, `Python 3.11.18`, `PyTorch 2.16.0` (CPU). *Note: Linux
 | 500 | 360.3 | 566.3 | 5.5 / 6.8 | 0.10 / 0.16 | 61.0 / 73.5 | 8.5 / 10.1 | 750 KB / 1.5 MB |
 | 1,000 | 699.9 | 1,214.3 | 4.9 / 7.4 | 0.14 / 0.16 | 115.8 / 145.2 | 10.9 / 13.1 | 1.5 MB / 3.0 MB |
 
-`E3_qaComb_t0.425_m0.06` adds **zero** extra vector storage, **zero** extra query-time scoring latency, and only a one-time cold re-index cost (`+0.51s` per 1,000 FAQs on local CPU). By contrast, character n-gram TF-IDF added `+110.8 ms` p50 at 1,000 FAQs without beating pure `E3_qaComb` on dev.
+`E3_qaComb_t0.425_m0.06` adds **zero** extra vector storage (`1 × 384`-dim per FAQ) and only a one-time cold re-index cost (`+0.51s` per 1,000 FAQs on local CPU). **Comparability note:** The local table above reports `margin_score_p50_ms` (scoring-only on `emb_q`, `n=10` queries/size) rather than full end-to-end `emb_qa` + FastAPI + MongoDB latency; end-to-end Linux AMD64 API latency is measured separately during Stage 4.2 via `benchmarks/http_retrieval.py`. By contrast, character n-gram TF-IDF added `+110.8 ms` p50 at 1,000 FAQs without beating pure `E3_qaComb` on dev.
 
 ## 5. Compatibility & Migration Implications (When Implementing Later)
 
@@ -122,9 +122,9 @@ If approved for a separate production PR:
 
 **Option E — Adopt a justified FAQ context (`Q+A` combined embedding) + top-two confidence-margin guard (`min_sim=0.425`, `min_margin=0.06`) in a separate approved production PR.**
 
-It strictly dominated threshold-only, Q-only margin, and lexical fusion across dev (`n=208`) and fresh blind evaluation (`n=132`), raising precision `79.6% → 91.1%` and recall `90.9% → 93.5%` while cutting false accepts by `61%` (`18 → 7`, `14` wins vs `1` regression), with zero extra dependencies, zero extra storage vectors, and neutral query-time latency.
+It represents a **preferred engineering trade-off** (not strict mathematical dominance): on `fresh` (`n=132`), the fixed reference comparator `ref_thr_0.500` (not the dev-selected `≥90%` precision threshold `0.525`) achieved fewer incorrect answers (`6` / `4.55%` errR, `10.9%` FAR) than `E3_qaComb_t0.425_m0.06` (`7` / `5.30%` errR, `12.7%` FAR), but with substantially lower recall (`77.9%` vs `93.5%`) and lower decision accuracy (`82.6%` vs `90.9%`).
 
-*(Incorrect-answer rate on the fresh set was `5.30%`, `0.30 pp` above the aspirational `<5%` target; monitor real anonymized visitor queries post-rollout before adjusting further.)*
+**Target check:** `incorrect_answer_rate_all` reached **`5.30%`** (`7/132`), which **did not meet** the aspirational `<5%` target (`+0.30 pp` above target). It was accepted as an experimental engineering trade-off, not a production accuracy guarantee.
 
 ## 7. Reproduction Commands
 

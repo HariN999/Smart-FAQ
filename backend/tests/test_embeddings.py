@@ -34,30 +34,39 @@ class EmbeddingTests(unittest.TestCase):
         from repository import list_faqs
 
         with patch.object(self.search.model, "encode", wraps=self.search.model.encode) as encode:
-            self.assertEqual(self.ask(), ("9 AM", 1.0))
+            answer, score = self.ask()
+            self.assertEqual(answer, "9 AM")
+            self.assertEqual(score, 0.871)
             self.assertEqual([c.args[0] for c in encode.call_args_list],
-                             [["Opening hours?", "Refund policy?"], "Opening hours?"])
+                             [["Opening hours? 9 AM", "Refund policy? 30 days"], "Opening hours?"])
+            # Answer change invalidates cached Q+A embedding and rebuilds only that FAQ.
             self.faqs.update_one({"_id": self.ids[0]}, {"$set": {"answer": "10 AM"}})
             encode.reset_mock()
-            self.assertEqual(self.ask(), ("10 AM", 1.0))
-            encode.assert_called_once_with("Opening hours?", convert_to_tensor=True)
+            answer2, _ = self.ask()
+            self.assertEqual(answer2, "10 AM")
+            self.assertEqual([c.args[0] for c in encode.call_args_list],
+                             [["Opening hours? 10 AM"], "Opening hours?"])
+            # Question change invalidates cached Q+A embedding and rebuilds only that FAQ.
             self.faqs.update_one({"_id": self.ids[1]}, {"$set": {"question": "Returns?"}})
             encode.reset_mock()
             self.ask()
-            self.assertEqual([c.args[0] for c in encode.call_args_list], [["Returns?"], "Opening hours?"])
+            self.assertEqual([c.args[0] for c in encode.call_args_list],
+                             [["Returns? 30 days"], "Opening hours?"])
+            # Old model/format key forces full rebuild.
             self.faqs.update_many({}, {"$set": {"embedding.model": "old-revision"}})
             encode.reset_mock()
             self.ask()
-            self.assertEqual(encode.call_args_list[0].args[0], ["Opening hours?", "Returns?"])
+            self.assertEqual(encode.call_args_list[0].args[0],
+                             ["Opening hours? 10 AM", "Returns? 30 days"])
             self.assertTrue(all("embedding" not in faq for faq in list_faqs(self.faqs, "demo")))
 
     def test_malformed_vector_is_rebuilt(self):
         self.ask()
         self.faqs.update_one({"_id": self.ids[1]}, {"$set": {"embedding.vector": [1.0]}})
         with patch.object(self.search.model, "encode", wraps=self.search.model.encode) as encode:
-            self.assertEqual(self.ask(), ("9 AM", 1.0))
+            self.assertEqual(self.ask(), ("9 AM", 0.871))
             self.assertEqual([c.args[0] for c in encode.call_args_list],
-                             [["Refund policy?"], "Opening hours?"])
+                             [["Refund policy? 30 days"], "Opening hours?"])
 
     def test_old_question_cannot_overwrite_concurrent_edit(self):
         from repository import store_embeddings
@@ -70,8 +79,8 @@ class EmbeddingTests(unittest.TestCase):
     def test_cache_write_failure_still_returns_answer(self):
         with patch.object(self.search, "store_embeddings", side_effect=AutoReconnect("test")):
             with self.assertLogs("chatbot", level="WARNING"):
-                self.assertEqual(self.ask(), ("9 AM", 1.0))
-        self.assertEqual(self.ask(), ("9 AM", 1.0))
+                self.assertEqual(self.ask(), ("9 AM", 0.871))
+        self.assertEqual(self.ask(), ("9 AM", 0.871))
         self.assertEqual(self.faqs.count_documents({"embedding": {"$exists": True}}), 2)
 
     def test_warm_lookup_in_new_python_process(self):
@@ -86,7 +95,7 @@ import chatbot
 with MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"]) as client:
     chatbot.faq_collection = client[sys.argv[1]].faqs
     with patch.object(chatbot.model, "encode", wraps=chatbot.model.encode) as encode:
-        assert chatbot.get_best_faq("Opening hours?", "demo") == ("9 AM", 1.0)
+        assert chatbot.get_best_faq("Opening hours?", "demo") == ("9 AM", 0.871)
         encode.assert_called_once_with("Opening hours?", convert_to_tensor=True)
 """
         subprocess.run([sys.executable, "-c", script, self.faqs.database.name], check=True,

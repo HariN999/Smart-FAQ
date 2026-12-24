@@ -12,7 +12,7 @@ No subscriptions, mandatory cloud accounts, or paid AI APIs required.
 
 ## Key Capabilities
 
-- **Semantic search, approved answers only:** Matches paraphrased questions locally with `all-MiniLM-L6-v2` and returns only administrator-published FAQs.
+- **Semantic search, approved answers only:** Matches paraphrased English questions locally with pinned `all-MiniLM-L6-v2` (`qa_v1` question+answer embeddings, `0.425` minimum similarity, `0.06` top-two margin when ≥2 FAQs exist, deterministic tie-breaking) and returns only administrator-published FAQs. Embedding context is limited to the model's `256`-token window; full approved answers are always returned intact.
 - **Multi-project isolation:** Serve multiple independent websites from a single installation with strict project boundaries.
 - **Draft / publish workflow:** Create drafts, edit answers, filter by status, and publish or unpublish instantaneously.
 - **Unanswered-question inbox:** Groups repeated unmatched queries so you can draft new FAQs, link existing ones, or dismiss duplicates.
