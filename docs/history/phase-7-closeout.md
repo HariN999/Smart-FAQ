@@ -12,7 +12,7 @@ closed. PR #113 merged at 3eddff9.
 | [#102](https://github.com/HariN999/intellifaq/issues/102) | [PR #110](https://github.com/HariN999/intellifaq/pull/110) | Locked dependency audits and secret scanning |
 | [#103](https://github.com/HariN999/intellifaq/issues/103) | [PR #111](https://github.com/HariN999/intellifaq/pull/111) | Explicit retention and backup guidance |
 | [#104](https://github.com/HariN999/intellifaq/issues/104) | [PR #112](https://github.com/HariN999/intellifaq/pull/112) | Bounded concurrency and recovery tests |
-| [#105](https://github.com/HariN999/intellifaq/issues/105) | [PR #113](https://github.com/HariN999/intellifaq/pull/113) | [Measured HTTP benchmark](retrieval-performance.md), complete |
+| [#105](https://github.com/HariN999/intellifaq/issues/105) | [PR #113](https://github.com/HariN999/intellifaq/pull/113) | [Measured HTTP benchmark](../retrieval-performance.md), complete |
 
 ## Remaining risks and Phase 8 readiness
 

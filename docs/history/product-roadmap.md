@@ -1,6 +1,6 @@
 # IntelliFAQ — DEFINITIVE PRODUCT ROADMAP
 
-> Maintainer product direction, 21 December 2026. This document preserves the definitive design-first roadmap. The [D0 audit](d0-audit.md) records verified repository facts, discrepancies and constraints. D0 is the only authorized milestone at present; subsequent gates require explicit approval. The historic [development roadmap](../ROADMAP.md) remains an implementation ledger. In particular, the existing February 2026 `v1.0.0` tag requires a separate future versioning decision; this plan does not authorize changing it.
+> Maintainer product direction, 21 December 2026. This document preserves the definitive design-first roadmap. The [D0 audit](d0-audit.md) records verified repository facts, discrepancies and constraints. D0 is the only authorized milestone at present; subsequent gates require explicit approval. The historic [development roadmap](../../ROADMAP.md) remains an implementation ledger. In particular, the existing February 2026 `v1.0.0` tag requires a separate future versioning decision; this plan does not authorize changing it.
 
 ## 1. Executive objective
 

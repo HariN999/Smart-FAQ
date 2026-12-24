@@ -15,15 +15,7 @@ python -m pip install -r requirements.txt
 
 For local development, start MongoDB on port 27017. The default database is `intellifaq`.
 
-For an external MongoDB service, set `MONGODB_URI` in the backend environment before running the API, seed script or migration. The commands use the database named in the URI and fall back to `intellifaq` when the URI omits a database. Keep connection credentials in your environment or deployment secret settings.
-
-To load demo FAQs into the configured database, seed from the backend directory:
-
-```bash
-python seed_db.py
-```
-
-Run the seed command once for a fresh database. Running it again inserts the demo data again.
+For an external MongoDB service, set `MONGODB_URI` in the backend environment before running the API or migration. The commands use the database named in the URI and fall back to `intellifaq` when the URI omits a database. Keep connection credentials in your environment or deployment secret settings.
 
 ## Initialize database indexes and migrate legacy FAQs
 

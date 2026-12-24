@@ -44,7 +44,7 @@ def match_best_faq(
     if not faqs:
         return None, 0.0
 
-    dimension = model.get_sentence_embedding_dimension()
+    dimension = model.get_embedding_dimension()
     vectors = [cached_vector(faq, dimension) for faq in faqs]
     missing = [index for index, vector in enumerate(vectors) if vector is None]
     if missing:

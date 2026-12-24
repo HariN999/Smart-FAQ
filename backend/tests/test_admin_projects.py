@@ -154,3 +154,38 @@ class AdminProjectTests(AdminApiCase):
             self.assertEqual(default_res.status_code, 200)
             self.assertIsNone(self.db.projects.find_one({"_id": "default"}))
             self.assertEqual(self.db.projects.count_documents({}), 1)
+
+    def test_admin_input_length_and_unicode_boundaries(self):
+        # Project name boundaries: min=1, max=100, Unicode allowed, whitespace-only & 101 rejected
+        self.assertEqual(self.client.post("/admin/projects", headers=self.headers, json={"name": "   "}).status_code, 422)
+        self.assertEqual(self.client.post("/admin/projects", headers=self.headers, json={"name": "p" * 101}).status_code, 422)
+        ok_proj = self.client.post("/admin/projects", headers=self.headers, json={"name": "సారం " + "a" * 95})
+        self.assertEqual(ok_proj.status_code, 201)
+        pid = ok_proj.json()["_id"]
+
+        # FAQ question (max=1000) and answer (max=4000) boundaries on POST and PUT
+        for bad in (
+            {"question": "   ", "answer": "Valid"},
+            {"question": "Valid", "answer": "   "},
+            {"question": "q" * 1001, "answer": "Valid"},
+            {"question": "Valid", "answer": "a" * 4001},
+        ):
+            self.assertEqual(self.client.post("/admin/faqs", params={"project_id": pid},
+                                              headers=self.headers, json=bad).status_code, 422)
+        max_faq = {"question": "ప్రశ్న" + "q" * 994, "answer": "సమాధానం" + "a" * 3992}
+        self.assertEqual(self.client.post("/admin/faqs", params={"project_id": pid},
+                                          headers=self.headers, json=max_faq).status_code, 200)
+        created, = self.client.get("/admin/faqs", params={"project_id": pid}, headers=self.headers).json()
+        self.assertEqual(self.client.put(f"/admin/faqs/{created['_id']}", params={"project_id": pid},
+                                         headers=self.headers, json={"question": "q" * 1001, "answer": "ok"}).status_code, 422)
+        self.assertEqual(self.client.put(f"/admin/faqs/{created['_id']}", params={"project_id": pid},
+                                         headers=self.headers, json={"question": "ok", "answer": "a" * 4001}).status_code, 422)
+
+        # Draft review enforces the same question/answer bounds
+        for bad in (
+            {"action": "draft", "question": "q" * 1001, "answer": "ok"},
+            {"action": "draft", "question": "ok", "answer": "a" * 4001},
+        ):
+            res = self.client.post("/admin/unanswered-questions/0123456789abcdef01234567/review",
+                                   params={"project_id": pid}, headers=self.headers, json=bad)
+            self.assertEqual(res.status_code, 422)

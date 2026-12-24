@@ -1,5 +1,4 @@
 # Web Framework Dependencies
-flask>=3.0.0                    # Flask web framework (not currently used, can be removed)
 fastapi>=0.129.0                # Modern, fast web framework for building APIs
 uvicorn>=0.40.0                 # ASGI server to run FastAPI application
 
@@ -15,12 +14,4 @@ pymongo>=4.8.0                  # MongoDB driver for Python
 
 # Authentication & Security
 PyJWT==2.15.1                   # HS256 JWT creation and validation
-passlib[bcrypt]>=1.7.4          # Password hashing library (not currently used, but good for future)
-
-# Production Server
-gunicorn>=21.2.0                # Production-grade WSGI server (for Flask, not needed with FastAPI)
-
-# Notes:
-# - flask and gunicorn can be removed since we're using FastAPI with uvicorn
-# - Keep if planning to migrate or run both frameworks
-# - To install: pip install -r requirements.txt
+passlib>=1.7.4                  # PBKDF2-SHA256 password hashing (auth.py, setup_admin.py)

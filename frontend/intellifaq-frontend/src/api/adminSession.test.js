@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { clearSession, readSession, saveSession } from "./adminSession.js";
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: (key) => map.delete(key),
+    _map: map,
+  };
+}
+
+function withStorage(localDesc, sessionDesc, fn) {
+  const origLocal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const origSession = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, ...localDesc });
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, ...sessionDesc });
+  try {
+    fn();
+  } finally {
+    if (origLocal) Object.defineProperty(globalThis, "localStorage", origLocal);
+    else delete globalThis.localStorage;
+    if (origSession) Object.defineProperty(globalThis, "sessionStorage", origSession);
+    else delete globalThis.sessionStorage;
+  }
+}
+
+test("saves, restores, and clears valid sessions while removing legacy token", () => {
+  const local = createMemoryStorage();
+  const session = createMemoryStorage();
+  local.setItem("token", "legacy-jwt");
+  withStorage({ value: local }, { value: session }, () => {
+    const saved = saveSession("fresh-jwt", 2000);
+    assert.deepEqual(saved, { token: "fresh-jwt", expiresAt: 2000 });
+    const restored = readSession(1000 * 1000);
+    assert.deepEqual(restored, saved);
+    assert.equal(local.getItem("token"), null);
+    clearSession();
+    assert.equal(readSession(1000 * 1000), null);
+  });
+});
+
+test("discards expired, invalid, and malformed sessions safely", () => {
+  const local = createMemoryStorage();
+  const session = createMemoryStorage();
+  withStorage({ value: local }, { value: session }, () => {
+    saveSession("expired-jwt", 10);
+    assert.equal(readSession(10_000), null);
+    session.setItem("intellifaq.adminSession", "{broken-json");
+    assert.equal(readSession(1000), null);
+    session.setItem("intellifaq.adminSession", JSON.stringify({ token: "", expiresAt: 9999 }));
+    assert.equal(readSession(1000), null);
+  });
+});
+
+test("handles SecurityError from localStorage getter without crashing", () => {
+  const session = createMemoryStorage();
+  const throwingGetter = () => {
+    throw new DOMException("Storage disabled", "SecurityError");
+  };
+  withStorage({ get: throwingGetter }, { value: session }, () => {
+    const saved = saveSession("jwt-1", 5000);
+    assert.deepEqual(readSession(1000), saved);
+    assert.doesNotThrow(() => clearSession());
+  });
+});
+
+test("handles SecurityError from sessionStorage getter and methods safely", () => {
+  const throwingGetter = () => {
+    throw new DOMException("Storage disabled", "SecurityError");
+  };
+  withStorage({ get: throwingGetter }, { get: throwingGetter }, () => {
+    assert.equal(readSession(1000), null);
+    assert.deepEqual(saveSession("mem-only", 5000), { token: "mem-only", expiresAt: 5000 });
+    assert.doesNotThrow(() => clearSession());
+  });
+
+  const throwingMethods = {
+    getItem: () => { throw new Error("blocked"); },
+    setItem: () => { throw new Error("blocked"); },
+    removeItem: () => { throw new Error("blocked"); },
+  };
+  withStorage({ value: throwingMethods }, { value: throwingMethods }, () => {
+    assert.equal(readSession(1000), null);
+    assert.deepEqual(saveSession("mem-only", 5000), { token: "mem-only", expiresAt: 5000 });
+    assert.doesNotThrow(() => clearSession());
+  });
+});

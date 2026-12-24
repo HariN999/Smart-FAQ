@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible bug in IntelliFAQ
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! **Never include passwords, JWT tokens, private database URIs, `.env` files, or confidential FAQ content.**
+  - type: input
+    id: version
+    attributes:
+      label: IntelliFAQ version or commit SHA
+      placeholder: e.g. commit 5383e10 or image digest
+    validations:
+      required: false
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation method
+      options:
+        - Docker Compose (bundled MongoDB)
+        - Docker Compose (external MongoDB)
+        - Source installation (Python + Vite)
+        - Widget integration only
+        - Official website / documentation
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Operating environment
+      placeholder: e.g. Ubuntu 24.04 AMD64, Docker 27, Chrome 131
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant redacted logs or screenshots
+      description: Redact secrets, hostnames, tokens, and private questions before pasting.
+    validations:
+      required: false

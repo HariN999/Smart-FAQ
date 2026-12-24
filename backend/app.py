@@ -222,9 +222,13 @@ def protected_route(user=Depends(verify_token)):
 # Admin FAQ Management Routes
 # -----------------------------
 
+MAX_PROJECT_NAME_CHARS = 100
+MAX_FAQ_ANSWER_CHARS = 4000
+
+
 class ProjectCreateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
-    name: str
+    name: str = Field(max_length=MAX_PROJECT_NAME_CHARS)
 
 
 # Deployment metadata is returned to the dashboard without storing it in MongoDB.
@@ -346,8 +350,8 @@ def get_unanswered_questions(project_id=Depends(selected_project)):
 class DraftReview(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
     action: Literal["draft"]
-    question: str
-    answer: str
+    question: str = Field(max_length=MAX_QUESTION_CHARS)
+    answer: str = Field(max_length=MAX_FAQ_ANSWER_CHARS)
 
 
 class LinkReview(BaseModel):
@@ -382,8 +386,8 @@ def get_faqs(project_id=Depends(selected_project)):
 class FAQUpdateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
 
-    question: str
-    answer: str
+    question: str = Field(max_length=MAX_QUESTION_CHARS)
+    answer: str = Field(max_length=MAX_FAQ_ANSWER_CHARS)
 
 
 @app.post("/admin/faqs")

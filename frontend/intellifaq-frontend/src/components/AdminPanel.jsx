@@ -166,7 +166,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout }) {
   const createForm = (
     <form className="project-create-form" id="project-create-form" onSubmit={handleCreate}>
       <label>New project name
-        <input ref={creatorInput} className="input" value={name} required readOnly={creating}
+        <input ref={creatorInput} className="input" value={name} maxLength={100} required readOnly={creating}
           onChange={(event) => setName(event.target.value)} />
       </label>
       <div className="project-create-actions">

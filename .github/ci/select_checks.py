@@ -40,7 +40,7 @@ RELEASE = ("recovery", "upgrade", "distribution", "retrieval", "performance")
 
 CORE_FALLBACK = ("backend", "frontend", "audits")
 KNOWN = ("frontend/*", "backend/*", "benchmarks/*", "examples/*", "scripts/*", "deploy/staging/*",
-         "compose*.yaml", "docs/*", "*.md", "screenshots/*", "LICENSE", "website/*")
+         "compose*.yaml", "docs/*", "*.md", "LICENSE", "website/*")
 
 
 def _dedupe(selected):
@@ -54,7 +54,7 @@ def select(paths, *, release=False):
         return _dedupe(set(PR_RULES) | set(RELEASE_RULES) | set(RELEASE))
     selected = set()
     for path in paths:
-        if (path.endswith(".md") and path != "README.md") or path.startswith("screenshots/"):
+        if path.endswith(".md") and path != "README.md":
             continue
         if not any(fnmatchcase(path, pattern) for pattern in KNOWN):
             selected.update(CORE_FALLBACK)

@@ -63,7 +63,10 @@ class BrowserSecurityTests(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path, headers={"Origin": "https://website.example"})
                 self.assertEqual(response.headers["access-control-allow-origin"], "*")
+                self.assertEqual(response.headers.get("access-control-expose-headers"), "Retry-After")
                 self.assertNotIn("x-frame-options", response.headers)
+        admin = self.client.get("/admin/faqs", headers={"Origin": "https://admin.example"})
+        self.assertNotIn("access-control-expose-headers", admin.headers)
         preflight = self.client.options("/ask", headers={
             "Origin": "https://website.example", "Access-Control-Request-Method": "POST",
             "Access-Control-Request-Headers": "content-type"})

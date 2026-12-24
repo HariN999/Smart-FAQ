@@ -48,7 +48,8 @@ class AuthorizationMatrixTests(AdminApiCase):
                   jwt.encode({"sub": "operator", "exp": int(time.time()) - 10}, secret, algorithm="HS256"),
                   jwt.encode({"sub": "other", "exp": int(time.time()) + 300}, secret, algorithm="HS256"),
                   jwt.encode({"sub": "operator"}, secret, algorithm="HS256"),
-                  jwt.encode({"sub": "operator", "exp": int(time.time()) + 300}, "wrong-key", algorithm="HS256")]
+                  jwt.encode({"sub": "operator", "exp": int(time.time()) + 300},
+                             "wrong-signing-secret-of-at-least-32-bytes!", algorithm="HS256")]
         for (method, route), (path, body) in protected.items():
             for token in tokens:
                 with self.subTest(method=method, route=route, token=token):

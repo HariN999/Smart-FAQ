@@ -1,24 +1,34 @@
 // Tab-scoped bearer session. Never persist tokens in localStorage.
 const KEY = "intellifaq.adminSession";
 
-export function readSession(now = Date.now()) {
-  localStorage.removeItem("token"); // Remove sessions created by older versions.
+function removeLegacyToken() {
   try {
-    const session = JSON.parse(sessionStorage.getItem(KEY));
+    globalThis.localStorage?.removeItem("token"); // Remove sessions created by older versions.
+  } catch { /* Ignore blocked or restricted browser storage. */ }
+}
+
+export function readSession(now = Date.now()) {
+  removeLegacyToken();
+  try {
+    const session = JSON.parse(globalThis.sessionStorage?.getItem(KEY));
     if (typeof session?.token === "string" && session.token &&
         Number.isFinite(session.expiresAt) && session.expiresAt * 1000 > now) return session;
-  } catch { /* Discard malformed storage. */ }
+  } catch { /* Discard malformed or unavailable storage. */ }
   clearSession();
   return null;
 }
 
 export function saveSession(token, expiresAt) {
   const session = { token, expiresAt };
-  sessionStorage.setItem(KEY, JSON.stringify(session));
+  try {
+    globalThis.sessionStorage?.setItem(KEY, JSON.stringify(session));
+  } catch { /* Continue with in-memory session when storage is unavailable. */ }
   return session;
 }
 
 export function clearSession() {
-  sessionStorage.removeItem(KEY);
-  localStorage.removeItem("token");
+  try {
+    globalThis.sessionStorage?.removeItem(KEY);
+  } catch { /* Ignore blocked or restricted browser storage. */ }
+  removeLegacyToken();
 }

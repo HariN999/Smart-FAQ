@@ -44,7 +44,9 @@ class BrowserSecurityMiddleware:
                                     allow_credentials=False)
         # Public requests carry no credentials. Only explicitly public routes use this policy.
         self.public = CORSMiddleware(app, allow_origins=["*"], allow_methods=["GET", "POST"],
-                                     allow_headers=["Content-Type"], allow_credentials=False)
+                                     allow_headers=["Content-Type"],
+                                     expose_headers=["Retry-After"],
+                                     allow_credentials=False)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":

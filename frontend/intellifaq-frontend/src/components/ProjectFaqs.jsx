@@ -141,10 +141,10 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
           <p>Write a question and answer. New FAQs are saved as drafts and stay private until you publish them.</p>
         </div>
         <label htmlFor="new-faq-question">New FAQ question</label>
-        <input id="new-faq-question" className="input" placeholder="Question" value={question} required readOnly={adding}
+        <input id="new-faq-question" className="input" placeholder="Question" value={question} maxLength={1000} required readOnly={adding}
           onChange={event => setQuestion(event.target.value)} aria-describedby={createError ? "faq-create-error" : undefined} />
         <label htmlFor="new-faq-answer">New FAQ answer</label>
-        <textarea id="new-faq-answer" className="input" placeholder="Answer" value={answer} required readOnly={adding}
+        <textarea id="new-faq-answer" className="input" placeholder="Answer" value={answer} maxLength={4000} required readOnly={adding}
           onChange={event => setAnswer(event.target.value)} aria-describedby={createError ? "faq-create-error" : undefined} />
         {createError && <p id="faq-create-error" role="alert" tabIndex={-1}>{createError}</p>}
         {adding && <p className="review-progress" role="status">Saving draft…</p>}
@@ -214,11 +214,11 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
               </div>
               {editing ? <form className="faq-editor review-editor" onSubmit={event => handleSave(event, faq)} aria-label={context("Edit")}>
                 <p className="review-helper">{published(faq) ? "Saving changes keeps this FAQ published." : "Saving changes keeps this FAQ a draft."}</p>
-                <label>Question<input className="input" value={draft.question} required readOnly={saving(id)}
+                <label>Question<input className="input" value={draft.question} maxLength={1000} required readOnly={saving(id)}
                   data-edit-question onChange={event => setDraft({ ...draft, question: event.target.value })} /></label>
                 <div className="review-field">
                   <label htmlFor={"edit-answer-" + id}>Answer</label>
-                  <textarea id={"edit-answer-" + id} className="input" value={draft.answer} required readOnly={saving(id)}
+                  <textarea id={"edit-answer-" + id} className="input" value={draft.answer} maxLength={4000} required readOnly={saving(id)}
                     onChange={event => setDraft({ ...draft, answer: event.target.value })} />
                 </div>
                 {error && <p id={errorId} role="alert" tabIndex={-1}>{error.message}</p>}
