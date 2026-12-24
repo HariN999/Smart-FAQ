@@ -36,6 +36,35 @@ jobs:
           docker run -d --name faq --network faq-smoke -p 127.0.0.1:18080:8000 \
             -e MONGODB_URI -e ADMIN_USERNAME -e ADMIN_PASSWORD_HASH -e JWT_SECRET_KEY intellifaq:smoke
           curl --fail --silent --retry 45 --retry-all-errors --retry-delay 2 http://localhost:18080/admin/ -o /dev/null
+      - name: Inspect final image, health endpoint, runtime user, assets, and offline model
+        run: |
+          curl --fail --silent --show-error http://localhost:18080/healthz
+          echo ""
+          test "$(docker exec faq id -u)" = "10001"
+          test "$(docker exec faq id -g)" = "10001"
+          echo "Runtime user: $(docker exec faq id)"
+          docker exec faq ls -la /app /app/frontend-dist/admin /app/static/widget
+          docker exec faq python -c '
+          import os, pathlib
+          assert os.environ.get("HF_HUB_OFFLINE") == "1"
+          for mod in ("app.py", "auth.py", "browser_security.py", "chatbot.py", "cleanup_inbox.py",
+                      "database.py", "inbox.py", "inbox_retention.py", "migrate_default_project.py",
+                      "model_config.py", "private_errors.py", "public_limits.py", "repository.py",
+                      "settings.py", "setup_admin.py"):
+              assert pathlib.Path("/app", mod).is_file(), f"Missing {mod}"
+          assert not list(pathlib.Path("/app").rglob("*.test.js")), "Unexpected test file in image"
+          assert pathlib.Path("/app/frontend-dist/admin/index.html").is_file()
+          assert pathlib.Path("/app/static/widget/loader.js").is_file()
+          import auth, browser_security, chatbot, cleanup_inbox, database, inbox, inbox_retention
+          import migrate_default_project, model_config, private_errors, public_limits, repository, settings, setup_admin
+          from sentence_transformers import SentenceTransformer
+          m = SentenceTransformer(model_config.MODEL_NAME, revision=model_config.MODEL_REVISION, local_files_only=True)
+          print("Verified offline model:", model_config.MODEL_NAME, model_config.MODEL_REVISION, "dim=", m.get_sentence_embedding_dimension())
+          '
+          docker exec faq python cleanup_inbox.py --help > /dev/null
+          docker exec faq python setup_admin.py --help > /dev/null
+          docker exec faq python migrate_default_project.py --help > /dev/null
+          echo "Verified CLI utilities --help, non-root execution, /healthz, assets, and offline model."
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

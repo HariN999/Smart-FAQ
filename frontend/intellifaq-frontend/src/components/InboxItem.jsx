@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useProjectEdits } from "../hooks/useProjectEdits";
 import { useReviewFocus } from "../hooks/useReviewControls";
 import { fetchFaqs, reviewQuestion } from "../api/adminApi";
+import { FAQ_ANSWER_MAX, FAQ_QUESTION_MAX, lengthError } from "../api/inputLimits";
 
 export default function InboxItem({ item, token, projectId, onAuthError, onReviewed, registerDirty, operation }) {
   const pending = item.pending_draft;
@@ -49,7 +50,9 @@ export default function InboxItem({ item, token, projectId, onAuthError, onRevie
     }
   }
 
-  const saveDisabled = !action || (action === "draft" && (!question.trim() || !answer.trim())) ||
+  const draftQuestionError = action === "draft" && question.trim() ? lengthError(question, FAQ_QUESTION_MAX, "FAQ question") : "";
+  const draftAnswerError = action === "draft" && answer.trim() ? lengthError(answer, FAQ_ANSWER_MAX, "FAQ answer") : "";
+  const saveDisabled = !action || (action === "draft" && (!question.trim() || !answer.trim() || Boolean(draftQuestionError || draftAnswerError))) ||
     (action === "link" && !faqId);
 
   async function submit(event) {
@@ -96,13 +99,19 @@ export default function InboxItem({ item, token, projectId, onAuthError, onRevie
         <p className="review-helper">{pending || uncertainDraft
           ? "Retry with the reserved question and answer. These fields are read-only to preserve recovery details."
           : "Save this question and your answer as a private draft and resolve this group. Publish the FAQ separately when ready."}</p>
-        <label>FAQ question<input data-draft-question className="input" maxLength={1000} required readOnly={Boolean(pending || uncertainDraft || saving)} value={question}
+        <label>FAQ question<input data-draft-question className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={question}
+          aria-invalid={draftQuestionError ? "true" : undefined}
+          aria-describedby={draftQuestionError ? errorId + "-question-limit" : undefined}
           onChange={event => setQuestion(event.target.value)} /></label>
+        {draftQuestionError && <p id={errorId + "-question-limit"} role="alert">{draftQuestionError}</p>}
         <div className="review-field">
           <label htmlFor={errorId + "-answer"}>Answer</label>
-          <textarea id={errorId + "-answer"} className="input" maxLength={4000} required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
+          <textarea id={errorId + "-answer"} className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
+            aria-invalid={draftAnswerError ? "true" : undefined}
+            aria-describedby={draftAnswerError ? errorId + "-answer-limit" : undefined}
             onChange={event => setAnswer(event.target.value)} />
         </div>
+        {draftAnswerError && <p id={errorId + "-answer-limit"} role="alert">{draftAnswerError}</p>}
       </>}
       {action === "link" && <>
         <h5>Link an existing FAQ</h5>

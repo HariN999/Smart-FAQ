@@ -18,12 +18,23 @@ export function readSession(now = Date.now()) {
   return null;
 }
 
-export function saveSession(token, expiresAt) {
+export function persistSession(token, expiresAt) {
   const session = { token, expiresAt };
+  let persisted = false;
   try {
-    globalThis.sessionStorage?.setItem(KEY, JSON.stringify(session));
-  } catch { /* Continue with in-memory session when storage is unavailable. */ }
-  return session;
+    if (globalThis.sessionStorage) {
+      globalThis.sessionStorage.setItem(KEY, JSON.stringify(session));
+      persisted = true;
+    }
+  } catch {
+    // Best-effort cleanup so a stale stored session cannot be restored on refresh.
+    clearSession();
+  }
+  return { session, persisted };
+}
+
+export function saveSession(token, expiresAt) {
+  return persistSession(token, expiresAt).session;
 }
 
 export function clearSession() {

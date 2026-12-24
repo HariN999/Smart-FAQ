@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addFaq, updateFaq, setFaqPublication, deleteFaq } from "../api/adminApi";
+import { FAQ_ANSWER_MAX, FAQ_QUESTION_MAX, lengthError } from "../api/inputLimits";
 import { useProjectEdits } from "../hooks/useProjectEdits";
 import { useReviewFocus } from "../hooks/useReviewControls";
 
@@ -42,9 +43,14 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
     setRowErrors(errors => ({ ...errors, [faq._id]: { action, message } }));
   }
 
+  const addQuestionError = question.trim() ? lengthError(question, FAQ_QUESTION_MAX, "FAQ question") : "";
+  const addAnswerError = answer.trim() ? lengthError(answer, FAQ_ANSWER_MAX, "FAQ answer") : "";
+  const editQuestionError = draft?.question?.trim() ? lengthError(draft.question, FAQ_QUESTION_MAX, "FAQ question") : "";
+  const editAnswerError = draft?.answer?.trim() ? lengthError(draft.answer, FAQ_ANSWER_MAX, "FAQ answer") : "";
+
   async function handleAdd(event) {
     event.preventDefault();
-    if (status !== "ready" || draft || !question.trim() || !answer.trim() || !operation.begin("faq:add")) return;
+    if (status !== "ready" || draft || !question.trim() || !answer.trim() || addQuestionError || addAnswerError || !operation.begin("faq:add")) return;
     const origin = event.currentTarget;
     setCreateError("");
     setFeedback("");
@@ -68,7 +74,7 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
 
   async function handleSave(event, faq) {
     event.preventDefault();
-    if (status !== "ready" || !draft?.question.trim() || !draft?.answer.trim()) return;
+    if (status !== "ready" || !draft?.question.trim() || !draft?.answer.trim() || editQuestionError || editAnswerError) return;
     const key = "faq:save:" + faq._id;
     if (!operation.begin(key)) return;
     const origin = event.currentTarget.closest(".faq-item");
@@ -141,16 +147,22 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
           <p>Write a question and answer. New FAQs are saved as drafts and stay private until you publish them.</p>
         </div>
         <label htmlFor="new-faq-question">New FAQ question</label>
-        <input id="new-faq-question" className="input" placeholder="Question" value={question} maxLength={1000} required readOnly={adding}
-          onChange={event => setQuestion(event.target.value)} aria-describedby={createError ? "faq-create-error" : undefined} />
+        <input id="new-faq-question" className="input" placeholder="Question" value={question} required readOnly={adding}
+          aria-invalid={addQuestionError ? "true" : undefined}
+          onChange={event => setQuestion(event.target.value)}
+          aria-describedby={[addQuestionError ? "new-faq-question-limit" : "", createError ? "faq-create-error" : ""].filter(Boolean).join(" ") || undefined} />
+        {addQuestionError && <p id="new-faq-question-limit" role="alert">{addQuestionError}</p>}
         <label htmlFor="new-faq-answer">New FAQ answer</label>
-        <textarea id="new-faq-answer" className="input" placeholder="Answer" value={answer} maxLength={4000} required readOnly={adding}
-          onChange={event => setAnswer(event.target.value)} aria-describedby={createError ? "faq-create-error" : undefined} />
+        <textarea id="new-faq-answer" className="input" placeholder="Answer" value={answer} required readOnly={adding}
+          aria-invalid={addAnswerError ? "true" : undefined}
+          onChange={event => setAnswer(event.target.value)}
+          aria-describedby={[addAnswerError ? "new-faq-answer-limit" : "", createError ? "faq-create-error" : ""].filter(Boolean).join(" ") || undefined} />
+        {addAnswerError && <p id="new-faq-answer-limit" role="alert">{addAnswerError}</p>}
         {createError && <p id="faq-create-error" role="alert" tabIndex={-1}>{createError}</p>}
         {adding && <p className="review-progress" role="status">Saving draft…</p>}
         {draft && <p className="review-helper">Save or cancel the open FAQ edit before creating another draft.</p>}
         <div className="faq-actions">
-          <button className="button" type="submit" disabled={busy || status !== "ready" || Boolean(draft) || !question.trim() || !answer.trim()}>
+          <button className="button" type="submit" disabled={busy || status !== "ready" || Boolean(draft) || !question.trim() || !answer.trim() || Boolean(addQuestionError || addAnswerError)}>
             {adding ? "Saving draft…" : "Add FAQ as draft"}
           </button>
           {createError && <button type="button" className="button faq-secondary" disabled={busy || status === "loading" || Boolean(draft)}
@@ -214,17 +226,23 @@ export default function ProjectFaqs({ token, projectId, onAuthError, list, openF
               </div>
               {editing ? <form className="faq-editor review-editor" onSubmit={event => handleSave(event, faq)} aria-label={context("Edit")}>
                 <p className="review-helper">{published(faq) ? "Saving changes keeps this FAQ published." : "Saving changes keeps this FAQ a draft."}</p>
-                <label>Question<input className="input" value={draft.question} maxLength={1000} required readOnly={saving(id)}
+                <label>Question<input className="input" value={draft.question} required readOnly={saving(id)}
+                  aria-invalid={editQuestionError ? "true" : undefined}
+                  aria-describedby={editQuestionError ? "edit-question-limit-" + id : undefined}
                   data-edit-question onChange={event => setDraft({ ...draft, question: event.target.value })} /></label>
+                {editQuestionError && <p id={"edit-question-limit-" + id} role="alert">{editQuestionError}</p>}
                 <div className="review-field">
                   <label htmlFor={"edit-answer-" + id}>Answer</label>
-                  <textarea id={"edit-answer-" + id} className="input" value={draft.answer} maxLength={4000} required readOnly={saving(id)}
+                  <textarea id={"edit-answer-" + id} className="input" value={draft.answer} required readOnly={saving(id)}
+                    aria-invalid={editAnswerError ? "true" : undefined}
+                    aria-describedby={editAnswerError ? "edit-answer-limit-" + id : undefined}
                     onChange={event => setDraft({ ...draft, answer: event.target.value })} />
                 </div>
+                {editAnswerError && <p id={"edit-answer-limit-" + id} role="alert">{editAnswerError}</p>}
                 {error && <p id={errorId} role="alert" tabIndex={-1}>{error.message}</p>}
                 {saving(id) && <p className="review-progress" role="status">Saving changes…</p>}
                 <div className="faq-actions">
-                  <button className="button" disabled={busy || !draft.question.trim() || !draft.answer.trim()}
+                  <button className="button" disabled={busy || !draft.question.trim() || !draft.answer.trim() || Boolean(editQuestionError || editAnswerError)}
                     aria-describedby={error ? errorId : undefined}>{saving(id) ? "Saving…" : "Save"}</button>
                   <button className="button faq-secondary" type="button" disabled={busy} onClick={event => {
                     move(rowSelector(id) + " [data-action=edit]", event.currentTarget.closest(".faq-item"), "[data-faq-heading]");
