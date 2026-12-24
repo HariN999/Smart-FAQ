@@ -1,6 +1,7 @@
 :root, :host {
   /* Concept D default for unconfigured widgets; saved project accents always override this. */
   --faq-accent: #1a4d52;
+  --faq-focus: #16181a;
   --faq-surface: #ffffff;
   --faq-ink: #16181a;
   --faq-muted: #55575b;

@@ -188,7 +188,7 @@ jobs:
         if: needs.changes.outputs.browser == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/widget-tests" --no-save --ignore-scripts --no-audit playwright-core@1.66.0
-          WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs ../../backend/tests/dynamic_integration_acceptance.cjs
+          WIDGET_SCREENSHOTS="$RUNNER_TEMP/widget-screenshots" NODE_PATH="$RUNNER_TEMP/widget-tests/node_modules" node --test ../../backend/tests/widget_browser.cjs ../../backend/tests/widget_accessibility.cjs ../../backend/tests/dynamic_integration_acceptance.cjs
       - uses: actions/upload-artifact@v4
         if: needs.changes.outputs.browser == 'true'
         with:

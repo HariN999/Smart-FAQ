@@ -15,7 +15,7 @@ PERSISTENCE = ("backend/database.py", "backend/repository.py", "backend/migrate*
                "backend/auth.py", "backend/setup_admin.py", "backend/tests/recovery*")
 
 WIDGET_BROWSER = ("backend/static/*", "backend/tests/dynamic_integration_acceptance.cjs",
-                  "backend/tests/widget_browser.cjs")
+                  "backend/tests/widget_browser.cjs", "backend/tests/widget_accessibility.cjs")
 
 # Core suites eligible on pull requests and branch pushes (fast, no Docker builds).
 PR_RULES = {

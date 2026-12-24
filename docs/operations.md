@@ -282,7 +282,7 @@ Schedule a maintenance window and rehearse on separate storage first. Record the
 
 **If MongoDB fails:** Use the verified pre-upgrade archive on a fresh instance of the previous server version. Never attach the older server binary to the upgraded volume as a rollback shortcut. The rehearsal tests fresh-volume recovery and keeps FCV at 7.0 on the upgraded copy. It covers the standalone path only.
 
-The [upgrade rehearsal](https://github.com/HariN999/intellifaq/actions/workflows/upgrade.yml) builds the first packaged app (`f7d4235`) and the candidate revision. Its job log records the MongoDB patch versions, FCVs and image digests for each run.
+The [upgrade rehearsal](https://github.com/HariN999/intellifaq/actions/workflows/upgrade.yml) builds the pre-Stage-4.2 Q-only app (`e863715`) and the candidate revision. Its job log records the MongoDB patch versions, FCVs and image digests for each run.
 
 ## Browser access and reverse proxies
 

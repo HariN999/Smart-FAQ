@@ -71,3 +71,16 @@ On Linux AMD64, run python3 scripts/test_staging_https.py. It builds the package
 ## External staging approval
 
 See [hosting options](staging-hosting-options.md) before choosing external infrastructure. No public deployment is created by this configuration.
+
+## Target-infrastructure TLS and reverse-proxy checklist
+
+Controlled loopback staging proves the application and Caddy route policy locally, **not** a particular public or enterprise deployment. Once a target Linux AMD64 host and domain are authorized, verify every item below before serving real traffic:
+
+- [ ] **Public DNS & TLS:** Real domain DNS points to the reverse proxy; publicly trusted TLS certificate issued with automated renewal (e.g., ACME), TLS 1.2/1.3 only, HTTP→HTTPS redirect enabled.
+- [ ] **Split host routing:** Public hostname forwards only `/healthz`, `/ask`, `/widget`, `/widget/*`, and `/projects/*/widget-settings` (returning `404` on `/admin/*`, even with spoofed `Host` or `X-Forwarded-Host` headers).
+- [ ] **Admin protection:** Administrator hostname protected by mTLS or private VPN plus application JWT login; `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` preserved; `Cache-Control: no-store` on admin responses.
+- [ ] **Origin & CORS configuration:** `ADMIN_TRUSTED_ORIGINS` set only to explicit trusted dashboard origins (never wildcards or visitor origins); `INTELLIFAQ_PUBLIC_WIDGET_ORIGIN` set to the canonical public HTTPS origin; public CORS exposes `Retry-After` only.
+- [ ] **Forwarded headers & rate limiting:** Reverse proxy forwards client identity safely; single Uvicorn worker retained (or aggregate rate limiting enforced at the proxy before scaling workers).
+- [ ] **Private networking & firewall:** Only HTTPS proxy ports exposed externally; application container (`8000`) and MongoDB (`27017`) have no published public ports and communicate over private/internal networks with database-scoped authentication.
+- [ ] **Secrets & backups:** Unique production credentials stored in private mode-`600` files outside the repo/image; encrypted off-host database backup and secret-backup schedule tested via restore drill.
+- [ ] **Cross-origin widget verification:** Independent HTTPS HTML and React host pages load floating (`loader.js?v=2`) and inline iframe embeds cleanly with host CSP permitting `script-src`, `style-src`, `frame-src`, and `connect-src`.
