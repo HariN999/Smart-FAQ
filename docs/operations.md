@@ -258,6 +258,15 @@ reachability, file permissions, private credentials and port availability.
 Do not publish environment values or logs containing credentials. For lost
 administrator access follow [administrator recovery](admin-recovery.md).
 
+## Embedding format, upgrades, and rollback
+
+Production retrieval embeds `f"{question} {answer}"` using `sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41` with format tag `qa_v1` (`MODEL_KEY` includes `#qa_v1` and each cached document stores `format: "qa_v1"`, `question`, `answer`, and the `384`-dim `vector`).
+
+- **Upgrade from older `Q-only` installations:** No destructive migration is required. Old cached embeddings lack `#qa_v1`, `format: "qa_v1"`, and `answer`, so they are rejected and lazily regenerated on public `/ask` traffic. Administrator `test-search` remains strictly read-only and never persists regenerated vectors.
+- **Rollback to an older release:** Older builds compare `embedding.model` against the untagged key and therefore ignore `#qa_v1` embeddings and lazily regenerate `Q-only` vectors.
+- **Token and language limits:** MiniLM truncates embedding input beyond `256` tokens (stored and returned answers stay intact and untruncated) and is English-focused. Questions are placed first in the embedding text.
+- **Invalidation and ranking:** Editing either `question` or `answer` invalidates the cached embedding atomically; publication toggles preserve compatible embeddings. Matches require rounded cosine similarity `>= 0.425` and (when ≥2 published FAQs exist) top-two margin `>= 0.06`, ranked deterministically by `(-rounded_score, str(_id))`.
+
 ## Upgrade an existing installation
 
 The historical v1.0.0 application selected the database named `smartfaq` in code. A new IntelliFAQ installation defaults to `intellifaq`. When rehearsing an upgrade, put the restored database name explicitly in the path of `MONGODB_URI` and verify its collection counts before running the migration.

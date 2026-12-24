@@ -51,12 +51,25 @@ def searchable_faqs(faqs, project_id):
     return list(faqs.find(query, {"question": 1, "answer": 1, "embedding": 1}))
 
 
-def store_embeddings(faqs, project_id, model_key, documents, vectors):
+def store_embeddings(faqs, project_id, model_key, documents, vectors, *, embedding_format=None):
     writes = []
     for faq, vector in zip(documents, vectors, strict=True):
-        # Keep a concurrent edit or deletion from receiving a stale vector.
-        selector = {"project_id": project_id, "_id": faq["_id"], "question": faq["question"]}
-        embedding = {"model": model_key, "question": faq["question"], "vector": vector}
+        # Guard against concurrent question/answer edits, unpublication, or deletion.
+        selector = {
+            "project_id": project_id,
+            "_id": faq["_id"],
+            "question": faq["question"],
+            "answer": faq["answer"],
+            "$or": [{"published": True}, {"published": {"$exists": False}}],
+        }
+        embedding = {
+            "model": model_key,
+            "question": faq["question"],
+            "answer": faq["answer"],
+            "vector": vector,
+        }
+        if embedding_format is not None:
+            embedding["format"] = embedding_format
         writes.append(UpdateOne(selector, {"$set": {"embedding": embedding}}))
     faqs.bulk_write(writes, ordered=False)
 
@@ -69,9 +82,9 @@ def add_faq(faqs, project_id, question, answer):
 
 def update_faq(faqs, project_id, faq_id, fields):
     update = {"$set": fields}
-    if "question" in fields:
+    if "question" in fields or "answer" in fields:
         # Invalidate atomically with the edit. Concurrent embedding writes also
-        # match the original question and cannot attach to a different one.
+        # match the original question and answer and cannot attach to a newer revision.
         update["$unset"] = {"embedding": ""}
     result = faqs.update_one({"_id": faq_id, "project_id": project_id}, update)
     return result.matched_count > 0

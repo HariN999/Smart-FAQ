@@ -55,3 +55,10 @@ uvicorn app:app --reload
 ```
 
 API documentation is available at <http://127.0.0.1:8000/docs>.
+
+## Semantic retrieval defaults
+
+- Embeds `f"{question} {answer}"` with pinned `sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (`384`-dim, `qa_v1` cache format tag, `256`-token input limit, English-focused).
+- Accepts a published same-project FAQ only when rounded cosine similarity `>= 0.425` and (for ≥2 published FAQs) top-two margin `>= 0.06`, with deterministic `(-rounded_score, str(_id))` tie-breaking.
+- Editing either `question` or `answer` atomically clears `embedding`; `store_embeddings()` guards against concurrent question/answer edits, unpublication, and deletion.
+- Both `/ask` and `/admin/projects/{project_id}/test-search` share `chatbot.select_best_faq()`. `test-search` sets `persist_embeddings=False` and never writes to the inbox.
