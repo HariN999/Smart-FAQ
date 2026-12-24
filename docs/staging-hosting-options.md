@@ -12,7 +12,7 @@ Prices are published base USD rates checked December 18, 2026. Taxes, domain reg
 
 ## Proposed architecture
 
-Use one Linux AMD64 VM with at least 2 vCPU, 4 GiB RAM and 40 GiB SSD for a small staging trial. Prefer 8 GiB for additional model, database and operating system headroom. These are initial estimates. The [measured benchmark](retrieval-performance.md) and [Phase 7 closeout](phase-7-closeout.md) do not establish sustained capacity. Shared CPU contention and concurrent model inference can affect latency. Validate memory and load on the target host.
+Use one Linux AMD64 VM with at least 2 vCPU, 4 GiB RAM and 40 GiB SSD for a small staging trial. Prefer 8 GiB for additional model, database and operating system headroom. These are initial estimates. The [measured benchmark](retrieval-performance.md) and [Phase 7 closeout](history/phase-7-closeout.md) do not establish sustained capacity. Shared CPU contention and concurrent model inference can affect latency. Validate memory and load on the target host.
 
 For an approved external environment, configure a real domain with DNS pointing to the proxy and obtain publicly trusted TLS certificates. Restrict inbound access at the firewall. Expose only the HTTPS proxy to intended clients and HTTP only if needed for certificate validation or redirects. Protect the administrator hostname with mTLS or a private VPN and retain JWT login. Keep MongoDB and application ports private. Use separate staging credentials, encrypted backups, restricted SSH access and current host patches. The local Caddy configuration uses internal certificates and loopback bindings and is not a public deployment configuration.
 

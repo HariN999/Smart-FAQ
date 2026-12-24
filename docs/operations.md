@@ -92,7 +92,7 @@ The verified installation used disposable data and loopback HTTP.
 Independent human acceptance remains outstanding, and Phase 8 is not fully
 accepted. Public deployment, production capacity and public release readiness
 remain unverified. Registry publication and a stable release remain separate
-maintainer decisions. See the [Phase 8 closeout assessment](phase-8-closeout.md).
+maintainer decisions. See the [Phase 8 closeout assessment](history/phase-8-closeout.md).
 
 ## Configure the installation
 

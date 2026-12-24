@@ -96,11 +96,11 @@ export default function InboxItem({ item, token, projectId, onAuthError, onRevie
         <p className="review-helper">{pending || uncertainDraft
           ? "Retry with the reserved question and answer. These fields are read-only to preserve recovery details."
           : "Save this question and your answer as a private draft and resolve this group. Publish the FAQ separately when ready."}</p>
-        <label>FAQ question<input data-draft-question className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={question}
+        <label>FAQ question<input data-draft-question className="input" maxLength={1000} required readOnly={Boolean(pending || uncertainDraft || saving)} value={question}
           onChange={event => setQuestion(event.target.value)} /></label>
         <div className="review-field">
           <label htmlFor={errorId + "-answer"}>Answer</label>
-          <textarea id={errorId + "-answer"} className="input" required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
+          <textarea id={errorId + "-answer"} className="input" maxLength={4000} required readOnly={Boolean(pending || uncertainDraft || saving)} value={answer}
             onChange={event => setAnswer(event.target.value)} />
         </div>
       </>}

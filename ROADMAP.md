@@ -1,65 +1,49 @@
-# IntelliFAQ development roadmap
+# IntelliFAQ Roadmap
 
-The [historical v1.0.0 release](https://github.com/HariN999/IntelliFAQ/releases/tag/v1.0.0) already exists. The next stable release requires a separate version decision.
+The [historical `v1.0.0` release](https://github.com/HariN999/IntelliFAQ/releases/tag/v1.0.0) (`8f0e449`, February 2026) already exists and is preserved. The next stable release will use an unused version tag once final validation and independent acceptance complete.
 
-> **21 December 2026 — roadmap reconciliation (D0 review):** The proposed [definitive product roadmap](docs/product-roadmap.md) defines the design-first direction and approval gates; the [D0 audit](docs/d0-audit.md) records the current verified state. Treat the dated milestones below as a historical implementation ledger, not a current production-readiness or release claim. Phase 8 technical implementation exists, but issue #123 independent human acceptance remains outstanding. PR #143 remains separately reviewable and unmerged. No production deployment, stable release or later design milestone is approved by this note.
+For current release-readiness status and verification evidence, see **[`docs/release-readiness.md`](docs/release-readiness.md)**.
 
-**Intelligent FAQs for every website.** IntelliFAQ is a free, MIT-licensed, self-hosted FAQ platform. A website owner installs it once, creates a project for each website and manages approved answers from one dashboard. Each installation owner controls the database, infrastructure and visitor-question data.
+## Product boundaries
 
-As of December 9, 2026, the local MVP supports the full cycle from visitor fallback to published answer. The inline iframe has been demonstrated on an independent local website. Public HTTPS deployment, independent installation and stable-release verification are still ahead.
+IntelliFAQ is a focused, MIT-licensed, self-hosted semantic FAQ platform:
 
-## Architecture and scope
+- Single administrator per installation (no public registration, RBAC, or billing).
+- Local CPU embedding inference with `sentence-transformers/all-MiniLM-L6-v2` (no mandatory external AI APIs or cloud accounts).
+- Multiple isolated website projects per installation, starting clean with zero projects and no demo data.
+- Approved published answers only, with grouped unanswered-question review.
+- Stable floating (`<script>`) and inline (`<iframe>`) widgets with centrally managed appearance settings.
+- Process-local rate limiting (`60 req/60s`, `2` concurrent searches) and login throttling (`5` failures/`60s`) designed for a single-worker deployment behind an optional reverse proxy.
 
-Keep one deployable application with FastAPI in `backend/` and React/Vite in `frontend/intellifaq-frontend/`. SentenceTransformers embeds questions and cosine similarity ranks the selected project's published FAQs. On a match, return the administrator's answer. On a fallback, capture the question for review. Publishing an updated answer should reach connected websites without a website redeploy.
+## Current status
 
-MongoDB is the first supported database. The distribution will support bundled storage and an external operator-supplied connection. Keep database access small enough to maintain and isolated enough to extend. Docker is the primary installation path. The floating JavaScript loader will reuse the iframe. Direct iframe and REST integrations remain supported.
+### Implemented and locally validated
+- **Core backend & persistence:** FastAPI API, MongoDB 8.0 repository, clean `--indexes-only` initialization, legacy unscoped-FAQ migration, persistent embeddings, grouped inbox with retryable draft recovery, and project deletion with cascade cleanup (`PR #162`).
+- **Administrator security:** PBKDF2-SHA256 (`600000` rounds), HS256 JWT sessions (`sessionStorage`, 2h expiry), login throttling, `setup_admin.py` CLI recovery (`init`, `status`, `reset-password`, `set-username`, `rotate-key`), strict `ADMIN_TRUSTED_ORIGINS` CORS, framing protection, and error redaction.
+- **Admin workspace & UX (Concept D):** Full-height sidebar, custom project switcher, dedicated **Test Your FAQs** page (`POST /admin/projects/{project_id}/test-search`, `PR #157`–`#158`), master-detail unanswered inbox, single **Integration** studio with floating and inline previews (`PR #165`), and System/Light/Dark appearance.
+- **Public widgets & root routing:** Shadow DOM floating launcher (`loader.js?v=2`), Concept D inline iframe card (`PR #159`), dynamic `Cache-Control: no-store` settings, and `/` → `/admin/` redirect (`PR #157`, `PR #161`).
+- **Official website & documentation:** Concept D homepage with tabbed admin showcase, illustrative keyword demo clearly distinguished from real semantic search, 3-column docs with HTML-free search indexing, screenshots, navigation (`Home | Docs | Demo | GitHub`), favicon, and metadata (`PR #163`–`#164`, `PR #166`–`#167`).
+- **Stage 3 stabilization:** Public CORS `Retry-After` exposure, guarded `adminSession.js` storage access, justified admin input-length limits (`100` / `1000` / `4000`), obsolete asset & seed-script cleanup, `.dockerignore` reconciliation, community templates, `CHANGELOG.md`, and `docs/history/` organization.
 
-The planned stable release excludes subscriptions, mandatory hosted accounts, centralized customer databases, paid AI dependencies, generated answers and automatic publication. Microservices, Kubernetes, additional database engines, external vector databases, enterprise RBAC and complex widget designers are outside this release. Changes to product direction require maintainer approval.
+### Pending validation
+- **Stage 3 hosted CI & Docker build:** Live Docker image build, `.dockerignore` / image contents verification, and bundled/external MongoDB Compose recovery (`restart` vs `--force-recreate`) on the final candidate SHA.
+- **Stage 4 — Semantic retrieval evaluation:** Re-evaluate the production `0.4` confidence threshold on a larger labeled dataset before considering any threshold change.
+- **Stage 6 / Issue `#123` — Independent human acceptance:** An independent developer completes [`docs/independent-acceptance.md`](docs/independent-acceptance.md) on a clean Linux AMD64 host using only public documentation.
 
-## Delivery checklist
+### Deferred (post-release)
+- Automated dependency updates (e.g., Dependabot).
+- Flattening `frontend/intellifaq-frontend/` → `frontend/` and separating Playwright `*.cjs` tests into `tests/e2e/`.
+- Optional project rename endpoint (`PUT`/`PATCH /admin/projects/{project_id}`).
+- Public live semantic demo hosting (separate infrastructure decision).
+- Native ARM64 and managed/replicated MongoDB upgrade rehearsals.
 
-1. **Core platform — implemented.** Admin authentication, FAQ editing and publication, default-project migration, project creation and selection, project-scoped search, inline embedding and unanswered-question capture are available. The public search considers only eligible FAQs in the requested project.
-2. **Dynamic FAQ management — implemented.** Historical and new fallback submissions are grouped by normalized question within a project. The dashboard shows submission count and latest receipt time. Admins can create a draft, link an existing FAQ or dismiss a group. A retried draft save reuses the same FAQ identity. The feature's release checks include cross-project isolation, retries, persistence and the visitor receiving the published answer. [Issue #44](https://github.com/HariN999/intellifaq/issues/44) · [Merged PR #45](https://github.com/HariN999/intellifaq/pull/45)
-3. **Engine reliability — local baseline verified.** MongoDB connection configuration landed in [PR #51](https://github.com/HariN999/intellifaq/pull/51). [Issue #52](https://github.com/HariN999/intellifaq/issues/52) extracts project and FAQ queries into a small backend repository. [Issue #54](https://github.com/HariN999/intellifaq/issues/54) adds persistent FAQ embeddings with lazy backfill and regeneration after question or model changes. The migration now indexes project FAQ reads and sorted inbox queries ([#56](https://github.com/HariN999/intellifaq/issues/56)). The [retrieval evaluation](backend/evaluate_retrieval.py) covers independently labeled questions for two projects ([#58](https://github.com/HariN999/intellifaq/issues/58)). See the local regression and timing results below.
-4. **Universal widget — implemented.** The loader, inline iframe, project settings and live dashboard preview shipped through [PR #75](https://github.com/HariN999/intellifaq/pull/75). Chrome checks cover keyboard controls, desktop and mobile, both embeds on an independent HTML site, and the real iframe in the React dashboard. Public HTTPS integrations remain in Phase 8.
-5. **Management dashboard — implemented ([#76](https://github.com/HariN999/intellifaq/issues/76)).** Organize the existing controls into Overview, FAQs, Unanswered questions, Integration and Settings. Keep the selected website visible. [Issue #78](https://github.com/HariN999/intellifaq/issues/78) adds project counts and Overview shortcuts using the same lists as the FAQ and inbox sections. [Issue #80](https://github.com/HariN999/intellifaq/issues/80) gives administrators a dedicated entry point. [Issue #82](https://github.com/HariN999/intellifaq/issues/82) guides the first project from draft to published FAQ and the floating widget script. [Issue #84](https://github.com/HariN999/intellifaq/issues/84) adds FAQ text search and publication filters. [Issue #86](https://github.com/HariN999/intellifaq/issues/86) completes project-list recovery. Desktop and mobile browser tests cover initial loading, retry, creation after recovery and switching among all persisted projects.
-6. **Self-hosting and distribution — completed.** [Issue #88](https://github.com/HariN999/intellifaq/issues/88) packages the application image for an operator-provided MongoDB and exercises a clean install. [Issue #90](https://github.com/HariN999/intellifaq/issues/90) adds Compose installation, both MongoDB modes and restart persistence checks. Database recovery drills are tracked in [#92](https://github.com/HariN999/intellifaq/issues/92), the standalone upgrade rehearsal, application rollback and archive recovery in [#93](https://github.com/HariN999/intellifaq/issues/93), and versioned distribution in [#94](https://github.com/HariN999/intellifaq/issues/94). The [versioned preview installation run](https://github.com/HariN999/intellifaq/actions/runs/49815820269) downloaded the same Linux AMD64 OCI artifact on separate bundled and external MongoDB runners. Both verified browser workflows and persistence after app recreation. The [operator guide](docs/operations.md) records the image digest, installation, backup, restore and upgrade procedures. Standalone MongoDB 7.0 to 8.0 upgrade and fresh-volume recovery were verified in [PR #96](https://github.com/HariN999/intellifaq/pull/96). The tested platform is Linux AMD64. Preview artifacts are retained for seven days in GitHub Actions and require workflow access. Native ARM and managed or replicated MongoDB upgrades remain unverified. Public registry publication and stable release remain deferred.
-7. **Production readiness — complete.** [Issues #98–105](https://github.com/HariN999/intellifaq/issues?q=is%3Aissue+98) were addressed in PRs #106–113. Browser and session protection, request limits, project authorization, dependency audits, retention and concurrent recovery have regression coverage. The [measured AMD64 HTTP benchmark](docs/retrieval-performance.md) and [Phase 7 closeout](docs/phase-7-closeout.md) record the evidence. Sustained production capacity remains unverified. Validate target-host load and memory before public deployment.
-8. **Phase 8 — controlled deployment and universal integration (planned).** Validate one self-hosted installation with independent HTML/CSS/JavaScript and React sites, floating and inline widgets, separate projects and live published updates without rebuilding sites. Saaram and ResearchCompass are optional examples. Verify fallback review, persistence, restoration and independent installation. [#116](https://github.com/HariN999/intellifaq/issues/116) HTTPS staging · [#117](https://github.com/HariN999/intellifaq/issues/117) security boundaries · [#118](https://github.com/HariN999/intellifaq/issues/118) plain website · [#119](https://github.com/HariN999/intellifaq/issues/119) React and isolation · [#120](https://github.com/HariN999/intellifaq/issues/120) publication and inbox · [#121](https://github.com/HariN999/intellifaq/issues/121) persistence and restore · [#122](https://github.com/HariN999/intellifaq/issues/122) target performance · [#123](https://github.com/HariN999/intellifaq/issues/123) independent installation. External hosting requires approval.
-9. **Official website and stable release — planned.** Publish the homepage, logo, isolated demo, installation and integration examples, admin guide, architecture and contribution docs, troubleshooting and upgrade guidance. Update screenshots and README. Test a release candidate before publishing the next stable release and its versioned images.
+## Historical engineering records
 
-   **Required before the next stable release:** Complete a final design and branding review. Establish the official IntelliFAQ logo, color palette, typography and icon system. Review the dashboard, login page, floating widget, inline widget, official website, documentation and public demo together for a consistent visual identity.
+Earlier milestone plans, closeouts, and audits are preserved unmodified (with updated relative links) in [`docs/history/`](docs/history/):
 
-   The current widget design is approved for Phase 4. Its question mark, sparkle icon and purple accent are provisional. Use shared design tokens wherever practical and verify that project-specific widget settings still override the platform defaults after the branding update.
+- [`docs/history/product-roadmap.md`](docs/history/product-roadmap.md) — December 21, 2026 design-first roadmap snapshot
+- [`docs/history/d0-audit.md`](docs/history/d0-audit.md) — December 21, 2026 D0 read-only audit
+- [`docs/history/phase-7-closeout.md`](docs/history/phase-7-closeout.md) — Phase 7 production-readiness closeout (Issues `#98`–`#105`)
+- [`docs/history/phase-8-closeout.md`](docs/history/phase-8-closeout.md) — Phase 8 controlled deployment & integration closeout (Issues `#116`–`#122`)
 
-## Retrieval evaluation and next steps
-
-From `backend/`, install the backend requirements and `httpx`, then run `INTELLIFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python evaluate_retrieval.py` against a test server. The script uses a temporary database and sends the [fixed cases](backend/tests/retrieval_cases.json) through the API in process.
-
-Across 16 questions, the current 0.4 cutoff returned six correct answers, four incorrect answers, two unnecessary fallbacks and four correct fallbacks. At 0.425 the counts were five, zero, three and eight. The Telugu question Q03 missed its expected FAQ at every tested cutoff. We selected the intermediate cutoffs after seeing the first results. Validate 0.425 on a larger independent sample before changing the default.
-
-Public request validation landed in [PR #61](https://github.com/HariN999/intellifaq/pull/61). [Issue #62](https://github.com/HariN999/intellifaq/issues/62) covers MongoDB failures, safe logging and recovery tests. On main at `d2f2c00`, 36 backend tests passed with MongoDB enabled. All 128 responses across eight cutoffs matched the earlier evaluation. The production threshold remains 0.4.
-
-## Local retrieval baseline
-
-Run `INTELLIFAQ_TEST_MONGO_URI=mongodb://localhost:27017 python benchmark_retrieval.py` from `backend/` with a test MongoDB server. The [benchmark](backend/benchmark_retrieval.py) creates a temporary database and drops it after the run. It checks the selected answer and stored vectors with identical questions in separate projects and a draft in each.
-
-| Published FAQs per project | First lookup (ms) | Repeat median (ms) | Repeat p95 (ms) |
-| ---: | ---: | ---: | ---: |
-| 20 | 45.41 | 5.29 | 5.49 |
-| 100 | 85.30 | 8.98 | 10.26 |
-| 500 | 361.62 | 27.82 | 29.69 |
-
-[Issue #64](https://github.com/HariN999/intellifaq/issues/64) measured `get_best_faq` on macOS arm64, Python 3.11.18, CPU and local MongoDB. After model warm-up, the first lookup per project generated and stored the FAQ vectors. The next 30 sequential requests repeated the same exact-match query. The p95 uses the nearest rank. These synthetic measurements exclude model startup, HTTP overhead and concurrent traffic. The [Phase 7 HTTP benchmark](docs/retrieval-performance.md) adds packaged Linux AMD64 measurements. Sustained production capacity remains unverified.
-
-[Issue #68](https://github.com/HariN999/intellifaq/issues/68) adds a floating script launcher around the project iframe and a dashboard choice between floating and inline embeds. [Issue #70](https://github.com/HariN999/intellifaq/issues/70) redesigns the floating conversation and inline search views. [Issue #72](https://github.com/HariN999/intellifaq/issues/72) adds persistent project settings and suggested questions to both embed modes. [Issue #74](https://github.com/HariN999/intellifaq/issues/74) adds an unsaved, dashboard-only preview using the inline widget.
-
-## GitHub and contributions
-
-Keep the existing personal GitHub repository and MIT license. Use Issues for scoped work, Discussions for questions and ideas, milestones and labels for tracking, and Releases for versioned distributions. Maintain contributor setup and test instructions, private vulnerability reporting, support guidance, a changelog and issue and PR templates. Review repository settings before configuring branch protection, dependency and secret scanning. Review third-party licenses before release.
-
-For each change, verify the latest main, existing branches, issues, PRs, tests and local edits. Reuse or open one issue with observable acceptance criteria. Use a dedicated branch from updated main, implement its scope and report actual test results. Open one PR targeting main with a closing reference to the issue. Obtain maintainer approval before merging, then confirm closure and update this roadmap. After each merge, fast-forward local `main` and remove the merged issue branch locally and on GitHub. Preserve local edits and any unmerged commits.
-
-## Release acceptance
-
-An independent developer can discover IntelliFAQ, try the isolated demo, install from the docs, configure storage and administer their own projects without depending on the maintainer's infrastructure or a paid AI service. They can publish an FAQ, embed the floating widget with one script, resolve an unanswered question and see the updated answer on the correct website. Backups restore successfully and upgrades preserve data. Release evidence covers clean installation, restart persistence, project isolation, production security, automated tests and both real website integrations.
+*(Legacy references in those snapshots to provisional sparkle/purple branding or unmerged PR `#143` reflect the state at their snapshot date and are superseded by current `main`.)*

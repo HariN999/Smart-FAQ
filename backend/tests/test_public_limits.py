@@ -40,9 +40,12 @@ class PublicLimitsTests(AdminApiCase):
             for address in ["1.1.1.1", "2.2.2.2"]:
                 self.assertEqual(self.client.post("/ask", json={"question": "q"},
                     headers={"X-Forwarded-For": address}).status_code, 200)
-            response = self.client.post("/ask", json={"question": "q"}, headers={"X-Forwarded-For": "3.3.3.3"})
+            response = self.client.post("/ask", json={"question": "q"},
+                                        headers={"X-Forwarded-For": "3.3.3.3", "Origin": "https://website.example"})
             self.assertEqual(response.status_code, 429)
             self.assertEqual(response.headers["Retry-After"], "60")
+            self.assertEqual(response.headers.get("access-control-allow-origin"), "*")
+            self.assertEqual(response.headers.get("access-control-expose-headers"), "Retry-After")
             self.assertEqual(self.api.get_best_faq.call_count, 2)
             clock[0] += 59.5
             self.assertEqual(self.client.post("/ask", json={"question": "q"}).headers["Retry-After"], "1")

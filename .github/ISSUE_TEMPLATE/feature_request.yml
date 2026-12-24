@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement aligned with IntelliFAQ's self-hosted FAQ focus
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        IntelliFAQ stays intentionally focused as a self-hosted, single-administrator, MIT-licensed semantic FAQ service (no mandatory cloud accounts, paid AI APIs, billing, or multi-user RBAC).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe the workflow gap you are hitting with IntelliFAQ today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest practical change that solves it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
