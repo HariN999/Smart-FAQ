@@ -24,13 +24,13 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--faq-soft); }
-button:focus-visible { outline: 3px solid var(--faq-accent); outline-offset: -5px; }
+button:focus-visible { outline: 3px solid var(--faq-focus); outline-offset: -4px; }
 #open, #panel {
   background: var(--faq-surface);
   box-shadow: 0 6px 28px #102a2438, 0 1px 4px #102a2426;
 }
 #open { width: 56px; height: 56px; background: var(--faq-accent); color: var(--faq-on-accent, white); }
-#open:focus-visible { outline-color: var(--faq-on-accent, white); }
+#open:focus-visible { outline: 3px solid var(--faq-focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--faq-surface), 0 6px 28px #102a2438, 0 1px 4px #102a2426; }
 #open:hover { filter: brightness(.92); }
 #panel {
   display: flex;

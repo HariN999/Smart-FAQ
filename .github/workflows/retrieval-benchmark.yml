@@ -7,19 +7,34 @@ jobs:
   benchmark:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      BASELINE_COMMIT: e863715aac47c5f8acb305b196be5957dce9bd6f
     steps:
       - uses: actions/checkout@v4
-      - name: Build packaged AMD64 application locally
-        run: docker build --platform linux/amd64 -t intellifaq:benchmark .
+      - name: Build packaged AMD64 application images
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$BASELINE_COMMIT"
+          git archive "$BASELINE_COMMIT" | docker build --platform linux/amd64 -t intellifaq:compare-previous -
+          docker build --platform linux/amd64 -t intellifaq:benchmark .
+          docker tag intellifaq:benchmark intellifaq:compare-candidate
       - name: Run disposable HTTP benchmark
         env:
           BENCH_COMMIT: ${{ github.sha }}
           INTELLIFAQ_BENCH_IMAGE: intellifaq:benchmark
         run: python3 benchmarks/http_retrieval.py
+      - name: Run same-runner Q-only vs qa_v1 comparison
+        env:
+          CANDIDATE_COMMIT: ${{ github.sha }}
+          INTELLIFAQ_PREVIOUS_IMAGE: intellifaq:compare-previous
+          INTELLIFAQ_CANDIDATE_IMAGE: intellifaq:compare-candidate
+        run: python3 benchmarks/compare_retrieval.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: retrieval-benchmark
-          path: benchmark-results.json
+          path: |
+            benchmark-results.json
+            retrieval-comparison.json
           if-no-files-found: warn
           retention-days: 30

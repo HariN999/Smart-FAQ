@@ -39,3 +39,10 @@ contrast/focus/control bounds and keyboard access, and exercises expiry
 guidance with mock authentication. The separate existing backend CI browser
 suite verifies real disposable-database authentication, onboarding and embeds.
 No independent human acceptance or full accessibility conformance is implied.
+
+### Stage 6 widget accessibility and route notes (#137, #138)
+
+- **Intentional routes:** `/` and `/index.html` redirect `302` to `/admin/`; unauthenticated project-scoped visitor search lives at `/widget/?project_id=<PROJECT_ID>`.
+- **Accent-independent focus ring:** `backend/static/widget/tokens.css` defines `--faq-focus: #16181a` (`17.8:1` against `#ffffff`). `widget.css` and `loader.css` use `--faq-focus` (plus a `--faq-surface` inner halo on the floating launcher `#open:focus-visible`) so focus indicators remain clearly visible across pale/dark accents (`#ffffff`, `#000000`, `#fff1aa`, `#1a4d52`, `#0f766e`) and both light and dark host backgrounds.
+- **Suggestion chip target size:** `#suggestions button` in `backend/static/widget/widget.css` enforces `min-height: 44px` (`inline-flex`, `align-items: center`, `overflow-wrap: anywhere`).
+- **Reproducible automated check:** `backend/tests/widget_accessibility.cjs` (wired into `.github/workflows/ci.yml` `frontend` job) verifies focus contrast (`>= 3:1`), button text contrast (`>= 4.5:1`), `>= 44px` chip targets, `0 px` horizontal overflow, zero clipping, and reduced motion at `320×640`, `640×450`, and `1280×900` (`zoom: 2`). Remaining views (login, first use, overview, FAQ form/list/filter/error, inbox, integration, settings/preview, HTML/React embeds) are covered by `visual_foundations.cjs`, `dashboard_shell.cjs`, `faq_inbox_review.cjs`, `widget_preview.cjs`, `widget_browser.cjs`, `dynamic_integration_acceptance.cjs`, `test_html_browser.cjs`, `test_react_browser.cjs`, and `test_publication_browser.cjs`. Automated checks do not substitute for full WCAG certification or human screen-reader testing.
