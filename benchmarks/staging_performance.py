@@ -17,6 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from backend.model_config import LOW_CONFIDENCE_MESSAGE
 from benchmarks.http_retrieval import percentile
 from scripts.test_staging_https import LocalHTTPS
 
@@ -211,13 +212,13 @@ def main():
                     scenario["cold_start_s"] = round(time.perf_counter() - start, 3)
                     first, data = search(size, timeout=180)
                     scenario["first"] = first
-                    # Cloned synthetic "policy number {i}" templates have margin < 0.06 under the
-                    # Stage 4.2 confidence-margin guard, so assert healthy retrieval responses here
-                    # and verify exact published answer matching on the distinct isolation FAQ below.
-                    assert first["outcome"] == "success" and isinstance(data.get("confidence"), (int, float))
+                    # Cloned synthetic "policy number 1" templates have margin 0.008–0.010 < 0.06
+                    # under the Stage 4.2 confidence-margin guard, so assert the exact fallback message
+                    # here and verify exact published answer matching on the distinct isolation FAQ below.
+                    assert first["outcome"] == "success" and data["answer"] == LOW_CONFIDENCE_MESSAGE
                     warm, data = search(size)
                     scenario["warm"] = warm
-                    assert warm["outcome"] == "success" and isinstance(data.get("confidence"), (int, float))
+                    assert warm["outcome"] == "success" and data["answer"] == LOW_CONFIDENCE_MESSAGE
                     # Exact same question in another project must never return its answer.
                     isolation, data = request("faq.localhost", "/ask", "POST",
                                               {"project_id": "isolation", "question": "Private draft policy?"})
@@ -243,12 +244,14 @@ def main():
                         samples = []
                         i = client
                         while time.perf_counter() < deadline:
-                            sample, data = search(size, i % size)
-                            if sample["outcome"] == "success":
-                                # Cloned synthetic templates fall back under the 0.06 margin guard;
-                                # verify numeric confidence and zero draft/cross-project leakage.
-                                if not isinstance(data.get("confidence"), (int, float)) or data["answer"] in ("DRAFT-SECRET", "OTHER-PROJECT-SECRET"):
-                                    raise AssertionError("Incorrect search answer")
+                            idx = i % size
+                            sample, data = search(size, idx)
+                            # Nearly all cloned templates fall back (margin < 0.06); the few that clear
+                            # the margin guard must return their exact own answer, never another FAQ.
+                            if sample["outcome"] == "success" and data["answer"] not in (
+                                LOW_CONFIDENCE_MESSAGE, f"perf-{size}-answer-{idx}"
+                            ):
+                                raise AssertionError(f"Unexpected search answer for perf-{size} idx={idx}")
                             samples.append(sample)
                             i += 8
                             time.sleep(INTERVAL)

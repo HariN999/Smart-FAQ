@@ -19,7 +19,7 @@ from settings import public_widget_origin
 from private_errors import PrivateErrorsMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq, match_best_faq
-from model_config import LOW_CONFIDENCE_MESSAGE, MIN_CONFIDENCE_MARGIN, MIN_SIMILARITY
+from model_config import LOW_CONFIDENCE_MESSAGE, MIN_SIMILARITY
 from public_limits import AskBodyLimit, MAX_QUESTION_CHARS, MAX_PROJECT_CHARS, search_budget
 from auth import ADMIN_USERNAME, create_token, decode_token, valid_credentials, login_throttle
 from fastapi import Depends, HTTPException
@@ -75,9 +75,9 @@ async def database_error(request: Request, exc: PyMongoError):
     return JSONResponse(status_code=500, content={"detail": "Database operation failed."})
 
 
-# Configuration constants for low confidence handling (Issue #5)
-LOW_CONFIDENCE_THRESHOLD = MIN_SIMILARITY  # Minimum similarity score to return the answer
-LOW_CONFIDENCE_MARGIN = MIN_CONFIDENCE_MARGIN  # Minimum top-two margin when >= 2 FAQs exist
+# Compatibility alias for minimum similarity (Issue #5). chatbot.match_best_faq() enforces
+# both MIN_SIMILARITY (0.425) and MIN_CONFIDENCE_MARGIN (0.06) as the single decision path.
+LOW_CONFIDENCE_THRESHOLD = MIN_SIMILARITY
 
 
 # -----------------------------
