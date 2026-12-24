@@ -67,7 +67,7 @@ The evaluator asserts that no `family_id` spans multiple splits and no answerabl
 
 ## 5. Threshold Comparison Results (CPU, Offline)
 
-Environment: `Python 3.11.18`, `PyTorch 2.16.0` (CPU), `Darwin arm64`, `model_load=0.61s`, `encode_and_score=2.21s`, total runtime with live API verification `11.07s`.
+Environment: `Python 3.11.18`, `PyTorch 2.16.0` (CPU), `Darwin arm64`, `model_load=0.173s`, `encode_and_score=0.384s`, total runtime with live API verification `11.065s`.
 
 ### `dev + val` (140 queries — used for threshold review)
 
