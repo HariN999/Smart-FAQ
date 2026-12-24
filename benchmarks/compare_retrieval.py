@@ -169,12 +169,17 @@ for (const size of data.sizes) {{
 def embedding_storage_bytes(mongo_container, db_name, project_id):
     script = f"""
 const d = db.getSiblingDB({json.dumps(db_name)});
-let total = 0, count = 0;
-d.faqs.find({{project_id: {json.dumps(project_id)}, embedding: {{$exists: true}}}}).forEach(doc => {{
-  total += Object.bsonsize(doc.embedding);
-  count += 1;
-}});
-print(JSON.stringify({{embedded_docs: count, total_bytes: total, avg_bytes: count ? Math.round(total / count) : 0}}));
+const [row] = d.faqs.aggregate([
+  {{ $match: {{ project_id: {json.dumps(project_id)}, embedding: {{ $exists: true, $ne: null }} }} }},
+  {{ $group: {{ _id: null, embedded_docs: {{ $sum: 1 }}, total_bytes: {{ $sum: {{ $bsonSize: "$embedding" }} }} }} }},
+]).toArray();
+const embedded_docs = row ? Number(row.embedded_docs) : 0;
+const total_bytes = row ? Number(row.total_bytes) : 0;
+print(JSON.stringify({{
+  embedded_docs,
+  total_bytes,
+  avg_bytes: embedded_docs ? Math.round(total_bytes / embedded_docs) : 0,
+}}));
 """
     return json.loads(docker("exec", mongo_container, "mongosh", "--quiet", "--eval", script))
 
