@@ -54,10 +54,49 @@ verifies the actual CPU wheel. No vulnerability IDs are suppressed.
 
 Review the advisory, affected versions, exploit conditions and upstream fix.
 Change only the necessary dependency in backend/requirements.txt or
-frontend/intellifaq-frontend/package.json. Regenerate the Linux CPU lock using
-the command in its header with the same Python version and platform. Prefer
-targeted upgrades and inspect the full version and hash diff. Regenerate the
-npm lock with npm install --package-lock-only in the frontend directory.
+frontend/intellifaq-frontend/package.json.
+
+Choose the Python lock regeneration mode explicitly:
+
+- **Intentional dependency upgrades:** Run the unconstrained command in the
+  header of `backend/requirements-linux-amd64.lock` with CPython 3.11 targeting
+  `x86_64-unknown-linux-gnu` and `--torch-backend cpu`, then inspect every
+  version and hash change:
+
+  ```sh
+  uv pip compile backend/requirements.txt \
+    --python-version 3.11 \
+    --python-platform x86_64-unknown-linux-gnu \
+    --torch-backend cpu \
+    --default-index https://pypi.org/simple \
+    --generate-hashes --no-annotate \
+    -o backend/requirements-linux-amd64.lock
+  ```
+
+- **Version-preserving lockfile pruning (no unrelated upgrades):** Pass the
+  previous lockfile via `--constraints` so removed direct/transitive packages
+  are dropped while all retained versions and hashes stay pinned:
+
+  ```sh
+  cp backend/requirements-linux-amd64.lock /tmp/intellifaq-prev.lock
+  uv pip compile backend/requirements.txt \
+    --constraints /tmp/intellifaq-prev.lock \
+    --python-version 3.11 \
+    --python-platform x86_64-unknown-linux-gnu \
+    --torch-backend cpu \
+    --default-index https://pypi.org/simple \
+    --generate-hashes --no-annotate \
+    -o backend/requirements-linux-amd64.lock
+  rm -f /tmp/intellifaq-prev.lock
+  ```
+
+  To verify reproducibility of an existing pruned lockfile without modifying
+  it, pass `--constraints backend/requirements-linux-amd64.lock` and output to
+  a temporary file outside the repository, then compare package names,
+  versions, and hashes.
+
+Prefer targeted upgrades and inspect the full version and hash diff. Regenerate
+the npm lock with npm install --package-lock-only in the frontend directory.
 Run the audits above, the backend and frontend tests and the clean Docker,
 Compose, upgrade and distribution workflows. Review every changed lock entry
 and retain the pinned model revision. If an exception is genuinely required,

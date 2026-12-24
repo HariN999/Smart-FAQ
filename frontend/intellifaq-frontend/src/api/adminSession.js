@@ -26,7 +26,10 @@ export function persistSession(token, expiresAt) {
       globalThis.sessionStorage.setItem(KEY, JSON.stringify(session));
       persisted = true;
     }
-  } catch { /* Continue with in-memory session when storage is unavailable. */ }
+  } catch {
+    // Best-effort cleanup so a stale stored session cannot be restored on refresh.
+    clearSession();
+  }
   return { session, persisted };
 }
 
