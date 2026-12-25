@@ -21,7 +21,7 @@ WIDGET_BROWSER = ("backend/static/*", "backend/tests/dynamic_integration_accepta
 # Core suites eligible on pull requests and branch pushes (fast, no Docker builds).
 PR_RULES = {
     "website": ("README.md", "website/*", "scripts/website_smoke.cjs"),
-    "backend": ("backend/*", "deploy/release/*", "Dockerfile", ".dockerignore", "VERSION", ".github/workflows/*", ".github/ci/*"),
+    "backend": ("backend/*", "deploy/release/*", "Dockerfile", ".dockerignore", "VERSION", "scripts/package_release.py", ".github/workflows/*", ".github/ci/*"),
     "frontend": ("frontend/*", "examples/*", "*/package*.json", *WIDGET_BROWSER, ".github/workflows/*", ".github/ci/*"),
     "browser": ("frontend/*", "examples/*", *WIDGET_BROWSER),
     "audits": ("scripts/audit_python_lock.py", "backend/requirements*", "*/package*.json",

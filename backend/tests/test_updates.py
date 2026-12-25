@@ -84,16 +84,21 @@ class VersionTests(unittest.TestCase):
             self.assertEqual(info["version"], "0.0.0-dev")
             self.assertEqual(info["display_version"], "0.0.0-dev (abcdef1)")
 
-            # Even if someone forces build_type=release on a prerelease, guardrails keep it development.
+            # Prerelease reports build_type='prerelease', is_prerelease=True, and stays is_development=True.
             info_file.write_text(json.dumps({"version": "1.0.0-rc.1", "commit": "", "build_type": "release"}))
             with patch.object(version, "BUILD_INFO_FILE", info_file):
                 info = version.get_build_info()
+            self.assertEqual(info["build_type"], "prerelease")
+            self.assertTrue(info["is_prerelease"])
             self.assertTrue(info["is_development"])
+            self.assertEqual(info["display_version"], "v1.0.0-rc.1")
 
             # Valid stable release build reports official release.
             info_file.write_text(json.dumps({"version": "v1.0.0", "commit": "1234567", "build_type": ""}))
             with patch.object(version, "BUILD_INFO_FILE", info_file):
                 info = version.get_build_info()
+            self.assertEqual(info["build_type"], "release")
+            self.assertFalse(info["is_prerelease"])
             self.assertFalse(info["is_development"])
             self.assertEqual(info["display_version"], "v1.0.0")
 

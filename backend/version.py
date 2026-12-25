@@ -94,16 +94,19 @@ def get_build_info() -> dict:
 
     commit = str(payload.get("commit") or "").strip()[:40] or None
     raw_type = str(payload.get("build_type") or "").strip().lower()
-    if raw_type in ("release", "development"):
+    if not parsed.is_stable:
+        build_type = "development" if parsed.core == (0, 0, 0) else "prerelease"
+    elif parsed.core == (0, 0, 0):
+        build_type = "development"
+    elif raw_type in ("release", "development", "prerelease"):
         build_type = raw_type
     else:
-        build_type = "release" if (parsed.is_stable and parsed.core != (0, 0, 0)) else "development"
-    # Never report a prerelease or 0.0.0 version as an official stable release.
-    if not parsed.is_stable or parsed.core == (0, 0, 0):
-        build_type = "development"
+        build_type = "release"
 
+    is_prerelease = build_type == "prerelease"
+    # Keep is_development True for anything other than an official stable release.
     is_development = build_type != "release"
-    if is_development:
+    if build_type == "development":
         display_version = f"{raw_version} ({commit[:7]})" if commit else raw_version
     else:
         display_version = f"v{parsed.normalized}"
@@ -113,5 +116,6 @@ def get_build_info() -> dict:
         "display_version": display_version,
         "build_type": build_type,
         "is_development": is_development,
+        "is_prerelease": is_prerelease,
         "commit": commit,
     }

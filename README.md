@@ -26,15 +26,15 @@ No subscriptions. No telemetry. No mandatory cloud services. No paid AI APIs.
 When `v1.0.0` is published, official release users will need only Docker Engine with Compose 2.30+ (no Git clone, Python, Node.js, OpenSSL, or `gh` required):
 
 ```bash
-mkdir -p intellifaq && cd intellifaq
-# Download compose.yaml from the published GitHub Release once available
+mkdir intellifaq && cd intellifaq
+curl -fLO https://github.com/HariN999/IntelliFAQ/releases/download/v1.0.0/compose.yaml
 docker compose run --rm setup
 docker compose up -d --wait
 ```
 
-Then open `http://localhost:8080` (redirects to `/admin/`), sign in with the credentials you created during setup, create your first project, and publish your FAQs.
+Then open `http://localhost:8080/admin/`, sign in with the credentials you created during setup, create your first project, and publish your FAQs.
 
-> Until public release assets are published, follow the [local candidate installation guide](docs/distribution-lifecycle.md#first-time-installation-local-candidate-image) to run with a locally built image.
+> Until `v1.0.0` is published and anonymous pulls are verified, follow the [local candidate installation guide](docs/distribution-lifecycle.md#first-time-installation-local-candidate-image). Maintainer publishing instructions live in [docs/release-publishing.md](docs/release-publishing.md).
 
 ## Integration
 

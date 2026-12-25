@@ -1,0 +1,345 @@
+name: Release distribution (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to build/publish (e.g. v1.0.0-rc.1 or v1.0.0)'
+        required: true
+        type: string
+      source_ref:
+        description: 'Git commit SHA, branch, or ref to build (must be exact approved commit for publish)'
+        required: true
+        default: 'main'
+        type: string
+      mode:
+        description: 'dry-run builds and verifies without publishing; publish-* pushes GHCR, tag, and release'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - publish-prerelease
+          - publish-stable
+      confirm_version:
+        description: 'For publish modes, re-type the exact version tag to confirm publication'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  GHCR_IMAGE: ghcr.io/harin999/intellifaq
+  PLATFORM: linux/amd64
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      image_tag: ${{ steps.validate.outputs.image_tag }}
+      build_type: ${{ steps.validate.outputs.build_type }}
+      is_prerelease: ${{ steps.validate.outputs.is_prerelease }}
+      source_sha: ${{ steps.validate.outputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 1
+      - name: Validate release inputs and prevent overwrites
+        id: validate
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CONFIRM: ${{ inputs.confirm_version }}
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          eval "$(python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts")
+          import package_release
+          tag, image_tag, is_pre = package_release.parse_release_tag(os.environ["INPUT_VERSION"])
+          mode = os.environ["INPUT_MODE"]
+          confirm = os.environ["INPUT_CONFIRM"].strip()
+          if mode == "publish-prerelease" and not is_pre:
+              raise SystemExit("ERROR: publish-prerelease requires a prerelease tag (e.g. v1.0.0-rc.1).")
+          if mode == "publish-stable" and is_pre:
+              raise SystemExit("ERROR: publish-stable requires a stable tag (e.g. v1.0.0), not a prerelease.")
+          if mode != "dry-run":
+              if confirm != tag:
+                  raise SystemExit(f"ERROR: confirm_version ({confirm!r}) must exactly match version ({tag!r}).")
+              if os.environ["REF_NAME"] != "main":
+                  raise SystemExit("ERROR: Publishing must be dispatched from the default branch 'main'.")
+          print(f"TAG={tag}")
+          print(f"IMAGE_TAG={image_tag}")
+          print(f"IS_PRE={'true' if is_pre else 'false'}")
+          print(f"BUILD_TYPE={'prerelease' if is_pre else 'release'}")
+          PY
+          )"
+          source_sha="$(git rev-parse HEAD)"
+          # Refuse to silently overwrite an existing remote tag or GitHub Release.
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "ERROR: Remote tag $TAG already exists. Refusing to overwrite." >&2
+            exit 1
+          fi
+          rel_status="$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG")"
+          if [ "$rel_status" = "200" ]; then
+            echo "ERROR: GitHub Release $TAG already exists. Refusing to overwrite." >&2
+            exit 1
+          fi
+          {
+            echo "tag=$TAG"
+            echo "image_tag=$IMAGE_TAG"
+            echo "build_type=$BUILD_TYPE"
+            echo "is_prerelease=$IS_PRE"
+            echo "source_sha=$source_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Validated $TAG ($BUILD_TYPE) from commit $source_sha (mode=$INPUT_MODE)"
+
+  build_and_verify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      image_digest: ${{ steps.build.outputs.image_digest }}
+      config_digest: ${{ steps.build.outputs.config_digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Build production Linux AMD64 OCI image once
+        id: build
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-bundle/assets
+          created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          docker buildx build --platform "$PLATFORM" --provenance=false \
+            --build-arg "INTELLIFAQ_VERSION=$IMAGE_TAG" \
+            --build-arg "INTELLIFAQ_COMMIT=$SOURCE_SHA" \
+            --build-arg "INTELLIFAQ_BUILD_TYPE=$BUILD_TYPE" \
+            --label "org.opencontainers.image.title=IntelliFAQ" \
+            --label "org.opencontainers.image.description=Open-source, self-hosted semantic FAQ platform" \
+            --label "org.opencontainers.image.version=$IMAGE_TAG" \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label "org.opencontainers.image.created=$created" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.url=https://harin999.github.io/IntelliFAQ/" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            --output type=oci,dest=release-bundle/intellifaq.oci.tar .
+          skopeo inspect --raw oci-archive:release-bundle/intellifaq.oci.tar > release-bundle/manifest.json
+          digest="sha256:$(sha256sum release-bundle/manifest.json | cut -d' ' -f1)"
+          config_digest="$(python3 -c 'import json; print(json.load(open("release-bundle/manifest.json"))["config"]["digest"])')"
+          python3 scripts/package_release.py \
+            --version "$TAG" \
+            --commit "$SOURCE_SHA" \
+            --digest "$digest" \
+            --out release-bundle/assets
+          printf 'TAG=%s\nIMAGE_TAG=%s\nIMAGE_REF=%s:%s\nIMAGE_DIGEST=%s\nCONFIG_DIGEST=%s\nSOURCE_SHA=%s\nPLATFORM=%s\n' \
+            "$TAG" "$IMAGE_TAG" "$GHCR_IMAGE" "$IMAGE_TAG" "$digest" "$config_digest" "$SOURCE_SHA" "$PLATFORM" > release-bundle/release.env
+          echo "image_digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "config_digest=$config_digest" >> "$GITHUB_OUTPUT"
+          cat release-bundle/release.env
+      - name: Load and inspect exact verified image
+        env:
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
+          IS_PRE: ${{ needs.prepare.outputs.is_prerelease }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+          EXPECTED_DIGEST: ${{ steps.build.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          local_ref="intellifaq-verify:$IMAGE_TAG"
+          skopeo copy --format v2s2 oci-archive:release-bundle/intellifaq.oci.tar "docker-daemon:$local_ref"
+          test "$(docker image inspect "$local_ref" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+          docker run --rm --network none "$local_ref" id -u | grep -qx "10001"
+          docker run --rm --network none "$local_ref" id -g | grep -qx "10001"
+          docker run --rm --network none "$local_ref" python -c '
+          import os, pathlib, version, model_config
+          assert os.environ.get("HF_HUB_OFFLINE") == "1"
+          info = version.get_build_info()
+          assert info["version"] == "'"$IMAGE_TAG"'", info
+          assert info["build_type"] == "'"$BUILD_TYPE"'", info
+          assert info["is_prerelease"] == ('"$([ "$IS_PRE" = "true" ] && echo True || echo False)"'), info
+          assert info["is_development"] == ('"$([ "$IS_PRE" = "true" ] && echo True || echo False)"'), info
+          assert not pathlib.Path("/app/.env").exists()
+          assert not pathlib.Path("/app/backend/.env").exists()
+          assert not list(pathlib.Path("/app").rglob("*.test.js"))
+          assert pathlib.Path("/app/LICENSE").is_file()
+          assert pathlib.Path("/app/frontend-dist/admin/index.html").is_file()
+          assert pathlib.Path("/app/static/widget/loader.js").is_file()
+          assert model_config.EMBEDDING_FORMAT == "qa_v1"
+          from sentence_transformers import SentenceTransformer
+          m = SentenceTransformer(model_config.MODEL_NAME, revision=model_config.MODEL_REVISION, local_files_only=True)
+          assert m.get_sentence_embedding_dimension() == 384
+          print("VERIFIED_RELEASE_IMAGE:", info)
+          '
+          echo "Image size: $(docker image inspect "$local_ref" --format '{{.Size}}') bytes"
+          echo "LOCAL_REF=$local_ref" >> "$GITHUB_ENV"
+      - name: Verify release Compose lifecycle against exact packaged assets
+        run: |
+          set -euo pipefail
+          python3 scripts/package_release.py --verify-only --out release-bundle/assets
+          docker compose -f release-bundle/assets/compose.yaml config --quiet
+          INTELLIFAQ_EXTERNAL_NETWORK=verify-ext docker compose -f release-bundle/assets/compose.yaml -f release-bundle/assets/compose.external.yaml config --quiet
+          INTELLIFAQ_PR1_IMAGE="$LOCAL_REF" python3 backend/tests/verify_release_compose.py
+      - name: Upload verified release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: intellifaq-release-${{ needs.prepare.outputs.image_tag }}
+          path: release-bundle/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build_and_verify]
+    if: inputs.mode != 'dry-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - name: Download exact verified release bundle (no rebuild)
+        uses: actions/download-artifact@v4
+        with:
+          name: intellifaq-release-${{ needs.prepare.outputs.image_tag }}
+          path: release-bundle
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Verify bundle integrity and absence of existing remote artifacts
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          EXPECTED_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          python3 scripts/package_release.py --verify-only --out release-bundle/assets
+          actual_digest="sha256:$(sha256sum release-bundle/manifest.json | cut -d' ' -f1)"
+          test "$actual_digest" = "$EXPECTED_DIGEST"
+          skopeo inspect --raw oci-archive:release-bundle/intellifaq.oci.tar > release-bundle/check-manifest.json
+          cmp release-bundle/manifest.json release-bundle/check-manifest.json
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "ERROR: Tag $TAG already exists on origin." >&2
+            exit 1
+          fi
+          if skopeo inspect --creds "${{ github.actor }}:$GH_TOKEN" "docker://$GHCR_IMAGE:$IMAGE_TAG" >/dev/null 2>&1; then
+            echo "ERROR: Image $GHCR_IMAGE:$IMAGE_TAG already exists on GHCR. Refusing to overwrite." >&2
+            exit 1
+          fi
+      - name: Push exact verified image to GHCR (no mutable latest tag)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          EXPECTED_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          skopeo copy --format v2s2 \
+            --dest-creds "${{ github.actor }}:$GH_TOKEN" \
+            oci-archive:release-bundle/intellifaq.oci.tar \
+            "docker://$GHCR_IMAGE:$IMAGE_TAG"
+          remote_digest="$(skopeo inspect --creds "${{ github.actor }}:$GH_TOKEN" --format '{{.Digest}}' "docker://$GHCR_IMAGE:$IMAGE_TAG")"
+          echo "Published digest: $remote_digest"
+          test "$remote_digest" = "$EXPECTED_DIGEST"
+      - name: Create Git tag and draft GitHub Release, attach verified assets, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          IS_PRE: ${{ needs.prepare.outputs.is_prerelease }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+          IMAGE_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          # Create immutable Git tag pointing to the exact verified commit.
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/git/refs" \
+            -d "{\"ref\":\"refs/tags/$TAG\",\"sha\":\"$SOURCE_SHA\"}" >/dev/null
+
+          # Create release as draft first so interrupted asset uploads never notify users.
+          create_payload="$(REPO="${{ github.repository }}" python3 - <<'PY'
+          import json, os
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          image_ref = f"{os.environ['GHCR_IMAGE']}:{os.environ['IMAGE_TAG']}"
+          digest = os.environ["IMAGE_DIGEST"]
+          sha = os.environ["SOURCE_SHA"]
+          body = "\n".join([
+              f"IntelliFAQ **{tag}** (Linux AMD64).",
+              "",
+              f"- **Image:** `{image_ref}`",
+              f"- **Digest:** `{digest}`",
+              f"- **Source commit:** `{sha}`",
+              "",
+              "### Installation",
+              "",
+              "```bash",
+              "mkdir intellifaq && cd intellifaq",
+              f"curl -fLO https://github.com/{repo}/releases/download/{tag}/compose.yaml",
+              "docker compose run --rm setup",
+              "docker compose up -d --wait",
+              "```",
+              "",
+              "Open `http://localhost:8080/admin/` after startup.",
+              "Verify downloaded assets with `SHA256SUMS`.",
+          ])
+          print(json.dumps({
+              "tag_name": tag,
+              "name": f"IntelliFAQ {tag}",
+              "body": body,
+              "draft": True,
+              "prerelease": os.environ["IS_PRE"] == "true",
+          }))
+          PY
+          )"
+          release_json="$(curl -fsSL -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases" \
+            -d "$create_payload")"
+          release_id="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' <<<"$release_json")"
+          upload_base="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["upload_url"].split("{")[0])' <<<"$release_json")"
+
+          for file in compose.yaml compose.external.yaml LICENSE RELEASE-INFO.txt SHA256SUMS; do
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@release-bundle/assets/$file" \
+              "$upload_base?name=$file" >/dev/null
+          done
+
+          # Publish only after every asset uploaded cleanly.
+          curl -fsSL -X PATCH \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/$release_id" \
+            -d '{"draft":false}' >/dev/null
+          echo "Published GitHub Release $TAG (id=$release_id)"
