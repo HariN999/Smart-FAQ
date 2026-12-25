@@ -27,6 +27,22 @@ function normalizeOrigin(origin) {
   return String(origin ?? "").replace(/\/+$/, "");
 }
 
+export function buildStandaloneUrl({ widgetOrigin, projectId }) {
+  const base = normalizeOrigin(widgetOrigin);
+  return `${base}/widget/?project_id=${encodeURIComponent(String(projectId ?? ""))}`;
+}
+
+export function isLocalOrigin(url) {
+  try {
+    const base = typeof window !== "undefined" ? window.location.href : "http://localhost";
+    const parsed = new URL(String(url ?? ""), base);
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0" || host.endsWith(".localhost");
+  } catch {
+    return false;
+  }
+}
+
 // Embed snippets intentionally exclude editable appearance settings (title, accent, welcome,
 // suggestions) so routine updates never require host websites to change or redeploy.
 export function buildEmbedSnippet({ widgetOrigin, projectId, mode = "floating", framework = "html" }) {

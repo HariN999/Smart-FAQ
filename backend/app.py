@@ -12,6 +12,8 @@ from typing import Annotated, Literal
 
 import inbox
 import repository
+import updates
+from version import get_build_info
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -28,7 +30,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from jwt.exceptions import PyJWTError as JWTError
-from database import faq_collection, project_collection, unanswered_questions
+from database import faq_collection, project_collection, unanswered_questions, system_settings_collection
 from pymongo import timeout as mongo_timeout
 from pymongo.errors import ConnectionFailure, PyMongoError
 from migrate_default_project import DEFAULT_PROJECT_ID, ensure_indexes
@@ -81,7 +83,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="IntelliFAQ API", lifespan=lifespan)
+app = FastAPI(title="IntelliFAQ API", version=get_build_info()["version"], lifespan=lifespan)
 class WidgetFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
@@ -462,6 +464,41 @@ def delete_faq(faq_id: str, project_id=Depends(selected_project)):
     if not repository.delete_faq(faq_collection, project_id, parse_faq_id(faq_id)):
         raise HTTPException(status_code=404, detail="FAQ not found")
     return {"message": "FAQ deleted"}
+
+
+# -----------------------------
+# Admin Software Updates Routes
+# -----------------------------
+
+class UpdatePreferencesRequest(BaseModel):
+    auto_check_enabled: bool
+
+
+class UpdateDismissRequest(BaseModel):
+    version: str = Field(min_length=1, max_length=64)
+
+
+@app.get("/admin/system/updates")
+def get_system_updates(user=Depends(verify_token)):
+    return updates.get_update_status(system_settings_collection)
+
+
+@app.post("/admin/system/updates/check")
+def trigger_system_update_check(user=Depends(verify_token)):
+    return updates.check_for_updates(system_settings_collection)
+
+
+@app.put("/admin/system/updates/preferences")
+def update_system_update_preferences(data: UpdatePreferencesRequest, user=Depends(verify_token)):
+    return updates.set_auto_check_enabled(system_settings_collection, data.auto_check_enabled)
+
+
+@app.post("/admin/system/updates/dismiss")
+def dismiss_system_update(data: UpdateDismissRequest, user=Depends(verify_token)):
+    try:
+        return updates.dismiss_update_version(system_settings_collection, data.version)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
 # Match API and widget routes before looking up packaged frontend files.

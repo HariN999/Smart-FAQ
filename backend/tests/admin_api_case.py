@@ -35,6 +35,8 @@ class AdminApiCase(unittest.TestCase):
         database.project_collection.find.return_value.sort.return_value = []
         database.faq_collection = Mock()
         database.faq_collection.find.return_value = []
+        database.system_settings_collection = Mock()
+        database.system_settings_collection.find_one.return_value = None
         chatbot = ModuleType("chatbot")
         chatbot.get_best_faq = Mock()
         chatbot.match_best_faq = Mock(return_value=(None, 0.0))

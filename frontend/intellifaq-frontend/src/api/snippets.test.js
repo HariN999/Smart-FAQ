@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEmbedSnippet, contrastForeground, escapeAttribute } from "./snippets.js";
+import { buildEmbedSnippet, buildStandaloneUrl, contrastForeground, escapeAttribute, isLocalOrigin } from "./snippets.js";
 
 test("escapeAttribute escapes all five HTML attribute characters", () => {
   assert.equal(escapeAttribute(`a&b"c'd<e>f`), "a&amp;b&quot;c&#39;d&lt;e&gt;f");
@@ -59,4 +59,17 @@ test("contrastForeground matches high-contrast text selection for dark and light
   assert.equal(contrastForeground("#111111"), "#ffffff");
   assert.equal(contrastForeground("#facc15"), "#000000");
   assert.equal(contrastForeground("invalid"), "#ffffff");
+});
+
+test("buildStandaloneUrl encodes projectId and isLocalOrigin detects loopback hosts", () => {
+  assert.equal(
+    buildStandaloneUrl({ widgetOrigin: "https://faq.example.org/", projectId: "site/a b" }),
+    "https://faq.example.org/widget/?project_id=site%2Fa%20b",
+  );
+  assert.equal(isLocalOrigin("http://localhost:8080"), true);
+  assert.equal(isLocalOrigin("http://127.0.0.1:8080"), true);
+  assert.equal(isLocalOrigin("http://[::1]:8080"), true);
+  assert.equal(isLocalOrigin("http://0.0.0.0:8080"), true);
+  assert.equal(isLocalOrigin("http://app.localhost:8080"), true);
+  assert.equal(isLocalOrigin("https://faq.example.org"), false);
 });

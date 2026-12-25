@@ -38,35 +38,32 @@
       id: "quick-start",
       group: "Getting Started",
       title: "Quick Start",
-      lead: "Deploy a self-hosted IntelliFAQ installation with bundled MongoDB 8.0 using Docker Compose and private owner-only environment files.",
+      lead: "Install self-hosted IntelliFAQ with Docker Compose, interactive setup, and bundled authenticated MongoDB 8.0.",
       sections: [
         {
-          id: "clone",
-          h: "1. Clone the repository",
-          html: `<p>Use Linux AMD64, Docker Engine, Compose 2.30 or later, Git, OpenSSL and curl. The source build downloads dependencies and the pinned model. The resulting image runs inference locally. For a prebuilt package and sizing guidance, see the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/operations.md">operator guide</a>.</p>`,
-          code: {
-            lang: "bash",
-            body: `git clone https://github.com/HariN999/IntelliFAQ.git\ncd IntelliFAQ`,
-          },
+          id: "release-status",
+          h: "Prerequisites & release availability",
+          html: `<div class="docs-callout"><strong>Release availability:</strong> Public GHCR images (<code>ghcr.io/harin999/intellifaq</code>) and downloadable GitHub Release assets for <code>v1.0.0</code> are not published yet. Until publication completes, follow the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/distribution-lifecycle.md#first-time-installation-local-candidate-image">local candidate installation guide</a>.</div>
+<p>Official release users need only Linux AMD64, Docker Engine, and Docker Compose 2.30 or later—no Git clone, Python, Node.js, OpenSSL, or GitHub CLI is required.</p>`,
         },
         {
-          id: "configure-env",
-          h: "2. Initialize private environment files",
-          html: `<p><code>compose.yaml</code> and <code>compose.mongo.yaml</code> read two owner-only (<code>0600</code>) files stored outside Git via <code>INTELLIFAQ_ENV_FILE</code> and <code>INTELLIFAQ_MONGO_ENV_FILE</code>.</p>`,
+          id: "setup-and-start",
+          h: "Official Docker installation",
+          html: `<p>Create an installation directory, download <code>compose.yaml</code> from the published GitHub Release once available, run interactive setup to create private credentials and a persistent installation identity, then start IntelliFAQ.</p>`,
           code: {
             lang: "bash",
-            body: `set -e\nconfig_dir="$HOME/.config/intellifaq"\nmkdir -p "$HOME/.config" && mkdir -m 700 "$config_dir"\nexport INTELLIFAQ_ENV_FILE="$config_dir/admin.env"\nexport INTELLIFAQ_MONGO_ENV_FILE="$config_dir/mongo.env"\nexport COMPOSE_PROJECT_NAME=intellifaq-pilot\n\ndocker build --platform linux/amd64 -t intellifaq:local .\ndocker run --rm -it --user "$(id -u):$(id -g)" \\\n  --mount "type=bind,src=$config_dir,dst=/config" \\\n  intellifaq:local python setup_admin.py --env-file /config/admin.env init\n\n(\n  umask 077\n  mongo_password="$(openssl rand -hex 32)"\n  printf 'MONGO_INITDB_ROOT_USERNAME=intellifaq\\nMONGO_INITDB_ROOT_PASSWORD=%s\\n' "$mongo_password" > "$INTELLIFAQ_MONGO_ENV_FILE"\n  printf 'MONGODB_URI=mongodb://intellifaq:%s@mongo:27017/intellifaq?authSource=admin\\n' "$mongo_password" >> "$INTELLIFAQ_ENV_FILE"\n)`,
+            body: `mkdir -p intellifaq && cd intellifaq\n# Download compose.yaml from the published GitHub Release once available\ndocker compose run --rm setup\ndocker compose up -d --wait`,
           },
+          after: `<p>Open <code>http://localhost:8080</code> (redirects to <code>/admin/</code>), sign in with the credentials you created during setup, create your first project, publish your FAQs, and copy your widget snippet from <strong>Integration</strong>. Database indexes are created automatically on startup.</p>`,
         },
         {
-          id: "init-and-start",
-          h: "3. Initialize indexes & start",
-          html: `<p>Use <code>--indexes-only</code> on a fresh installation so MongoDB indexes are created without inserting a default project or sample data.</p>`,
+          id: "installation-layout",
+          h: "Installation directory layout",
+          html: `<p>Interactive setup generates unique secrets, records a non-secret installation ID in <code>.env</code> and <code>config/install-id</code>, and keeps administrator and database credentials separated under <code>config/</code> with restrictive permissions.</p>`,
           code: {
-            lang: "bash",
-            body: `docker compose -f compose.yaml -f compose.mongo.yaml up -d --wait mongo\ndocker compose -f compose.yaml -f compose.mongo.yaml run --rm app python migrate_default_project.py --indexes-only\ndocker compose -f compose.yaml -f compose.mongo.yaml up -d --wait\ncurl --fail http://127.0.0.1:8080/healthz`,
+            lang: "text",
+            body: `intellifaq/\n├── compose.yaml\n├── .env                      # COMPOSE_PROJECT_NAME=intellifaq-<id>\n├── config/                   # mode 0700 (back up separately)\n│   ├── install-id\n│   ├── admin/admin.env       # mode 0600, UID/GID 10001 (app only)\n│   └── mongo/mongo.env       # mode 0600, UID/GID 0 (mongo & maintenance)\n└── backups/                  # mode 0700 (checksummed DB archives)`,
           },
-          after: `<p>Open <code>http://127.0.0.1:8080/admin/</code> to sign in, create your first project, publish an FAQ, and copy your widget snippet from <strong>Integration</strong>.</p>`,
         },
       ],
     },
@@ -74,7 +71,7 @@
       id: "installation",
       group: "Getting Started",
       title: "Installation & configuration",
-      lead: "Supported Compose overlays, database modes, and runtime environment variables verified against compose.yaml and backend/settings.py.",
+      lead: "Runtime environment variables, persistent installation identity, and advanced external MongoDB configuration verified against deploy/release/compose.yaml.",
       sections: [
         {
           id: "env-vars",
@@ -82,19 +79,28 @@
           html: `<div class="docs-table-wrap"><table class="docs-table">
 <thead><tr><th>Variable</th><th>Required</th><th>Purpose</th></tr></thead>
 <tbody>
-  <tr><td><code>INTELLIFAQ_ENV_FILE</code></td><td>Yes</td><td>Private <code>0600</code> app env file containing admin credentials, <code>JWT_SECRET_KEY</code>, and <code>MONGODB_URI</code>.</td></tr>
-  <tr><td><code>INTELLIFAQ_MONGO_ENV_FILE</code></td><td>Bundled</td><td>Private <code>0600</code> MongoDB env file with root username and password.</td></tr>
-  <tr><td><code>INTELLIFAQ_IMAGE</code></td><td>No</td><td>Container image tag (defaults to <code>intellifaq:local</code>).</td></tr>
+  <tr><td><code>COMPOSE_PROJECT_NAME</code></td><td>Auto (<code>.env</code>)</td><td>Non-secret persistent installation ID (<code>intellifaq-&lt;8hex&gt;</code>) written by setup so relocating the folder keeps the same database volume.</td></tr>
+  <tr><td><code>INTELLIFAQ_IMAGE</code></td><td>No</td><td>Pin a specific release tag or local candidate image (for example <code>intellifaq:local</code>).</td></tr>
   <tr><td><code>INTELLIFAQ_PORT</code></td><td>No</td><td>Loopback host port mapped to container port <code>8000</code> (defaults to <code>8080</code>).</td></tr>
-  <tr><td><code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code></td><td>No</td><td>Canonical public HTTPS origin emitted in embed snippets for split-host setups.</td></tr>
+  <tr><td><code>INTELLIFAQ_ENV_FILE</code></td><td>Auto</td><td>Path to the private <code>0600</code> app env file inside the container (<code>/config/admin.env</code> in the release Compose file).</td></tr>
+  <tr><td><code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code></td><td>No</td><td>Canonical public HTTPS origin emitted in embed snippets for remote website visitors.</td></tr>
   <tr><td><code>ADMIN_TRUSTED_ORIGINS</code></td><td>No</td><td>Comma-separated exact origins allowed for cross-origin admin CORS (no wildcards).</td></tr>
 </tbody>
 </table></div>`,
         },
         {
           id: "external-mongo",
-          h: "External MongoDB",
-          html: `<p>To connect to a separately managed MongoDB server, add its <code>MONGODB_URI</code> (plain <code>KEY=value</code> without quotes) to <code>INTELLIFAQ_ENV_FILE</code>, run <code>migrate_default_project.py --indexes-only</code> once, and start using <code>compose.yaml</code> alone (or with <code>compose.external.yaml</code> for a dedicated Docker network).</p>`,
+          h: "External MongoDB (advanced)",
+          html: `<p>To connect to an independently managed authenticated MongoDB instance, use <code>deploy/release/compose.external.yaml</code> alongside <code>compose.yaml</code>, set <code>INTELLIFAQ_EXTERNAL_NETWORK</code> to a Docker network that reaches your MongoDB server, and run setup with <code>--external</code>.</p>`,
+          code: {
+            lang: "bash",
+            body: `export INTELLIFAQ_EXTERNAL_NETWORK=<docker-network-reaching-mongo>\ndocker compose -f compose.yaml -f compose.external.yaml run --rm setup --external\ndocker compose -f compose.yaml -f compose.external.yaml up -d --wait`,
+          },
+        },
+        {
+          id: "moving-directory",
+          h: "Moving the installation & multiple installs",
+          html: `<p>Keep <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and <code>backups/</code> together when moving or renaming the installation directory. If <code>.env</code> is accidentally deleted, startup fails closed to prevent attaching an empty database—run <code>docker compose run --rm setup</code> to restore <code>.env</code> from <code>config/install-id</code> without overwriting credentials. Multiple installations on one host receive unique IDs, secrets, and volumes automatically; assign each a distinct <code>INTELLIFAQ_PORT</code>.</p>`,
         },
       ],
     },
@@ -148,9 +154,9 @@
         {
           id: "test-your-faqs",
           h: "Test Your FAQs",
-          html: `<p>Open <strong>Test Your FAQs</strong> in the sidebar to try real visitor questions against the selected project’s published FAQs before embedding a widget. Test queries show the matched FAQ, returned answer, and confidence score, and never add records to Unanswered questions or modify FAQs or embeddings.</p>
+          html: `<p>Open <strong>Test Your FAQs</strong> in the sidebar to try real visitor questions against the selected project’s published FAQs before embedding a widget. Test queries show whether a published FAQ matched, the similarity score (matching considers both minimum similarity and separation between top candidates), and the returned answer. Test queries never add records to Unanswered questions or modify FAQs or embeddings.</p>
 <figure class="docs-figure">
-  <img src="./assets/test-your-faqs.png" alt="Test Your FAQs page showing a matched published FAQ answer and confidence score" loading="lazy">
+  <img src="./assets/test-your-faqs.png" alt="Test Your FAQs page showing a matched published FAQ answer and similarity score" loading="lazy">
   <figcaption>Check how published FAQs respond to paraphrased questions before integrating on your site.</figcaption>
 </figure>`,
         },
@@ -230,8 +236,9 @@
         },
         {
           id: "standalone-link",
-          h: "Standalone project search",
-          html: `<p>The installation root (<code>/</code>) redirects to the administrator login at <code>/admin/</code>. To share or embed a direct, project-scoped full-page search experience without a floating launcher, use <code>https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID</code>.</p>
+          h: "Standalone project search & localhost warning",
+          html: `<p>The installation root (<code>/</code>) redirects to the administrator login at <code>/admin/</code>. Integration includes a copyable standalone URL—<code>https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID</code>—for a full-page, project-scoped search view without a floating launcher.</p>
+<p>If generated snippets or URLs use <code>localhost</code>, <code>127.0.0.1</code>, or another loopback address, the dashboard warns you that they only work on this machine. Configure a public HTTPS origin via <code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code> before embedding on live websites.</p>
 <figure class="docs-figure">
   <img src="./assets/integration-inline.png" alt="Integration page showing an inline FAQ embed card preview with custom title, welcome message, chips, and Ask button" loading="lazy">
   <figcaption>The inline widget renders with your project title, accent color, welcome message, and suggested questions.</figcaption>
@@ -302,6 +309,10 @@
   <tr><td><code>PATCH /admin/faqs/{faq_id}/publication</code></td><td>JWT</td><td>Body: <code>{"published": true|false}</code>.</td></tr>
   <tr><td><code>GET /admin/unanswered-questions</code></td><td>JWT</td><td>Grouped unmatched queries scoped by <code>?project_id=</code>.</td></tr>
   <tr><td><code>POST /admin/unanswered-questions/{group_id}/review</code></td><td>JWT</td><td>Discriminated union <code>action</code>: <code>"draft"</code>, <code>"link"</code>, or <code>"dismiss"</code>.</td></tr>
+  <tr><td><code>GET /admin/system/updates</code></td><td>JWT</td><td>Installed build metadata, cached release status, notification flag, and update-check preference.</td></tr>
+  <tr><td><code>POST /admin/system/updates/check</code></td><td>JWT</td><td>Manual release check against public GitHub Releases (respects single-flight lock and backoff).</td></tr>
+  <tr><td><code>PUT /admin/system/updates/preferences</code></td><td>JWT</td><td>Body: <code>{"auto_check_enabled": true|false}</code>. Disabling stops all automatic outbound requests.</td></tr>
+  <tr><td><code>POST /admin/system/updates/dismiss</code></td><td>JWT</td><td>Body: <code>{"version": "1.1.0"}</code>. Dismisses the banner for that specific available release.</td></tr>
 </tbody>
 </table></div>`,
         },
@@ -338,24 +349,24 @@
       id: "backups",
       group: "Operations",
       title: "Backup & restoration",
-      lead: "Verified archive and restore drill using backend/mongo_archive.sh inside the MongoDB 8.0 image.",
+      lead: "Create verified, checksummed database archives and perform complete disaster recovery with matching private configuration.",
       sections: [
         {
           id: "backup-cmd",
-          h: "Create a verified archive",
-          html: `<p>From the checkout or extracted package, use the same Compose project, env files and network as the running installation. Create a mode-700 private backup directory and a mode-600 <code>source.json</code> inside it with a single <code>uri</code> field pointing to the authenticated MongoDB server without a database path. The source account needs read access to all application collections and their metadata. These commands use the bundled Quick Start network and database. Stop all IntelliFAQ writers while leaving MongoDB running. Store <code>admin.env</code>, <code>mongo.env</code>, and TLS material separately in your secrets backup.</p>`,
+          h: "Create a verified backup",
+          html: `<p>From your installation directory, stop the application before running <code>maintenance backup</code> so the archive is consistent without requiring Docker socket access. Each run writes a unique <code>backups/backup-&lt;timestamp&gt;-&lt;rand&gt;/</code> directory containing <code>database.archive.gz</code> and verified <code>SHA256SUMS</code>. <strong>Back up <code>./config/</code> and <code>.env</code> separately</strong>—database backups do not contain credentials.</p>`,
           code: {
             lang: "bash",
-            body: `set -e\numask 077\nprivate="$HOME/.intellifaq/backups"\nmkdir -p -m 700 "$private"\ntest -f "$private/source.json"\narchive_dir=$(mktemp -d "$private/backup.XXXXXXXX")\ndocker compose -f compose.yaml -f compose.mongo.yaml stop app\ndocker run --rm -i --network intellifaq-pilot_default \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/source.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh backup intellifaq /run/tools.json > "$archive_dir/database.partial"\nmv "$archive_dir/database.partial" "$archive_dir/database.archive.gz"\n(cd "$archive_dir" && sha256sum database.archive.gz > SHA256SUMS)\ndocker compose -f compose.yaml -f compose.mongo.yaml up -d --wait app`,
+            body: `docker compose stop app\ndocker compose run --rm maintenance backup\ndocker compose start app`,
           },
         },
         {
           id: "restore-cmd",
-          h: "Restore into an empty database",
-          html: `<p>In the same shell, set <code>TARGET_NET</code> to a Docker network that can reach a separate, empty MongoDB server. Prepare a private mode-600 <code>target.json</code> in the backup directory with a single <code>uri</code> field for that server, without a database path. The target account needs to list and create collections, insert documents and create indexes. Use the same database name as the backup. Verify the target is reachable on that network before restoring. Keep the app and migrations off the target until restoration completes. See the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/operations.md">operator guide</a> for permissions, verification and rollback.</p>`,
+          h: "Restore & disaster recovery",
+          html: `<p><code>maintenance restore</code> validates backup paths, verifies <code>SHA256SUMS</code>, and refuses to restore over a populated database. Stop <code>app</code> before restoring to prevent concurrent writes. For full disaster recovery onto a fresh host or directory, copy your matching <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and backup directory before running restore:</p>`,
           code: {
             lang: "bash",
-            body: `set -e\ntest -f "$private/target.json"\n(cd "$archive_dir" && sha256sum -c SHA256SUMS)\ndocker run --rm -i --network "$TARGET_NET" \\\n  -v "$PWD/backend/mongo_archive.sh:/run/archive.sh:ro" \\\n  -v "$private/target.json:/run/tools.json:ro" mongo:8.0 \\\n  sh /run/archive.sh restore intellifaq /run/tools.json < "$archive_dir/database.archive.gz"`,
+            body: `docker compose stop app\ndocker compose up -d --wait mongo\ndocker compose run --rm maintenance restore <backup-dir-name>\ndocker compose up -d --wait`,
           },
         },
       ],
@@ -364,22 +375,32 @@
       id: "upgrades",
       group: "Operations",
       title: "Upgrades & safe removal",
-      lead: "Rehearse upgrades on isolated storage before switching production traffic.",
+      lead: "Optional privacy-preserving update checks, explicit version upgrades, rollback, and safe uninstall.",
       sections: [
         {
+          id: "update-checks",
+          h: "Software update checks & privacy",
+          html: `<p>IntelliFAQ optionally checks public GitHub Releases (<code>HariN999/IntelliFAQ</code>) every 24 hours when an administrator opens the dashboard. No FAQ content, credentials, project IDs, installation IDs, or usage metrics are transmitted; GitHub receives only ordinary network metadata (such as your server’s IP address). Disable automatic checks anytime in <strong>Settings → Software updates</strong>.</p>
+<ul>
+  <li><strong>Routine patch releases:</strong> Listed in Settings only (no dashboard banner).</li>
+  <li><strong>Minor and major releases:</strong> Compact dismissible dashboard banner (major releases advise reviewing compatibility and migration notes).</li>
+  <li><strong>Important &amp; security releases:</strong> Marked explicitly by maintainers using <code>&lt;!-- intellifaq-update: {"severity": "security"} --&gt;</code> (or <code>"important"</code>) in release notes; surfaced even if a later routine release exists.</li>
+</ul>`,
+        },
+        {
           id: "upgrade-steps",
-          h: "Standard upgrade sequence",
+          h: "Explicit upgrade & rollback",
           html: `<ol>
-  <li>Stop writers, create a checksummed backup, and verify it restores onto an empty copy.</li>
-  <li>For standalone MongoDB 7.0 → 8.0, stop cleanly, start 8.0 with FCV kept at 7.0, and verify health before scheduling FCV changes.</li>
-  <li>Run <code>python migrate_default_project.py</code> with the new image to ensure indexes (only migrates legacy unscoped FAQs if present).</li>
-  <li>Start with <code>up -d --wait</code> and verify <code>/healthz</code>, project counts, and answers across isolated projects before reopening traffic.</li>
+  <li>Back up the database (<code>maintenance backup</code>), <code>./config/</code>, and <code>.env</code>.</li>
+  <li>Update <code>compose.yaml</code> or <code>INTELLIFAQ_IMAGE</code> to the new pinned stable tag. Do not repeat <code>setup</code>.</li>
+  <li>Run <code>docker compose pull &amp;&amp; docker compose up -d --wait</code> and verify <code>/healthz</code>.</li>
+  <li>To roll back across compatible versions, restore the previous image tag and run <code>docker compose up -d --wait</code>. If a release made incompatible database changes, restore the pre-upgrade archive onto a fresh empty volume with matching credentials.</li>
 </ol>`,
         },
         {
           id: "safe-stop",
           h: "Stopping & uninstalling safely",
-          html: `<p>Use <code>docker compose &lt;files&gt; down</code> <strong>without</strong> <code>-v</code> to remove containers while preserving the MongoDB volume. Never pass <code>down -v</code> unless permanent data deletion is explicitly intended and a verified backup exists.</p>`,
+          html: `<p>Use <code>docker compose down</code> <strong>without</strong> <code>-v</code> to remove containers while preserving your database volume, <code>config/</code>, and <code>backups/</code>. Only run <code>docker compose down -v</code> and delete the installation directory when permanent data deletion is intended and a verified backup exists.</p>`,
         },
       ],
     },
@@ -387,7 +408,7 @@
       id: "troubleshooting",
       group: "Operations",
       title: "Troubleshooting",
-      lead: "Quick checks for common deployment, authentication, and embedding issues.",
+      lead: "Common setup, startup, authentication, update-check, and embedding fixes.",
       sections: [
         {
           id: "common-issues",
@@ -395,11 +416,13 @@
           html: `<div class="docs-table-wrap"><table class="docs-table">
 <thead><tr><th>Symptom</th><th>Cause &amp; fix</th></tr></thead>
 <tbody>
-  <tr><td><code>/healthz</code> returns <code>503</code></td><td>Check <code>MONGODB_URI</code>, container network reachability, and MongoDB health via <code>docker compose ps</code>.</td></tr>
-  <tr><td><code>429</code> on sign-in or <code>/ask</code></td><td>Wait for <code>Retry-After</code> seconds before retrying; never run automatic retry loops.</td></tr>
-  <tr><td>Widget blocked by CSP</td><td>Add your IntelliFAQ HTTPS origin to the host site's <code>script-src</code>, <code>style-src</code>, <code>connect-src</code>, and <code>frame-src</code> directives.</td></tr>
-  <tr><td>Stale widget appearance</td><td>Confirm proxy does not strip <code>Cache-Control: no-store</code> on <code>/projects/{id}/widget-settings</code>; reload the host tab.</td></tr>
-  <tr><td>Lost admin password</td><td>Run <code>python setup_admin.py --env-file /config/admin.env reset-password</code> inside a container mounting your private config directory (<code>--user "$(id -u):$(id -g)"</code>, <code>--mount "type=bind,src=$config_dir,dst=/config"</code>, installed image) to reset the password and rotate <code>JWT_SECRET_KEY</code>. Then recreate the app container so it loads the updated env file (a plain restart keeps the old environment), for example <code>docker compose -f compose.yaml -f compose.mongo.yaml up -d --no-build --pull never --no-deps --force-recreate --wait app</code>. See <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md">admin-recovery.md</a> for source, external MongoDB, and secret-manager steps.</td></tr>
+  <tr><td>MongoDB exits with credentials missing</td><td>Setup has not run yet. Run <code>docker compose run --rm setup</code> before starting services.</td></tr>
+  <tr><td>Installation identity mismatch</td><td><code>.env</code> is missing or does not match <code>config/install-id</code>. Restore matching <code>.env</code> or run <code>docker compose run --rm setup</code> (check <code>setup status</code> first).</td></tr>
+  <tr><td><code>/healthz</code> returns <code>503</code></td><td>Check container health via <code>docker compose ps</code> and logs via <code>docker compose logs --tail=80 app mongo</code>.</td></tr>
+  <tr><td><code>429</code> on sign-in or <code>/ask</code></td><td>Wait for <code>Retry-After</code> seconds before retrying; rate limits are process-local per single worker.</td></tr>
+  <tr><td>Widget works locally but not on live site</td><td>Generated snippets used a <code>localhost</code>/loopback address. Set <code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code> to your public HTTPS origin and ensure CSP allows it.</td></tr>
+  <tr><td>Update check shows Offline or Rate limited</td><td>Normal when outbound internet is blocked or GitHub rate limits apply. IntelliFAQ keeps running normally; retry later or disable automatic checks in Settings.</td></tr>
+  <tr><td>Lost admin password, rename, or rotate JWT key</td><td>Run <code>docker compose run --rm setup reset-password</code> (or <code>set-username NEW_NAME</code> / <code>rotate-key</code>), then apply immediately with <code>docker compose restart app</code>. See <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md">admin-recovery.md</a> for source deployments.</td></tr>
 </tbody>
 </table></div>`,
         },

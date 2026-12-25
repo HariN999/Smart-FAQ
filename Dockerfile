@@ -14,8 +14,12 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes \
 COPY backend/model_config.py ./
 RUN python -c 'from model_config import MODEL_NAME, MODEL_REVISION; from sentence_transformers import SentenceTransformer; SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)' && chmod -R a+rX /opt/model-cache
 ENV HF_HUB_OFFLINE=1
-COPY LICENSE ./
+ARG INTELLIFAQ_VERSION=""
+ARG INTELLIFAQ_COMMIT=""
+ARG INTELLIFAQ_BUILD_TYPE=""
+COPY LICENSE VERSION ./
 COPY backend/*.py ./
+RUN INTELLIFAQ_VERSION="$INTELLIFAQ_VERSION" INTELLIFAQ_COMMIT="$INTELLIFAQ_COMMIT" INTELLIFAQ_BUILD_TYPE="$INTELLIFAQ_BUILD_TYPE" python -c 'import json, os, pathlib, version; raw = os.environ["INTELLIFAQ_VERSION"].strip() or pathlib.Path("VERSION").read_text(encoding="utf-8").strip(); pathlib.Path("build_info.json").write_text(json.dumps({"version": raw.removeprefix("v"), "commit": os.environ["INTELLIFAQ_COMMIT"].strip()[:40], "build_type": os.environ["INTELLIFAQ_BUILD_TYPE"].strip()}) + "\n", encoding="utf-8"); info = version.get_build_info(); print("Built IntelliFAQ", info["display_version"], info["build_type"])'
 COPY backend/static ./static
 COPY --from=frontend /build/dist ./frontend-dist
 USER 10001:10001

@@ -924,6 +924,212 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings-integration-link h3 { font-size: 15.5px; }
 .settings-integration-link p { font-size: 13.5px; color: var(--text-secondary); }
 .settings-integration-link .button { flex: none; min-height: 44px; }
+.adm-version {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+.update-banner.is-info {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.update-banner.is-warning {
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+  color: var(--text-primary);
+}
+.update-banner.is-security {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--text-primary);
+}
+.update-banner-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: 13.5px;
+}
+.update-banner-copy strong { font-size: 14px; }
+.update-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.update-banner-actions a {
+  font-size: 13.5px;
+  font-weight: 550;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.update-banner-btn {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+}
+.settings-updates {
+  display: grid;
+  gap: var(--space-3);
+}
+.settings-updates-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.settings-updates-head h3 { margin: 0; }
+.settings-updates-detail {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.settings-version-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settings-check-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.settings-check-toggle input[type="checkbox"] {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+.settings-check-toggle input[type="checkbox"]::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+.settings-check-toggle input[type="checkbox"]:hover:not(:disabled)::before {
+  border-color: var(--primary);
+}
+.settings-check-toggle input[type="checkbox"]:checked::before {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.settings-check-toggle input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 10px;
+  border: solid var(--primary-fg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.settings-check-toggle input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.settings-privacy-note {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.settings-updates-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.settings-update-link {
+  font-size: 13.5px;
+  font-weight: 550;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.settings-updates-feedback {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.settings-updates-error {
+  font-size: 13.5px;
+  color: var(--danger);
+}
+.publication-badge.is-info {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.publication-badge.is-warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+}
+.publication-badge.is-security {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+.publication-badge.is-neutral {
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  border-color: var(--border-strong);
+}
+.standalone-url-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.standalone-url-input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.local-origin-warning {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 .admin-entry-link { display: inline-block; margin-top: var(--space-4); }
 
 /* Master-detail Unanswered-questions Inbox (matches Concept D d-admin-inbox-dark.png) */

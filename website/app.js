@@ -7,7 +7,7 @@
         {
           keywords: ["move", "migrate", "backup", "archive", "restore", "export", "server"],
           question: "Can I back up and migrate my FAQs?",
-          answer: "Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.",
+          answer: "Run the checksummed backup command, back up your private config directory and .env, then restore onto your target host.",
         },
         {
           keywords: ["paid", "api", "openai", "free", "cost", "fee", "subscription", "local"],

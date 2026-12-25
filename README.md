@@ -2,106 +2,74 @@
 
 **Intelligent FAQs. Your answers. Your data.**
 
-IntelliFAQ is a free, open-source, self-hosted FAQ platform that helps websites answer visitor questions using semantic search and administrator-approved answers.
+IntelliFAQ is a free, MIT-licensed, open-source, self-hosted FAQ platform that answers visitor questions using local semantic search and administrator-approved answers.
 
-Install once, connect multiple websites, and manage your FAQs from a single dashboard.
+Install once, manage multiple isolated websites from one dashboard, and embed floating or inline widgets anywhere.
 
-No subscriptions. No mandatory cloud services. No paid AI APIs.
+No subscriptions. No telemetry. No mandatory cloud services. No paid AI APIs.
+
+## Release Availability
+
+> **Preview status:** The first official Docker release (`v1.0.0`) is being prepared. Public GHCR images (`ghcr.io/harin999/intellifaq`) and downloadable GitHub Release assets are **not published yet** (pending final release publication). Until then, use the [local preview installation guide](docs/distribution-lifecycle.md) or [operator guide](docs/operations.md).
 
 ## Features
 
-- **Semantic search** — Understand questions by meaning, not just keywords.
-- **Trusted answers** — Return published FAQ answers instead of generating new ones.
-- **Multiple projects** — Manage FAQs for multiple websites from one installation.
-- **Embeddable widgets** — Add floating or inline FAQ widgets to any website.
-- **Unanswered questions** — Discover missing information and improve your knowledge base.
-- **Customizable appearance** — Match widgets to your website's branding.
-- **Local AI** — Run semantic search locally without external AI services.
-- **Self-hosted** — Keep your infrastructure, knowledge, and data under your control.
+- **Semantic search, approved answers only** — Runs `all-MiniLM-L6-v2` locally on CPU and returns only administrator-published FAQs.
+- **Multi-project isolation** — Serve separate websites from one installation with strict project boundaries.
+- **Draft & publish workflow** — Author privately, preview with Test Your FAQs, and publish when ready.
+- **Unanswered-question inbox** — Group repeated unmatched queries to draft, link, or dismiss systematically.
+- **Embeddable widgets** — Stable floating (`<script>`) and inline (`<iframe>`) snippets plus standalone search URLs for HTML, React, and Next.js.
+- **Privacy & data ownership** — Self-hosted MongoDB 8.0, PBKDF2 admin auth, JWT sessions, checksummed backups, and optional privacy-preserving update checks (no FAQ content, credentials, project IDs, or telemetry sent).
 
-## How It Works
+## Quick Start (Official Docker Release — Pending Publication)
 
-1. Install IntelliFAQ on your server.
-2. Create a project and publish your FAQs.
-3. Embed the widget into your website.
-4. Visitors ask questions in natural language.
-5. IntelliFAQ finds and returns the most relevant approved answer.
+When `v1.0.0` is published, official release users will need only Docker Engine with Compose 2.30+ (no Git clone, Python, Node.js, OpenSSL, or `gh` required):
 
-Unanswered questions are collected for administrator review, helping you improve your FAQs over time.
+```bash
+mkdir -p intellifaq && cd intellifaq
+# Download compose.yaml from the published GitHub Release once available
+docker compose run --rm setup
+docker compose up -d --wait
+```
 
-## Getting Started
+Then open `http://localhost:8080` (redirects to `/admin/`), sign in with the credentials you created during setup, create your first project, and publish your FAQs.
 
-IntelliFAQ is distributed using Docker.
-
-To install and configure your own instance, follow the [installation guide](docs/operations.md).
-
-After installation, open the administrator dashboard, create your first project, and publish your FAQs.
+> Until public release assets are published, follow the [local candidate installation guide](docs/distribution-lifecycle.md#first-time-installation-local-candidate-image) to run with a locally built image.
 
 ## Integration
 
-IntelliFAQ works with existing websites and applications, including plain HTML, React, and Next.js.
-
-### Floating widget
-
-Add a floating FAQ button to your website:
+**Floating widget** — paste once before `</body>`:
 
 ```html
-<script
-  async
-  src="https://faq.example.org/widget/loader.js?v=2"
-  data-project-id="YOUR_PROJECT_ID">
-</script>
+<script async src="https://faq.example.org/widget/loader.js?v=2" data-project-id="YOUR_PROJECT_ID"></script>
 ```
 
-### Inline widget
-
-Embed FAQ search directly into a page:
+**Inline embed** — paste where search should appear:
 
 ```html
-<iframe
-  src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID"
-  title="Website FAQ"
-  width="100%"
-  height="340"
-  loading="lazy"
-  style="border: 0;">
-</iframe>
+<iframe src="https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID" title="Website FAQ" width="100%" height="340" loading="lazy" style="border:0;"></iframe>
 ```
 
-Replace the example domain and project ID with your own installation details.
+**Standalone search URL:** `https://faq.example.org/widget/?project_id=YOUR_PROJECT_ID`
 
-Manage FAQ content and widget appearance from the dashboard without changing your integration code.
+Localhost URLs work only on the machine running IntelliFAQ—configure a public HTTPS origin (`INTELLIFAQ_PUBLIC_WIDGET_ORIGIN`) before embedding on live websites. Routine FAQ and appearance updates apply centrally without changing snippets.
 
 ## Documentation
 
-- [Installation and operations](docs/operations.md)
-- [Developer documentation](website/docs/index.html)
-- [Administrator recovery](docs/admin-recovery.md)
-- [Backend development](backend/README.md)
-- [Frontend development](frontend/intellifaq-frontend/README.md)
+- [Official website & documentation](website/docs/index.html)
+- [Docker installation & maintenance lifecycle](docs/distribution-lifecycle.md)
+- [Version metadata & software update checks](docs/updates.md)
+- [Administrator credential recovery](docs/admin-recovery.md)
+- [Detailed operator guide (source & advanced deployments)](docs/operations.md)
+- [Independent human acceptance checklist](docs/independent-acceptance.md)
+- [Backend development](backend/README.md) · [Frontend development](frontend/intellifaq-frontend/README.md)
 
 Interactive API documentation is available at `/docs` on every running instance.
 
 ## Built With
 
-- [FastAPI](https://fastapi.tiangolo.com/) — Backend and REST API
-- [React](https://react.dev/) — Administrator dashboard
-- [MongoDB](https://www.mongodb.com/) — Data storage
-- [Sentence Transformers](https://sbert.net/) — Local semantic search
-- [Docker](https://www.docker.com/) — Deployment and distribution
+[FastAPI](https://fastapi.tiangolo.com/) · [React](https://react.dev/) · [MongoDB 8.0](https://www.mongodb.com/) · [Sentence Transformers](https://sbert.net/) · [Docker](https://www.docker.com/)
 
-## Contributing
+## Contributing & License
 
-Contributions, bug reports, and suggestions are welcome.
-
-If you encounter an issue or have an idea for improving IntelliFAQ, please [open an issue](https://github.com/HariN999/IntelliFAQ/issues).
-
-## Project Philosophy
-
-IntelliFAQ exists to make intelligent FAQ functionality freely accessible to everyone.
-
-It will always remain free, open-source, and self-hosted. No paid tiers, premium features, or vendor lock-in.
-
-## License
-
-IntelliFAQ is licensed under the [MIT License](LICENSE).
+Issues and pull requests are welcome at [HariN999/IntelliFAQ](https://github.com/HariN999/IntelliFAQ/issues). IntelliFAQ is free forever and licensed under the [MIT License](LICENSE).

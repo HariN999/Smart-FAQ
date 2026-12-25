@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { serviceUrl } from "../api/serviceUrl";
-import { WIDGET_ACCENT_PRESETS, buildEmbedSnippet, contrastForeground } from "../api/snippets";
+import { WIDGET_ACCENT_PRESETS, buildEmbedSnippet, buildStandaloneUrl, contrastForeground, isLocalOrigin } from "../api/snippets";
 import { toWidgetPayload } from "../hooks/useProjectWidgetSettings";
 
 const FRAMEWORKS = [
@@ -30,9 +30,11 @@ export default function IntegrationExperience({
   const [framework, setFramework] = useState("html");
   const [floatOpen, setFloatOpen] = useState(true);
   const [copyStatus, setCopyStatus] = useState(null);
+  const [urlCopyStatus, setUrlCopyStatus] = useState(null);
   const frameRef = useRef(null);
   const tabRefs = useRef([]);
   const snippetId = useId();
+  const standaloneId = useId();
   const tabPanelId = useId();
 
   // Always load preview iframe from the active service origin so configuring a different
@@ -71,6 +73,11 @@ export default function IntegrationExperience({
     () => buildEmbedSnippet({ widgetOrigin: publicOrigin, projectId, mode, framework }),
     [publicOrigin, projectId, mode, framework],
   );
+  const standaloneUrl = useMemo(
+    () => buildStandaloneUrl({ widgetOrigin: publicOrigin, projectId }),
+    [publicOrigin, projectId],
+  );
+  const usesLocalOrigin = useMemo(() => isLocalOrigin(publicOrigin), [publicOrigin]);
 
   async function copySnippet() {
     try {
@@ -78,6 +85,15 @@ export default function IntegrationExperience({
       setCopyStatus({ snippet, message: "Copied." });
     } catch {
       setCopyStatus({ snippet, message: "Select the embed code and copy it manually." });
+    }
+  }
+
+  async function copyStandaloneUrl() {
+    try {
+      await navigator.clipboard.writeText(standaloneUrl);
+      setUrlCopyStatus({ url: standaloneUrl, message: "Copied." });
+    } catch {
+      setUrlCopyStatus({ url: standaloneUrl, message: "Select the URL and copy it manually." });
     }
   }
 
@@ -273,6 +289,35 @@ export default function IntegrationExperience({
               </div>
             </div>
           </div>
+
+          <div className="standalone-url-box">
+            <div className="snippet-head">
+              <label htmlFor={standaloneId}>Standalone widget URL</label>
+              <button type="button" className="button faq-secondary snippet-copy-btn" onClick={copyStandaloneUrl}>
+                Copy URL
+              </button>
+            </div>
+            <input
+              id={standaloneId}
+              className="input standalone-url-input"
+              type="text"
+              readOnly
+              value={standaloneUrl}
+              onFocus={(e) => e.target.select()}
+            />
+            <div className="snippet-foot">
+              <span className="integration-muted">Direct link to this project’s full-page FAQ search.</span>
+              <span role="status" className="snippet-copy-status">
+                {urlCopyStatus?.url === standaloneUrl ? urlCopyStatus.message : ""}
+              </span>
+            </div>
+          </div>
+
+          {usesLocalOrigin && (
+            <div className="local-origin-warning" role="note">
+              <strong>Local address detected.</strong> Generated URLs point to <code>{publicOrigin}</code>, which only works on this computer. Configure a public HTTPS origin (<code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code>) before embedding on a live website for remote visitors.
+            </div>
+          )}
         </div>
 
         <section className="sim-column" aria-label="Simulated customer website preview">

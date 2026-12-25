@@ -17,6 +17,7 @@ except (PyMongoError, ValueError):
 faq_collection = db["faqs"]
 project_collection = db["projects"]
 unanswered_questions = db["unanswered_questions"]
+system_settings_collection = db["system_settings"]
 
 # Example FAQ document structure in this collection:
 # {

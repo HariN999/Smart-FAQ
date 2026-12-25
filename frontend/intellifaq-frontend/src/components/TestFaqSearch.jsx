@@ -5,8 +5,8 @@ import ProjectSwitcher from "./ProjectSwitcher";
 function formatConfidence(score, matched) {
   if (!Number.isFinite(score)) return "Score unavailable";
   const percent = Math.max(0, Math.min(100, Math.round(score * 100)));
-  if (matched) return `${percent}% confidence (score ${score.toFixed(3)})`;
-  return `${percent}% confidence — below 40% threshold (score ${score.toFixed(3)})`;
+  if (matched) return `${percent}% similarity (score ${score.toFixed(3)})`;
+  return `${percent}% similarity (score ${score.toFixed(3)}) — not a confident match`;
 }
 
 export default function TestFaqSearch({
@@ -116,7 +116,7 @@ export default function TestFaqSearch({
             )}
             <p className="faq-tester-answer">{result.answer}</p>
             {!result.matched && (
-              <p className="review-helper">Only published FAQs are searched. Nothing was recorded in Unanswered Questions.</p>
+              <p className="review-helper">No published FAQ matched with enough confidence (similarity and separation from other matches are both checked). Only published FAQs are searched; nothing was recorded in Unanswered Questions.</p>
             )}
           </div>
         )}

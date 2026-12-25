@@ -15,6 +15,10 @@ import {
   setFaqPublication,
   testProjectSearch,
   updateFaq,
+  fetchSystemUpdates,
+  checkSystemUpdates,
+  setUpdatePreferences,
+  dismissSystemUpdate,
 } from "./adminApi.js";
 
 function withMockFetch(status, body = {}) {
@@ -42,6 +46,10 @@ test("admin endpoints throw AdminAuthError on 401 and 403", async () => {
     () => setFaqPublication("expired", "default", "1", true),
     () => testProjectSearch("expired", "default", "When?"),
     () => deleteFaq("expired", "default", "1"),
+    () => fetchSystemUpdates("expired"),
+    () => checkSystemUpdates("expired"),
+    () => setUpdatePreferences("expired", false),
+    () => dismissSystemUpdate("expired", "1.1.0"),
   ];
 
   for (const status of [401, 403]) {
@@ -138,6 +146,33 @@ test("deleteProject sends DELETE to encoded project endpoint with bearer token",
     assert.equal(captured.init.method, "DELETE");
     assert.equal(captured.init.headers.Authorization, "Bearer valid-token");
     assert.equal(result.deleted_faqs, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("system update API helpers hit expected endpoints and payloads", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body });
+    return { ok: true, status: 200, json: async () => ({ ok: true }) };
+  };
+  try {
+    await fetchSystemUpdates("tok");
+    await checkSystemUpdates("tok");
+    await setUpdatePreferences("tok", false);
+    await dismissSystemUpdate("tok", "1.1.0");
+    assert.match(calls[0].url, /\/admin\/system\/updates$/);
+    assert.equal(calls[0].method, "GET");
+    assert.match(calls[1].url, /\/admin\/system\/updates\/check$/);
+    assert.equal(calls[1].method, "POST");
+    assert.match(calls[2].url, /\/admin\/system\/updates\/preferences$/);
+    assert.equal(calls[2].method, "PUT");
+    assert.deepEqual(JSON.parse(calls[2].body), { auto_check_enabled: false });
+    assert.match(calls[3].url, /\/admin\/system\/updates\/dismiss$/);
+    assert.equal(calls[3].method, "POST");
+    assert.deepEqual(JSON.parse(calls[3].body), { version: "1.1.0" });
   } finally {
     globalThis.fetch = originalFetch;
   }
