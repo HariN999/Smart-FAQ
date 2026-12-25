@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -9,6 +10,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
+
+from pymongo import MongoClient
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
@@ -386,6 +390,41 @@ class UpdatesApiAuthTests(AdminApiCase):
             self.assertEqual(status.status_code, 200)
             self.assertEqual(status.json()["status"], "disabled")
             self.assertFalse(status.json()["show_banner"])
+
+
+@unittest.skipUnless(os.environ.get("INTELLIFAQ_TEST_MONGO_URI"), "requires a test MongoDB URI")
+class UpdatesPersistenceIntegrationTests(unittest.TestCase):
+    def test_preferences_cache_and_dismissal_persist_in_mongodb(self):
+        client = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        self.addCleanup(client.close)
+        db = client["intellifaq_updates_test_" + uuid4().hex]
+        self.addCleanup(client.drop_database, db.name)
+        col = db["system_settings"]
+        now = datetime(2026, 12, 26, 12, 0, 0, tzinfo=timezone.utc)
+
+        updates.check_for_updates(
+            col,
+            fetcher=lambda: updates.parse_eligible_releases([gh_release("v1.1.0")]),
+            now_fn=lambda: now,
+            build_info_fn=lambda: rel_info("1.0.0"),
+        )
+        updates.set_auto_check_enabled(col, False, build_info_fn=lambda: rel_info("1.0.0"))
+        updates.dismiss_update_version(col, "1.1.0", build_info_fn=lambda: rel_info("1.0.0"))
+
+        # Simulate process restart with a fresh MongoClient pointing to the same database.
+        restarted = MongoClient(os.environ["INTELLIFAQ_TEST_MONGO_URI"], serverSelectionTimeoutMS=3000)
+        self.addCleanup(restarted.close)
+        restarted_col = restarted[db.name]["system_settings"]
+        state = updates.get_update_status(
+            restarted_col,
+            fetcher=lambda: (_ for _ in ()).throw(AssertionError("Must not call GitHub when disabled")),
+            now_fn=lambda: now + timedelta(days=5),
+            build_info_fn=lambda: rel_info("1.0.0"),
+        )
+        self.assertFalse(state["auto_check_enabled"])
+        self.assertTrue(state["dismissed"])
+        self.assertFalse(state["show_banner"])
+        self.assertEqual(state["latest_stable"]["version"], "1.1.0")
 
 
 if __name__ == "__main__":

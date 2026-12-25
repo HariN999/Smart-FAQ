@@ -39,6 +39,12 @@ class AuthorizationMatrixTests(AdminApiCase):
             ("PATCH", "/admin/faqs/{faq_id}/publication"): (
                 "/admin/faqs/0123456789abcdef01234567/publication", {"published": True}),
             ("DELETE", "/admin/faqs/{faq_id}"): ("/admin/faqs/0123456789abcdef01234567", None),
+            ("GET", "/admin/system/updates"): ("/admin/system/updates", None),
+            ("POST", "/admin/system/updates/check"): ("/admin/system/updates/check", None),
+            ("PUT", "/admin/system/updates/preferences"): (
+                "/admin/system/updates/preferences", {"auto_check_enabled": False}),
+            ("POST", "/admin/system/updates/dismiss"): (
+                "/admin/system/updates/dismiss", {"version": "1.1.0"}),
         }
         actual = {(method, route.path) for route in self.api.app.routes
                   if isinstance(route, APIRoute) for method in route.methods}
