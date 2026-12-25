@@ -1,0 +1,168 @@
+# IntelliFAQ self-hosted Docker Compose distribution (Linux AMD64).
+# First-time setup:
+#   docker compose run --rm setup
+#   docker compose up -d --wait
+#
+# Maintenance:
+#   docker compose run --rm setup status
+#   docker compose run --rm setup reset-password && docker compose restart app
+#   docker compose stop app && docker compose run --rm maintenance backup && docker compose start app
+#   docker compose run --rm maintenance restore <backup-dir-name>
+#
+# NOTE: Set INTELLIFAQ_IMAGE to pin a specific version or local candidate tag.
+# Public GHCR publication is pending PR 3; do not assume the default tag is
+# published yet.
+
+services:
+  app:
+    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:2.0.0}
+    platform: linux/amd64
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      INTELLIFAQ_ENV_FILE: /config/admin.env
+    volumes:
+      - ./config/admin:/config:ro
+    ports:
+      - "127.0.0.1:${INTELLIFAQ_PORT:-8080}:8000"
+    networks: [edge, database]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  mongo:
+    image: mongo:8.0.40
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+      - ./config/mongo:/config:ro
+    networks: [database]
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ ! -s /config/mongo.env ]; then
+          echo "MongoDB credentials missing (/config/mongo.env). Run: docker compose run --rm setup" >&2
+          exit 1
+        fi
+        MONGO_INITDB_ROOT_USERNAME="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /config/mongo.env | head -n 1)"
+        MONGO_INITDB_ROOT_PASSWORD="$$(sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' /config/mongo.env | head -n 1)"
+        case "$$MONGO_INITDB_ROOT_USERNAME" in
+          ''|*[!A-Za-z0-9_.-]*) echo "Invalid MONGO_INITDB_ROOT_USERNAME in /config/mongo.env." >&2; exit 1 ;;
+        esac
+        case "$$MONGO_INITDB_ROOT_PASSWORD" in
+          ''|*[!A-Za-z0-9_.-]*) echo "Invalid MONGO_INITDB_ROOT_PASSWORD in /config/mongo.env." >&2; exit 1 ;;
+        esac
+        export MONGO_INITDB_ROOT_USERNAME MONGO_INITDB_ROOT_PASSWORD
+        exec /usr/local/bin/docker-entrypoint.sh mongod
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          u="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /config/mongo.env | head -n 1)"
+          p="$$(sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' /config/mongo.env | head -n 1)"
+          mongosh --quiet -u "$$u" -p "$$p" --authenticationDatabase admin --eval 'quit(db.adminCommand({ping: 1}).ok ? 0 : 1)'
+      interval: 5s
+      timeout: 5s
+      start_period: 25s
+      retries: 15
+
+  setup:
+    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:2.0.0}
+    platform: linux/amd64
+    profiles: ["setup"]
+    user: "0:0"
+    stdin_open: true
+    tty: true
+    entrypoint: ["python", "setup_container.py"]
+    command: ["init"]
+    volumes:
+      - ./config:/config
+      - ./backups:/backups
+      - mongo-data:/mongo-data:ro
+
+  maintenance:
+    image: mongo:8.0.40
+    profiles: ["maintenance"]
+    networks: [database]
+    volumes:
+      - ./config/mongo:/config:ro
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        umask 077
+        action="$${1:-}"
+        target="$${2:-}"
+        database="$${INTELLIFAQ_MONGO_DB:-intellifaq}"
+        mongo_host="$${INTELLIFAQ_MONGO_HOST:-mongo}"
+        case "$$action" in
+          backup|restore) ;;
+          *) echo "Usage: docker compose run --rm maintenance <backup|restore <backup-dir>>" >&2; exit 2 ;;
+        esac
+        case "$$database" in
+          ''|admin|config|local|*[!A-Za-z0-9_-]*) echo "Invalid database name." >&2; exit 2 ;;
+        esac
+        test -s /config/mongo.env || { echo "Missing /config/mongo.env. Run: docker compose run --rm setup" >&2; exit 1; }
+        u="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /config/mongo.env | head -n 1)"
+        p="$$(sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' /config/mongo.env | head -n 1)"
+        case "$$u" in ''|*[!A-Za-z0-9_.-]*) echo "Invalid MongoDB username." >&2; exit 1 ;; esac
+        case "$$p" in ''|*[!A-Za-z0-9_.-]*) echo "Invalid MongoDB password." >&2; exit 1 ;; esac
+        tools="$$(mktemp /tmp/tools.XXXXXX.json)"
+        trap 'rm -f "$$tools"' EXIT
+        printf '{"uri":"mongodb://%s:%s@%s:27017/?authSource=admin"}\n' "$$u" "$$p" "$$mongo_host" > "$$tools"
+
+        check_collections() {
+          INTELLIFAQ_CHECK="$$1" INTELLIFAQ_DATABASE="$$database" INTELLIFAQ_CONFIG="$$tools" \
+            mongosh --nodb --quiet --norc --eval '
+              const {uri} = JSON.parse(require("fs").readFileSync(process.env.INTELLIFAQ_CONFIG, "utf8"));
+              const target = connect(uri).getSiblingDB(process.env.INTELLIFAQ_DATABASE);
+              const empty = target.getCollectionNames().length === 0;
+              if (empty !== (process.env.INTELLIFAQ_CHECK === "empty")) {
+                throw Error(empty ? "Application database is empty." : "Restore requires an empty database.");
+              }
+            ' </dev/null >&2
+        }
+
+        if [ "$$action" = "backup" ]; then
+          check_collections populated
+          stamp="backup-$$(date -u +%Y%m%dT%H%M%SZ)-$$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
+          out="/backups/$$stamp"
+          mkdir -m 700 "$$out"
+          mongodump --config="$$tools" --db="$$database" --archive --gzip > "$$out/database.partial"
+          mv "$$out/database.partial" "$$out/database.archive.gz"
+          (cd "$$out" && sha256sum database.archive.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+          echo "Backup verified: backups/$$stamp/database.archive.gz"
+          echo "Remember to back up ./config separately (database backups do not include credentials)."
+          exit 0
+        fi
+
+        case "$$target" in
+          ''|*/*|*..*) echo "Supply a backup directory name directly under backups/ (no slashes or '..')." >&2; exit 2 ;;
+        esac
+        dir="/backups/$$target"
+        test -d "$$dir" && test -f "$$dir/database.archive.gz" && test -f "$$dir/SHA256SUMS" || {
+          echo "Backup directory incomplete or not found: backups/$$target" >&2; exit 1;
+        }
+        (cd "$$dir" && sha256sum -c SHA256SUMS)
+        check_collections empty
+        mongorestore --config="$$tools" --nsInclude="$$database.*" --archive --gzip --stopOnError < "$$dir/database.archive.gz"
+        check_collections populated
+        echo "Database restored from backups/$$target."
+        echo "Credentials are separate: ensure ./config matches this installation."
+      - maintenance
+
+networks:
+  edge:
+  database:
+    internal: true
+
+volumes:
+  mongo-data:
