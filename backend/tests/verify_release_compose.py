@@ -24,7 +24,57 @@ ROOT = Path(__file__).resolve().parents[2]
 RELEASE_COMPOSE = ROOT / "deploy" / "release" / "compose.yaml"
 RELEASE_EXTERNAL = ROOT / "deploy" / "release" / "compose.external.yaml"
 IMAGE = os.environ.get("INTELLIFAQ_PR1_IMAGE", "intellifaq:pr1-candidate")
-PREV_IMAGE = os.environ.get("INTELLIFAQ_PREV_IMAGE", "intellifaq:stage6-candidate")
+MONGO_IMAGE = "mongo:8.0.40"
+STRIP_ENV = (
+    "COMPOSE_PROJECT_NAME",
+    "COMPOSE_FILE",
+    "COMPOSE_PROFILES",
+    "INTELLIFAQ_ENV_FILE",
+    "INTELLIFAQ_MONGO_ENV_FILE",
+    "INTELLIFAQ_INSTALL_ID",
+    "INTELLIFAQ_PROJECT_NAME",
+)
+
+
+def root_sh(work_root, script, *args):
+    """Access root-owned 0700/0600 test files without weakening directory modes on Linux."""
+    return run(
+        ["docker", "run", "--rm", "--network", "none", "--user", "0:0", "-v", f"{work_root}:/work", MONGO_IMAGE, "sh", "-ec", script, "fs", *args]
+    ).stdout
+
+
+def fs_exists(work_root, path):
+    rel = path.relative_to(work_root).as_posix()
+    res = run(
+        ["docker", "run", "--rm", "--network", "none", "--user", "0:0", "-v", f"{work_root}:/work", MONGO_IMAGE, "test", "-e", f"/work/{rel}"],
+        check=False,
+    )
+    return res.returncode == 0
+
+
+def fs_read(work_root, path):
+    rel = path.relative_to(work_root).as_posix()
+    return root_sh(work_root, 'cat "/work/$1"', rel)
+
+
+def fs_copy(work_root, src, dst):
+    src_rel = src.relative_to(work_root).as_posix()
+    dst_rel = dst.relative_to(work_root).as_posix()
+    root_sh(work_root, 'mkdir -p "$(dirname "/work/$2")" && cp -a "/work/$1" "/work/$2"', src_rel, dst_rel)
+
+
+def fs_rm(work_root, path):
+    rel = path.relative_to(work_root).as_posix()
+    root_sh(work_root, 'rm -rf -- "/work/$1"', rel)
+
+
+def fs_flip_first_byte(work_root, path):
+    rel = path.relative_to(work_root).as_posix()
+    root_sh(
+        work_root,
+        'f="/work/$1"; b=$(od -An -N1 -tu1 "$f" | tr -d " "); nb=$((b ^ 255)); printf "\\$(printf "%03o" "$nb")" | dd of="$f" bs=1 count=1 conv=notrunc status=none',
+        rel,
+    )
 
 
 def free_port():
@@ -52,8 +102,8 @@ def terminal(args, replies, *, cwd=None, env=None):
     if pid == 0:
         if cwd:
             os.chdir(cwd)
-        if env:
-            os.environ.update(env)
+        if env is not None:
+            os.execvpe(args[0], args, env)
         os.execvp(args[0], args)
     chunks = bytearray()
     pending = b""
@@ -154,16 +204,19 @@ def main():
         root = Path(tmp)
         inst1 = root / "intellifaq"
         inst2 = root / "intellifaq-b"
+        inst_rec = root / "intellifaq-recovered"
         inst_ext = root / "intellifaq-ext"
+        saved_cfg = root / "saved-inst1"
         for d in (inst1, inst2, inst_ext):
             d.mkdir()
             shutil.copy2(RELEASE_COMPOSE, d / "compose.yaml")
         shutil.copy2(RELEASE_EXTERNAL, inst_ext / "compose.external.yaml")
 
-        env1 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port1)}
-        env2 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port2)}
+        base_env = {k: v for k, v in os.environ.items() if k not in STRIP_ENV}
+        env1 = {**base_env, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port1)}
+        env2 = {**base_env, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port2)}
         env_ext = {
-            **os.environ,
+            **base_env,
             "INTELLIFAQ_IMAGE": IMAGE,
             "INTELLIFAQ_PORT": str(port_ext),
             "INTELLIFAQ_EXTERNAL_NETWORK": ext_net,
@@ -191,8 +244,8 @@ def main():
             # 3. Interrupted setup before creds written (EOF at prompt) leaves config/ empty, then real setup succeeds.
             eof_res = run(["docker", "compose", "run", "--rm", "-T", "setup"], cwd=inst1, env=env1, check=False, stdin_devnull=True, timeout=60)
             assert eof_res.returncode != 0
-            assert not (inst1 / "config" / "admin" / "admin.env").exists()
-            assert not (inst1 / "config" / "mongo" / "mongo.env").exists()
+            assert not fs_exists(root, inst1 / "config" / "admin" / "admin.env")
+            assert not fs_exists(root, inst1 / "config" / "mongo" / "mongo.env")
 
             # Interactive PTY setup creates private config/, backups/, install-id, and .env (COMPOSE_PROJECT_NAME).
             transcript = terminal(
@@ -203,7 +256,7 @@ def main():
             )
             assert "Setup complete." in transcript, transcript
             assert (inst1 / ".env").is_file()
-            proj_name1 = (inst1 / "config" / "install-id").read_text().strip()
+            proj_name1 = fs_read(root, inst1 / "config" / "install-id").strip()
             assert proj_name1.startswith("intellifaq-")
             assert f"COMPOSE_PROJECT_NAME={proj_name1}" in (inst1 / ".env").read_text()
             init_ids.append(proj_name1)
@@ -324,15 +377,16 @@ print('AUTO_INDEXES_OK')
             assert trav.returncode != 0
             missing = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "does-not-exist"], cwd=inst1_active, env=env1, check=False)
             assert missing.returncode != 0
+            # Save matching private config + .env for full disaster-recovery check in step 13b.
+            fs_copy(root, inst1_active / "config", saved_cfg / "config")
+            fs_copy(root, inst1_active / ".env", saved_cfg / ".env")
             # Rejects corrupted archive checksum
             corrupt_dir = inst1_active / "backups" / "corrupt-test"
-            shutil.copytree(inst1_active / "backups" / backup_name, corrupt_dir)
-            raw = bytearray((corrupt_dir / "database.archive.gz").read_bytes())
-            raw[0] ^= 0xFF
-            (corrupt_dir / "database.archive.gz").write_bytes(bytes(raw))
+            fs_copy(root, inst1_active / "backups" / backup_name, corrupt_dir)
+            fs_flip_first_byte(root, corrupt_dir / "database.archive.gz")
             corrupt_res = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "corrupt-test"], cwd=inst1_active, env=env1, check=False)
             assert corrupt_res.returncode != 0 and "checksum" in corrupt_res.stderr.lower(), corrupt_res.stderr
-            shutil.rmtree(corrupt_dir)
+            fs_rm(root, corrupt_dir)
             print("PASS: Maintenance backup verified; populated, missing, traversal & corrupt checksum restores refused")
 
             # 11. Second independent installation (unique ID & secrets) + full recovery of DB + config.
@@ -342,7 +396,7 @@ print('AUTO_INDEXES_OK')
                 cwd=inst2,
                 env=env2,
             )
-            proj_name2 = (inst2 / "config" / "install-id").read_text().strip()
+            proj_name2 = fs_read(root, inst2 / "config" / "install-id").strip()
             assert proj_name2 != proj_name1, "Installations shared install-id"
             init_ids.append(proj_name2)
             j1 = run(["docker", "compose", "exec", "-T", "app", "sh", "-c", "grep '^JWT_SECRET_KEY=' /config/admin.env"], cwd=inst1_active, env=env1).stdout.strip()
@@ -353,7 +407,7 @@ print('AUTO_INDEXES_OK')
             empty_bk = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "backup"], cwd=inst2, env=env2, check=False)
             assert empty_bk.returncode != 0 and "docker compose start app" in empty_bk.stderr, empty_bk.stderr
             # Restore inst1 backup into inst2's fresh empty DB and verify project ID, draft, widget settings & inbox.
-            shutil.copytree(inst1_active / "backups" / backup_name, inst2 / "backups" / backup_name)
+            fs_copy(root, inst1_active / "backups" / backup_name, inst2 / "backups" / backup_name)
             rst = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", backup_name], cwd=inst2, env=env2).stdout
             assert "Database restored from" in rst, rst
             run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst2, env=env2)
@@ -426,6 +480,28 @@ print('AUTO_INDEXES_OK')
             assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
             print("PASS: Distinct-image upgrade & rollback verified without repeating setup")
 
+            # 13b. Full disaster recovery using matching private config + .env + DB backup into a fresh dir/volume.
+            inst_rec.mkdir()
+            shutil.copy2(RELEASE_COMPOSE, inst_rec / "compose.yaml")
+            fs_copy(root, saved_cfg / "config", inst_rec / "config")
+            fs_copy(root, saved_cfg / ".env", inst_rec / ".env")
+            fs_copy(root, inst1_active / "backups" / backup_name, inst_rec / "backups" / backup_name)
+            run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1_active, env=env1)
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "120", "mongo"], cwd=inst_rec, env=env1)
+            rec_rst = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", backup_name], cwd=inst_rec, env=env1).stdout
+            assert "Database restored from" in rec_rst, rec_rst
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst_rec, env=env1)
+            rec_app_cid = run(["docker", "compose", "ps", "-q", "app"], cwd=inst_rec, env=env1).stdout.strip()
+            assert run(["docker", "exec", rec_app_cid, "stat", "-c", "%u:%g:%a", "/config/admin.env"]).stdout.strip() == "10001:10001:600"
+            st_rec, rec_login = http(origin1, "/admin/login", "POST", {"username": "admin", "password": pw1})
+            assert st_rec == 200, st_rec
+            assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
+            assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "Draft policy?"})[1]["answer"] != "DRAFT-ONLY"
+            assert http(origin1, f"/projects/{pid}/widget-settings")[1]["title"] == "PR1 Help"
+            _, rec_inbox = http(origin1, f"/admin/unanswered-questions?project_id={pid}", token=rec_login["access_token"])
+            assert any(g["question"] == "Do you sell moon rocks?" for g in rec_inbox), rec_inbox
+            print("PASS: Complete recovery with matching private config + .env + DB backup (original login & data)")
+
             # 14. External MongoDB overlay with setup --external.
             run(["docker", "network", "create", ext_net])
             run(["docker", "volume", "create", ext_vol])
@@ -449,6 +525,8 @@ print('AUTO_INDEXES_OK')
 
             print("ALL_RELEASE_COMPOSE_LIFECYCLE_CHECKS_PASSED")
         finally:
+            if inst_rec.exists():
+                run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst_rec, env=env1, check=False)
             run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1_active, env=env1, check=False)
             if inst1.exists():
                 run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1, env=env1, check=False)
@@ -460,6 +538,8 @@ print('AUTO_INDEXES_OK')
             run(["docker", "rm", "-fv", ext_mongo], check=False)
             run(["docker", "volume", "rm", ext_vol], check=False)
             run(["docker", "network", "rm", ext_net], check=False)
+            # Remove root-owned files before TemporaryDirectory exits on Linux.
+            run(["docker", "run", "--rm", "--network", "none", "--user", "0:0", "-v", f"{root}:/work", MONGO_IMAGE, "sh", "-ec", "find /work -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +"], check=False)
 
 
 if __name__ == "__main__":

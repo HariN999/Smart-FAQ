@@ -89,7 +89,8 @@ jobs:
           # Reuse the published FAQ created above and the same authenticated installation.
           source backend/tests/compose_recovery.sh
           if [[ "$DATABASE_MODE" == bundled ]]; then
-            INTELLIFAQ_PR1_IMAGE=intellifaq:local python3 backend/tests/verify_release_compose.py
+            env -u COMPOSE_PROJECT_NAME -u INTELLIFAQ_ENV_FILE -u INTELLIFAQ_MONGO_ENV_FILE \
+              INTELLIFAQ_PR1_IMAGE=intellifaq:local python3 backend/tests/verify_release_compose.py
           fi
       - name: Show service output on failure
         if: failure()
