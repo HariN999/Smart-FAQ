@@ -90,3 +90,19 @@ export function saveWidgetSettings(token, projectId, settings) {
 export function testProjectSearch(token, projectId, question) {
   return adminRequest(token, `projects/${encodeURIComponent(projectId)}/test-search`, "POST", { question });
 }
+
+export function fetchSystemUpdates(token) {
+  return adminRequest(token, "system/updates");
+}
+
+export function checkSystemUpdates(token) {
+  return adminRequest(token, "system/updates/check", "POST");
+}
+
+export function setUpdatePreferences(token, autoCheckEnabled) {
+  return adminRequest(token, "system/updates/preferences", "PUT", { auto_check_enabled: Boolean(autoCheckEnabled) });
+}
+
+export function dismissSystemUpdate(token, version) {
+  return adminRequest(token, "system/updates/dismiss", "POST", { version });
+}

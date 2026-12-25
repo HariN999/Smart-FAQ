@@ -1,9 +1,12 @@
 import { useProjectWidgetSettings } from "../hooks/useProjectWidgetSettings";
+import { useSystemUpdates } from "../hooks/useSystemUpdates";
 import IntegrationExperience from "./IntegrationExperience";
 import InboxItem from "./InboxItem";
 import ProjectFaqs from "./ProjectFaqs";
 import ProjectSwitcher from "./ProjectSwitcher";
+import SoftwareUpdatesSection from "./SoftwareUpdatesSection";
 import TestFaqSearch from "./TestFaqSearch";
+import UpdateBanner from "./UpdateBanner";
 import DeleteProjectSection from "./DeleteProjectSection";
 import { useReviewOperation, useReviewFocus } from "../hooks/useReviewControls";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -112,6 +115,8 @@ export default function AdminPanel({ brand, themeControl, token, onLogout, sessi
     }
     return false;
   }, [onLogout]);
+
+  const systemUpdates = useSystemUpdates(token, handleAuthError);
 
   useEffect(() => {
     let active = true;
@@ -282,6 +287,7 @@ export default function AdminPanel({ brand, themeControl, token, onLogout, sessi
         onProjectDeleted={handleProjectDeleted}
         token={token}
         onAuthError={handleAuthError}
+        systemUpdates={systemUpdates}
       />
     </ProjectEditsContext.Provider>
   );
@@ -383,6 +389,7 @@ function ProjectWorkspace({
   onProjectDeleted,
   token,
   onAuthError,
+  systemUpdates,
 }) {
   const [embedMode, setEmbedMode] = useState("floating");
   const compact = useCompactViewport();
@@ -495,6 +502,15 @@ function ProjectWorkspace({
         </nav>
 
         <div className="adm-sidebar-foot">
+          {systemUpdates.data?.installed?.display_version && (
+            <p
+              className="adm-version"
+              title={systemUpdates.data.installed.is_development ? "Development build" : "Official release"}
+            >
+              {systemUpdates.data.installed.display_version}
+              {systemUpdates.data.installed.is_development ? " · dev" : ""}
+            </p>
+          )}
           {logoutButton}
         </div>
       </aside>
@@ -529,6 +545,7 @@ function ProjectWorkspace({
           {sessionWarning && (
             <p className="session-warning" role="status">{sessionWarning}</p>
           )}
+          <UpdateBanner updates={systemUpdates} onOpenSettings={() => openSection("Settings")} />
           {notice && (
             <div className="project-notice" role="status">
               <span>{notice}</span>
@@ -583,6 +600,7 @@ function ProjectWorkspace({
                   Open Integration
                 </button>
               </section>
+              <SoftwareUpdatesSection updates={systemUpdates} />
               <DeleteProjectSection
                 key={project._id}
                 project={project}

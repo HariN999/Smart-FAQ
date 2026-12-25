@@ -52,7 +52,7 @@
           <a class="btn btn-primary" href="./docs/#quick-start">Get started</a>
           <a class="btn" href="#demo">Try demo</a>
         </div>
-        <p class="hero-meta">Open source (MIT) · Self-hosted · No paid AI API required</p>
+        <p class="hero-meta">Open source (MIT) · Self-hosted · No paid AI API required · v1.0.0 release in preparation</p>
       </div>
 
       <div class="demo-col">
@@ -78,7 +78,7 @@
               <span class="demo-answer-proj" id="demo-proj-label">docs</span>
             </div>
             <h2 id="demo-q" class="demo-q">Can I back up and migrate my FAQs?</h2>
-            <p id="demo-a">Export MongoDB with backend/mongo_archive.sh and restore on your target host—embeddings stay intact.</p>
+            <p id="demo-a">Run the checksummed backup command, back up your private config directory and .env, then restore onto your target host.</p>
           </div>
         </section>
         <div class="demo-suggestions" id="demo-suggestions" aria-label="Example questions"></div>
@@ -150,8 +150,8 @@
       <div class="steps-grid">
         <div class="step">
           <span class="step-num">01</span>
-          <h3>Deploy IntelliFAQ</h3>
-          <p>Self-host with Docker, private MongoDB 8.0, and owner-only administrator environment files.</p>
+          <h3>Install with Docker</h3>
+          <p>Run interactive setup to generate private credentials and a persistent installation ID, then start bundled MongoDB 8.0 and IntelliFAQ.</p>
         </div>
         <div class="step">
           <span class="step-num">02</span>

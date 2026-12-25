@@ -1,6 +1,6 @@
 # Distribution Installation & Maintenance Lifecycle (Technical Guide)
 
-> **Status:** Implemented in PR 1 for verification with a locally built candidate image. Public GHCR publication (`ghcr.io/harin999/intellifaq`) and permanent GitHub Release assets are pending PR 3. Public `README.md`, website, and user-facing documentation reconciliation belong to PR 2.
+> **Status:** Implemented in PR 1 and documented for users in PR 2 (see [`updates.md`](updates.md) for version metadata and optional update checks). Public GHCR publication (`ghcr.io/harin999/intellifaq`) and permanent GitHub Release assets are pending PR 3.
 
 ## Files
 

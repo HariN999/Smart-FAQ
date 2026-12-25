@@ -56,8 +56,9 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
     ["href", []],
     ["reset-password", ["Troubleshooting"]],
     ["test-search", ["REST API Reference"]],
-    ["INTELLIFAQ_ENV_FILE", ["Quick Start", "Installation & configuration"]],
-    ["--indexes-only", ["Quick Start", "Installation & configuration"]],
+    ["INTELLIFAQ_ENV_FILE", ["Installation & configuration"]],
+    ["maintenance backup", ["Backup & restoration", "Upgrades & safe removal"]],
+    ["intellifaq-update", ["Upgrades & safe removal"]],
   ]) {
     await page.locator("#docs-search").fill(query);
     assert.deepEqual(await page.locator("#docs-nav a").allTextContents(), expected, "docs search for " + query);
@@ -88,11 +89,14 @@ test("homepage and documentation work on desktop, tablet and mobile", async t =>
   const readme = await readFile(path.join(__dirname, "../README.md"), "utf8");
   const commands = readme.match(/^## Quick Start[^\n]*\n[\s\S]*?^```bash\n([\s\S]*?)\n```/m);
   assert.ok(commands, "README Quick Start shell instructions");
-  const renderedCommands = await page.locator(".docs-code code").allTextContents();
-  assert.equal(renderedCommands.join("\n\n"), commands[1], "published Quick Starts must agree");
+  assert.match(readme, /not published yet/i, "README must clearly mark official release assets as pending");
+  assert.match(commands[1], /docker compose run --rm setup/, "README must document interactive setup");
+  assert.match(commands[1], /docker compose up -d --wait/, "README must document compose startup");
+  const renderedSetup = await page.locator(".docs-code code").first().textContent();
+  assert.equal(renderedSetup, commands[1], "published Quick Starts must agree");
   const copy = page.locator("[data-copy]").first();
   await copy.click();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator(".docs-code code").first().textContent());
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), renderedSetup);
   await page.goto(origin);
   await page.locator("#demo-project").selectOption({ index: 1 });
   await page.locator("#demo-suggestions button").last().click();

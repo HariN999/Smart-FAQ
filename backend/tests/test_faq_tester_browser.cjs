@@ -94,7 +94,7 @@ test("Test Your FAQs runs from dedicated nav item with minimal active state and 
   assert.ok(await button.isDisabled());
   releasePending();
   await tester.getByText("Matched", { exact: true }).waitFor();
-  await tester.getByText("91% confidence (score 0.912)").waitFor();
+  await tester.getByText("91% similarity (score 0.912)").waitFor();
   await tester.getByText("Matched FAQ: Opening hours?").waitFor();
   await tester.getByText("9 AM to 5 PM.", { exact: true }).waitFor();
   assert.equal(calls[0].path, "/admin/projects/site-a/test-search");
@@ -110,7 +110,7 @@ test("Test Your FAQs runs from dedicated nav item with minimal active state and 
   await input.fill("Unrelated question");
   await button.click();
   await tester.getByText("Fallback — no confident match").waitFor();
-  await tester.getByText("18% confidence — below 40% threshold (score 0.180)").waitFor();
+  await tester.getByText("18% similarity (score 0.180) — not a confident match").waitFor();
   await tester.getByText(fallback).waitFor();
   assert.equal(calls[1].path, "/admin/projects/site-b/test-search");
 

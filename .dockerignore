@@ -1,6 +1,7 @@
 **
 !Dockerfile
 !LICENSE
+!VERSION
 !backend/
 !backend/app.py
 !backend/auth.py
@@ -18,6 +19,8 @@
 !backend/settings.py
 !backend/setup_admin.py
 !backend/setup_container.py
+!backend/updates.py
+!backend/version.py
 !backend/requirements-linux-amd64.lock
 !backend/static/
 !backend/static/widget/
