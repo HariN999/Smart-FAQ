@@ -10,12 +10,12 @@
 #   docker compose run --rm maintenance restore <backup-dir-name>
 #
 # NOTE: Set INTELLIFAQ_IMAGE to pin a specific version or local candidate tag.
-# Public GHCR publication is pending PR 3; do not assume the default tag is
-# published yet.
+# Published release assets pin the exact corresponding image tag below.
+# Public GHCR publication occurs only through the maintainer release workflow.
 
 services:
   app:
-    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:2.0.0}
+    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:1.0.0}
     platform: linux/amd64
     restart: unless-stopped
     user: "10001:10001"
@@ -82,7 +82,7 @@ services:
       retries: 15
 
   setup:
-    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:2.0.0}
+    image: ${INTELLIFAQ_IMAGE:-ghcr.io/harin999/intellifaq:1.0.0}
     platform: linux/amd64
     profiles: ["setup"]
     user: "0:0"

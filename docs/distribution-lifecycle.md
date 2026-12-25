@@ -1,6 +1,6 @@
 # Distribution Installation & Maintenance Lifecycle (Technical Guide)
 
-> **Status:** Implemented in PR 1 and documented for users in PR 2 (see [`updates.md`](updates.md) for version metadata and optional update checks). Public GHCR publication (`ghcr.io/harin999/intellifaq`) and permanent GitHub Release assets are pending PR 3.
+> **Status:** Implemented in PR 1, documented in PR 2 (see [`updates.md`](updates.md)), and automated for publishing in PR 3 (see [`release-publishing.md`](release-publishing.md)). Public GHCR publication (`ghcr.io/harin999/intellifaq`) and GitHub Release assets have not been published yet.
 
 ## Files
 

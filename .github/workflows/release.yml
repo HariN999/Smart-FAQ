@@ -1,0 +1,437 @@
+name: Release distribution (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Canonical release tag to build/publish (e.g. v1.0.0-rc.1 or v1.0.0)'
+        required: true
+        type: string
+      source_ref:
+        description: 'Git commit SHA (publish requires exact lowercase 40-char SHA on main; dry-run accepts a ref)'
+        required: true
+        default: 'main'
+        type: string
+      mode:
+        description: 'dry-run builds and verifies without publishing; publish-* pushes GHCR, tag, and release'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - publish-prerelease
+          - publish-stable
+      confirm_version:
+        description: 'For publish modes, re-type the exact version tag to confirm publication'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-distribution
+  cancel-in-progress: false
+
+env:
+  GHCR_IMAGE: ghcr.io/harin999/intellifaq
+  PLATFORM: linux/amd64
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      image_tag: ${{ steps.validate.outputs.image_tag }}
+      build_type: ${{ steps.validate.outputs.build_type }}
+      is_prerelease: ${{ steps.validate.outputs.is_prerelease }}
+      source_sha: ${{ steps.validate.outputs.source_sha }}
+    steps:
+      - name: Checkout trusted workflow commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          fetch-depth: 1
+      - name: Validate release inputs before resolving source_ref
+        id: inputs
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CONFIRM: ${{ inputs.confirm_version }}
+          INPUT_SOURCE_REF: ${{ inputs.source_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/package_release.py --validate-inputs --out-env "$GITHUB_OUTPUT"
+      - name: Checkout requested source_ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.inputs.outputs.source_ref }}
+          path: target
+          fetch-depth: 1
+      - name: Verify source ancestry and fail-closed absence of existing tag and release
+        id: validate
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CONFIRM: ${{ inputs.confirm_version }}
+          INPUT_SOURCE_REF: ${{ inputs.source_ref }}
+          REF_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          RESOLVED_SHA="$(git -C target rev-parse HEAD)"
+          export RESOLVED_SHA
+          python3 trusted/scripts/package_release.py --validate-release --out-env "$GITHUB_OUTPUT"
+          TAG="${{ steps.inputs.outputs.tag }}"
+          # git ls-remote --exit-code returns 0 if present, 2 if absent, anything else on error.
+          set +e
+          git -C trusted ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null
+          ls_rc=$?
+          set -e
+          if [ "$ls_rc" -eq 0 ]; then
+            echo "ERROR: Remote tag $TAG already exists. Refusing to overwrite." >&2
+            exit 1
+          elif [ "$ls_rc" -ne 2 ]; then
+            echo "ERROR: Could not verify absence of remote tag $TAG (git ls-remote exit $ls_rc). Failing closed." >&2
+            exit 1
+          fi
+          echo "Validated $TAG from commit $RESOLVED_SHA (mode=$INPUT_MODE)"
+
+  build_and_verify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      image_digest: ${{ steps.build.outputs.image_digest }}
+      config_digest: ${{ steps.build.outputs.config_digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Build production Linux AMD64 OCI image once and validate manifest
+        id: build
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir -p release-bundle/assets
+          created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          docker buildx build --platform "$PLATFORM" --provenance=false \
+            --build-arg "INTELLIFAQ_VERSION=$IMAGE_TAG" \
+            --build-arg "INTELLIFAQ_COMMIT=$SOURCE_SHA" \
+            --build-arg "INTELLIFAQ_BUILD_TYPE=$BUILD_TYPE" \
+            --label "org.opencontainers.image.title=IntelliFAQ" \
+            --label "org.opencontainers.image.description=Open-source, self-hosted semantic FAQ platform" \
+            --label "org.opencontainers.image.version=$IMAGE_TAG" \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --label "org.opencontainers.image.created=$created" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.url=https://harin999.github.io/IntelliFAQ/" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            --output type=oci,dest=release-bundle/intellifaq.oci.tar .
+          skopeo inspect --raw oci-archive:release-bundle/intellifaq.oci.tar > release-bundle/manifest.json
+          python3 scripts/package_release.py \
+            --verify-manifest release-bundle/manifest.json \
+            --out-env "$RUNNER_TEMP/manifest.env"
+          image_digest="$(grep '^image_digest=' "$RUNNER_TEMP/manifest.env" | cut -d= -f2)"
+          config_digest="$(grep '^config_digest=' "$RUNNER_TEMP/manifest.env" | cut -d= -f2)"
+          skopeo inspect --config --raw oci-archive:release-bundle/intellifaq.oci.tar > release-bundle/oci-config.json
+          actual_cfg="sha256:$(sha256sum release-bundle/oci-config.json | cut -d' ' -f1)"
+          test "$actual_cfg" = "$config_digest"
+          python3 -c '
+          import json, pathlib
+          cfg = json.loads(pathlib.Path("release-bundle/oci-config.json").read_text(encoding="utf-8"))
+          labels = cfg.get("config", {}).get("Labels") or {}
+          pathlib.Path("release-bundle/oci-labels.json").write_text(json.dumps(labels, indent=2) + "\n", encoding="utf-8")
+          '
+          python3 scripts/package_release.py \
+            --verify-labels release-bundle/oci-labels.json \
+            --version "$IMAGE_TAG" \
+            --commit "$SOURCE_SHA" \
+            --repo "${{ github.repository }}"
+          python3 scripts/package_release.py \
+            --version "$TAG" \
+            --commit "$SOURCE_SHA" \
+            --digest "$image_digest" \
+            --out release-bundle/assets
+          printf 'TAG=%s\nIMAGE_TAG=%s\nIMAGE_REF=%s:%s\nIMAGE_DIGEST=%s\nCONFIG_DIGEST=%s\nSOURCE_SHA=%s\nPLATFORM=%s\n' \
+            "$TAG" "$IMAGE_TAG" "$GHCR_IMAGE" "$IMAGE_TAG" "$image_digest" "$config_digest" "$SOURCE_SHA" "$PLATFORM" > release-bundle/release.env
+          {
+            echo "image_digest=$image_digest"
+            echo "config_digest=$config_digest"
+          } >> "$GITHUB_OUTPUT"
+          cat release-bundle/release.env
+      - name: Load into local Docker daemon (v2s2 compat) and verify exact artifact identity
+        env:
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
+          IS_PRE: ${{ needs.prepare.outputs.is_prerelease }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          local_ref="intellifaq-verify:$IMAGE_TAG"
+          # docker-daemon transport requires v2s2; GHCR publication pushes the original OCI archive directly.
+          skopeo copy --format v2s2 oci-archive:release-bundle/intellifaq.oci.tar "docker-daemon:$local_ref"
+          test "$(docker image inspect "$local_ref" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+          docker image inspect "$local_ref" --format '{{json .Config.Labels}}' > "$RUNNER_TEMP/docker-labels.json"
+          python3 scripts/package_release.py \
+            --verify-labels "$RUNNER_TEMP/docker-labels.json" \
+            --version "$IMAGE_TAG" \
+            --commit "$SOURCE_SHA" \
+            --repo "${{ github.repository }}"
+          docker image inspect "$local_ref" --format '{{json .RootFS.Layers}}' > "$RUNNER_TEMP/docker-layers.json"
+          python3 - <<'PY'
+          import json, pathlib
+          oci_cfg = json.loads(pathlib.Path("release-bundle/oci-config.json").read_text(encoding="utf-8"))
+          oci_layers = oci_cfg["rootfs"]["diff_ids"]
+          docker_layers = json.loads(pathlib.Path(f"{__import__('os').environ['RUNNER_TEMP']}/docker-layers.json").read_text(encoding="utf-8"))
+          assert docker_layers == oci_layers, (docker_layers, oci_layers)
+          print(f"Verified local Docker image matches OCI rootfs layers ({len(oci_layers)} layers).")
+          PY
+          docker run --rm --network none "$local_ref" id -u | grep -qx "10001"
+          docker run --rm --network none "$local_ref" id -g | grep -qx "10001"
+          docker run --rm --network none \
+            -e "EXPECT_VERSION=$IMAGE_TAG" \
+            -e "EXPECT_BUILD_TYPE=$BUILD_TYPE" \
+            -e "EXPECT_IS_PRE=$IS_PRE" \
+            -e "EXPECT_COMMIT=$SOURCE_SHA" \
+            "$local_ref" python -c '
+          import os, pathlib, version, model_config
+          assert os.environ.get("HF_HUB_OFFLINE") == "1"
+          info = version.get_build_info()
+          expect_pre = os.environ["EXPECT_IS_PRE"] == "true"
+          assert info["version"] == os.environ["EXPECT_VERSION"], info
+          assert info["build_type"] == os.environ["EXPECT_BUILD_TYPE"], info
+          assert info["is_prerelease"] is expect_pre, info
+          assert info["is_development"] is expect_pre, info
+          assert info["commit"] == os.environ["EXPECT_COMMIT"], info
+          assert not pathlib.Path("/app/.env").exists()
+          assert not pathlib.Path("/app/backend/.env").exists()
+          assert not list(pathlib.Path("/app").rglob("*.test.js"))
+          assert pathlib.Path("/app/LICENSE").is_file()
+          assert pathlib.Path("/app/frontend-dist/admin/index.html").is_file()
+          assert pathlib.Path("/app/static/widget/loader.js").is_file()
+          assert model_config.EMBEDDING_FORMAT == "qa_v1"
+          from sentence_transformers import SentenceTransformer
+          m = SentenceTransformer(model_config.MODEL_NAME, revision=model_config.MODEL_REVISION, local_files_only=True)
+          assert m.get_sentence_embedding_dimension() == 384
+          print("VERIFIED_RELEASE_IMAGE:", info)
+          '
+          echo "Image size: $(docker image inspect "$local_ref" --format '{{.Size}}') bytes"
+          echo "LOCAL_REF=$local_ref" >> "$GITHUB_ENV"
+      - name: Verify release Compose lifecycle against generated release assets
+        run: |
+          set -euo pipefail
+          python3 scripts/package_release.py --verify-only --out release-bundle/assets
+          docker compose -f release-bundle/assets/compose.yaml config --quiet
+          INTELLIFAQ_EXTERNAL_NETWORK=verify-ext docker compose -f release-bundle/assets/compose.yaml -f release-bundle/assets/compose.external.yaml config --quiet
+          INTELLIFAQ_RELEASE_ASSETS_DIR="$PWD/release-bundle/assets" INTELLIFAQ_PR1_IMAGE="$LOCAL_REF" python3 backend/tests/verify_release_compose.py
+      - name: Upload verified release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: intellifaq-release-${{ needs.prepare.outputs.image_tag }}
+          path: release-bundle/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build_and_verify]
+    if: inputs.mode != 'dry-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - name: Download exact verified release bundle (no rebuild)
+        uses: actions/download-artifact@v4
+        with:
+          name: intellifaq-release-${{ needs.prepare.outputs.image_tag }}
+          path: release-bundle
+      - name: Install OCI tools
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Authenticate to GHCR via temporary authfile
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          authfile="$(mktemp "$RUNNER_TEMP/ghcr-auth.XXXXXX.json")"
+          chmod 600 "$authfile"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GH_ACTOR" --password-stdin ghcr.io >/dev/null
+          echo "REGISTRY_AUTH_FILE=$authfile" >> "$GITHUB_ENV"
+      - name: Verify bundle integrity and repeat fail-closed absence checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+          EXPECTED_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+          EXPECTED_CONFIG: ${{ needs.build_and_verify.outputs.config_digest }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 scripts/package_release.py --verify-only --out release-bundle/assets
+          python3 scripts/package_release.py \
+            --verify-manifest release-bundle/manifest.json \
+            --expected-digest "$EXPECTED_DIGEST" \
+            --out-env "$RUNNER_TEMP/pub-manifest.env"
+          cfg_from_manifest="$(grep '^config_digest=' "$RUNNER_TEMP/pub-manifest.env" | cut -d= -f2)"
+          test "$cfg_from_manifest" = "$EXPECTED_CONFIG"
+          skopeo inspect --raw oci-archive:release-bundle/intellifaq.oci.tar > release-bundle/check-manifest.json
+          cmp release-bundle/manifest.json release-bundle/check-manifest.json
+          actual_cfg="sha256:$(sha256sum release-bundle/oci-config.json | cut -d' ' -f1)"
+          test "$actual_cfg" = "$EXPECTED_CONFIG"
+          grep -qxF "IMAGE_DIGEST=$EXPECTED_DIGEST" release-bundle/release.env
+          grep -qxF "CONFIG_DIGEST=$EXPECTED_CONFIG" release-bundle/release.env
+          grep -qxF "SOURCE_SHA=$SOURCE_SHA" release-bundle/release.env
+          grep -qxF "Image Digest: $EXPECTED_DIGEST" release-bundle/assets/RELEASE-INFO.txt
+          grep -qxF "Source Commit: $SOURCE_SHA" release-bundle/assets/RELEASE-INFO.txt
+
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null
+          ls_rc=$?
+          set -e
+          if [ "$ls_rc" -eq 0 ]; then
+            echo "ERROR: Tag $TAG already exists on origin." >&2
+            exit 1
+          elif [ "$ls_rc" -ne 2 ]; then
+            echo "ERROR: Could not verify absence of remote tag $TAG (exit $ls_rc). Failing closed." >&2
+            exit 1
+          fi
+
+          python3 scripts/package_release.py --check-release-absent --version "$TAG"
+
+          set +e
+          skopeo inspect --authfile "$REGISTRY_AUTH_FILE" "docker://$GHCR_IMAGE:$IMAGE_TAG" >/dev/null 2>"$RUNNER_TEMP/skopeo-inspect.err"
+          sk_rc=$?
+          set -e
+          python3 scripts/package_release.py \
+            --classify-skopeo-absence \
+            --image-ref "$GHCR_IMAGE:$IMAGE_TAG" \
+            --exit-code "$sk_rc" \
+            --stderr-file "$RUNNER_TEMP/skopeo-inspect.err"
+      - name: Push exact verified OCI image to GHCR preserving manifest digest
+        env:
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          EXPECTED_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+          EXPECTED_CONFIG: ${{ needs.build_and_verify.outputs.config_digest }}
+        run: |
+          set -euo pipefail
+          skopeo copy --preserve-digests \
+            --authfile "$REGISTRY_AUTH_FILE" \
+            --digestfile "$RUNNER_TEMP/published.digest" \
+            oci-archive:release-bundle/intellifaq.oci.tar \
+            "docker://$GHCR_IMAGE:$IMAGE_TAG"
+          copied_digest="$(tr -d '[:space:]' < "$RUNNER_TEMP/published.digest")"
+          test "$copied_digest" = "$EXPECTED_DIGEST"
+          remote_digest="$(skopeo inspect --authfile "$REGISTRY_AUTH_FILE" --format '{{.Digest}}' "docker://$GHCR_IMAGE:$IMAGE_TAG")"
+          echo "Published manifest digest: $remote_digest"
+          test "$remote_digest" = "$EXPECTED_DIGEST"
+          skopeo inspect --raw --authfile "$REGISTRY_AUTH_FILE" "docker://$GHCR_IMAGE:$IMAGE_TAG" > "$RUNNER_TEMP/remote-manifest.json"
+          python3 scripts/package_release.py \
+            --verify-manifest "$RUNNER_TEMP/remote-manifest.json" \
+            --expected-digest "$EXPECTED_DIGEST" \
+            --out-env "$RUNNER_TEMP/remote-manifest.env"
+          remote_cfg="$(grep '^config_digest=' "$RUNNER_TEMP/remote-manifest.env" | cut -d= -f2)"
+          test "$remote_cfg" = "$EXPECTED_CONFIG"
+      - name: Create Git tag and draft GitHub Release, attach verified assets, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          IS_PRE: ${{ needs.prepare.outputs.is_prerelease }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+          IMAGE_DIGEST: ${{ needs.build_and_verify.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          # Create immutable Git tag pointing to the exact verified commit.
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/git/refs" \
+            -d "{\"ref\":\"refs/tags/$TAG\",\"sha\":\"$SOURCE_SHA\"}" >/dev/null
+
+          # Create release as draft first so interrupted asset uploads never notify users.
+          create_payload="$(REPO="${{ github.repository }}" python3 - <<'PY'
+          import json, os
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          image_ref = f"{os.environ['GHCR_IMAGE']}:{os.environ['IMAGE_TAG']}"
+          digest = os.environ["IMAGE_DIGEST"]
+          sha = os.environ["SOURCE_SHA"]
+          body = "\n".join([
+              f"IntelliFAQ **{tag}** (Linux AMD64).",
+              "",
+              f"- **Image:** `{image_ref}`",
+              f"- **Manifest digest:** `{digest}`",
+              f"- **Source commit:** `{sha}`",
+              "",
+              "### Installation",
+              "",
+              "```bash",
+              "mkdir intellifaq && cd intellifaq",
+              f"curl -fLO https://github.com/{repo}/releases/download/{tag}/compose.yaml",
+              "docker compose run --rm setup",
+              "docker compose up -d --wait",
+              "```",
+              "",
+              "Open `http://localhost:8080/admin/` after startup.",
+              "Verify downloaded assets with `SHA256SUMS`.",
+          ])
+          print(json.dumps({
+              "tag_name": tag,
+              "name": f"IntelliFAQ {tag}",
+              "body": body,
+              "draft": True,
+              "prerelease": os.environ["IS_PRE"] == "true",
+          }))
+          PY
+          )"
+          release_json="$(curl -fsSL -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases" \
+            -d "$create_payload")"
+          release_id="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' <<<"$release_json")"
+          upload_base="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["upload_url"].split("{")[0])' <<<"$release_json")"
+
+          for file in compose.yaml compose.external.yaml LICENSE RELEASE-INFO.txt SHA256SUMS; do
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@release-bundle/assets/$file" \
+              "$upload_base?name=$file" >/dev/null
+          done
+
+          # Publish only after every asset uploaded cleanly.
+          curl -fsSL -X PATCH \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/$release_id" \
+            -d '{"draft":false}' >/dev/null
+          echo "Published GitHub Release $TAG (id=$release_id)"
+      - name: Remove temporary registry authentication file
+        if: always()
+        run: |
+          if [ -n "${REGISTRY_AUTH_FILE:-}" ] && [ -f "$REGISTRY_AUTH_FILE" ]; then
+            rm -f "$REGISTRY_AUTH_FILE"
+          fi

@@ -122,7 +122,9 @@ export default function SoftwareUpdatesSection({ updates }) {
           <dt>Installed version</dt>
           <dd className="settings-version-cell">
             <code>{installed?.display_version || "Unknown"}</code>
-            {installed?.is_development && (
+            {installed?.is_prerelease ? (
+              <span className="publication-badge is-warning">Release candidate</span>
+            ) : installed?.is_development && (
               <span className="publication-badge is-draft">Development build</span>
             )}
           </dd>

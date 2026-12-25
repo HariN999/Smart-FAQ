@@ -505,10 +505,20 @@ function ProjectWorkspace({
           {systemUpdates.data?.installed?.display_version && (
             <p
               className="adm-version"
-              title={systemUpdates.data.installed.is_development ? "Development build" : "Official release"}
+              title={
+                systemUpdates.data.installed.is_prerelease
+                  ? "Prerelease / release candidate"
+                  : systemUpdates.data.installed.is_development
+                    ? "Development build"
+                    : "Official release"
+              }
             >
               {systemUpdates.data.installed.display_version}
-              {systemUpdates.data.installed.is_development ? " · dev" : ""}
+              {systemUpdates.data.installed.is_prerelease
+                ? " · pre"
+                : systemUpdates.data.installed.is_development
+                  ? " · dev"
+                  : ""}
             </p>
           )}
           {logoutButton}

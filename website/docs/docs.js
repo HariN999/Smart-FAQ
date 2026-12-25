@@ -52,9 +52,9 @@
           html: `<p>Create an installation directory, download <code>compose.yaml</code> from the published GitHub Release once available, run interactive setup to create private credentials and a persistent installation identity, then start IntelliFAQ.</p>`,
           code: {
             lang: "bash",
-            body: `mkdir -p intellifaq && cd intellifaq\n# Download compose.yaml from the published GitHub Release once available\ndocker compose run --rm setup\ndocker compose up -d --wait`,
+            body: `mkdir intellifaq && cd intellifaq\ncurl -fLO https://github.com/HariN999/IntelliFAQ/releases/download/v1.0.0/compose.yaml\ndocker compose run --rm setup\ndocker compose up -d --wait`,
           },
-          after: `<p>Open <code>http://localhost:8080</code> (redirects to <code>/admin/</code>), sign in with the credentials you created during setup, create your first project, publish your FAQs, and copy your widget snippet from <strong>Integration</strong>. Database indexes are created automatically on startup.</p>`,
+          after: `<p>Open <code>http://localhost:8080/admin/</code>, sign in with the credentials you created during setup, create your first project, publish your FAQs, and copy your widget snippet from <strong>Integration</strong>. Database indexes are created automatically on startup.</p>`,
         },
         {
           id: "installation-layout",
