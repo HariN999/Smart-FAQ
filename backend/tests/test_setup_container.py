@@ -102,7 +102,10 @@ class SetupContainerTests(unittest.TestCase):
         )
         mongo_env.write_text(original_mongo)
         self.assertTrue(self._init().startswith("initialized:"))
-        self.assertEqual(mongo_env.read_text(), original_mongo)
+        mongo_after = mongo_env.read_text()
+        self.assertIn("MONGO_INITDB_ROOT_USERNAME=intellifaq", mongo_after)
+        self.assertIn(f"MONGO_INITDB_ROOT_PASSWORD={pw}", mongo_after)
+        self.assertIn("INTELLIFAQ_INSTALL_ID=intellifaq-", mongo_after)
         self.assertIn(pw, (self.config / "admin" / "admin.env").read_text())
 
     def test_partial_admin_only_refuses_reinit(self):

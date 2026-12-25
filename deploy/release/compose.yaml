@@ -21,6 +21,7 @@ services:
     user: "10001:10001"
     environment:
       INTELLIFAQ_ENV_FILE: /config/admin.env
+      INTELLIFAQ_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-}
     volumes:
       - ./config/admin:/config:ro
     ports:
@@ -39,6 +40,8 @@ services:
   mongo:
     image: mongo:8.0.40
     restart: unless-stopped
+    environment:
+      INTELLIFAQ_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-}
     volumes:
       - mongo-data:/data/db
       - ./config/mongo:/config:ro
@@ -49,6 +52,11 @@ services:
       - |
         if [ ! -s /config/mongo.env ]; then
           echo "MongoDB credentials missing (/config/mongo.env). Run: docker compose run --rm setup" >&2
+          exit 1
+        fi
+        expected_id="$$(sed -n 's/^INTELLIFAQ_INSTALL_ID=//p' /config/mongo.env | head -n 1)"
+        if [ -n "$$expected_id" ] && [ "$${INTELLIFAQ_PROJECT_NAME:-}" != "$$expected_id" ]; then
+          echo "Installation identity mismatch: expected COMPOSE_PROJECT_NAME=$$expected_id in .env (got '$${INTELLIFAQ_PROJECT_NAME:-}'). Restore .env or run: docker compose run --rm setup" >&2
           exit 1
         fi
         MONGO_INITDB_ROOT_USERNAME="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /config/mongo.env | head -n 1)"
@@ -156,6 +164,7 @@ services:
           exit 0
         fi
 
+        echo "Ensure IntelliFAQ app is stopped (docker compose stop app) before restoring." >&2
         case "$$target" in
           ''|*/*|*..*) echo "Supply a backup directory name directly under backups/ (no slashes or '..')." >&2; exit 2 ;;
         esac

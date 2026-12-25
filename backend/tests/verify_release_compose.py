@@ -292,10 +292,22 @@ print('AUTO_INDEXES_OK')
             run(["docker", "compose", "down"], cwd=inst1, env=env1)
             shutil.move(str(inst1), str(inst1_moved))
             inst1_active = inst1_moved
+            # Losing .env while retaining config/install-id MUST fail closed (never attach an empty DB).
+            saved_dotenv = (inst1_active / ".env").read_bytes()
+            (inst1_active / ".env").unlink()
+            lost_env = run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "25"], cwd=inst1_active, env=env1, check=False)
+            assert lost_env.returncode != 0, "Expected startup without .env to fail closed"
+            mongo_lost_logs = run(["docker", "compose", "logs", "mongo"], cwd=inst1_active, env=env1, check=False).stdout
+            assert "Installation identity mismatch" in mongo_lost_logs, mongo_lost_logs
+            run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1_active, env=env1, check=False)
+            # Re-running setup restores .env from config/install-id without overwriting credentials.
+            restore_env = run(["docker", "compose", "run", "--rm", "-T", "setup"], cwd=inst1_active, env=env1).stdout
+            assert "already configured" in restore_env, restore_env
+            assert (inst1_active / ".env").read_bytes() == saved_dotenv
             run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
             assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
             assert http(origin1, f"/projects/{pid}/widget-settings")[1]["title"] == "PR1 Help"
-            print("PASS: Directory relocation preserved exact database & config via .env COMPOSE_PROJECT_NAME")
+            print("PASS: Lost-.env guard fails closed; relocation & setup restore preserve exact DB & config")
 
             # 10. Backup & restore via maintenance service (+ corrupted checksum, populated & path traversal refusals).
             run(["docker", "compose", "stop", "app"], cwd=inst1_active, env=env1)

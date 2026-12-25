@@ -72,8 +72,10 @@ docker compose stop app
 docker compose run --rm maintenance backup
 docker compose start app
 
-# Restore into a fresh empty database
+# Restore into a fresh empty database (stop app first to prevent concurrent writes)
+docker compose stop app
 docker compose run --rm maintenance restore <backup-dir-name>
+docker compose start app
 ```
 
 Each backup creates a unique `backups/backup-<timestamp>-<rand>/` directory containing `database.archive.gz` and verified `SHA256SUMS`. Restore validates path safety (no slashes or `..`), verifies `SHA256SUMS` before touching MongoDB, and refuses populated target databases. **Back up `./config/` separately** — database archives do not contain administrator or MongoDB credentials.

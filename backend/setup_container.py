@@ -23,7 +23,7 @@ APP_GID = 10001
 DEFAULT_MONGO_USER = "intellifaq"
 DEFAULT_MONGO_HOST = "mongo"
 DEFAULT_MONGO_DB = "intellifaq"
-MONGO_KEYS = ("MONGO_INITDB_ROOT_USERNAME", "MONGO_INITDB_ROOT_PASSWORD")
+MONGO_KEYS = ("MONGO_INITDB_ROOT_USERNAME", "MONGO_INITDB_ROOT_PASSWORD", "INTELLIFAQ_INSTALL_ID")
 SAFE_TOKEN = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
 HEX_SECRET = re.compile(r"[0-9a-f]{32,128}\Z")
 DB_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
@@ -158,6 +158,16 @@ def _validate_mongo_uri(uri: str) -> str:
     return uri.strip()
 
 
+def _set_env_kv(path: Path, key: str, value: str, uid: int, gid: int) -> None:
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    kept = [
+        line for line in lines
+        if not (m := setup_admin.ASSIGNMENT.fullmatch(line)) or m.group(1) != key
+    ]
+    kept.append(f"{key}={value}")
+    _atomic_write(path, "\n".join(kept) + "\n", uid, gid)
+
+
 def _ensure_install_identity(config_dir: Path, install_root: Path | None) -> str:
     """Persist a stable non-secret COMPOSE_PROJECT_NAME so relocating the directory keeps its DB."""
     id_file = config_dir / "install-id"
@@ -233,7 +243,10 @@ def run_init(
 
         # Already fully configured — ensure .env matches install-id if relocated, refuse to overwrite secrets.
         if admin_values and (external or mongo_values):
-            _ensure_install_identity(config_dir, install_root)
+            install_id = _ensure_install_identity(config_dir, install_root)
+            _set_env_kv(admin_env, "INTELLIFAQ_INSTALL_ID", install_id, APP_UID, APP_GID)
+            if not external and mongo_env.is_file():
+                _set_env_kv(mongo_env, "INTELLIFAQ_INSTALL_ID", install_id, 0, 0)
             return f"already_configured:{admin_values['ADMIN_USERNAME']}"
 
         # Inconsistent partial state: admin.env exists without mongo.env.
@@ -292,6 +305,9 @@ def run_init(
         _ensure_owner(admin_env, APP_UID, APP_GID, 0o600)
 
         install_id = _ensure_install_identity(config_dir, install_root)
+        _set_env_kv(admin_env, "INTELLIFAQ_INSTALL_ID", install_id, APP_UID, APP_GID)
+        if not external and mongo_env.is_file():
+            _set_env_kv(mongo_env, "INTELLIFAQ_INSTALL_ID", install_id, 0, 0)
         if backups_dir is not None:
             _secure_dir(backups_dir, 0, 0, 0o700)
 
