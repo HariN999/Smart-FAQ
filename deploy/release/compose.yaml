@@ -83,6 +83,7 @@ services:
     entrypoint: ["python", "setup_container.py"]
     command: ["init"]
     volumes:
+      - .:/install-root
       - ./config:/config
       - ./backups:/backups
       - mongo-data:/mongo-data:ro
@@ -132,6 +133,16 @@ services:
         }
 
         if [ "$$action" = "backup" ]; then
+          out=""
+          cleanup_backup() {
+            rc=$$?
+            rm -f "$$tools"
+            if [ "$$rc" -ne 0 ]; then
+              if [ -n "$$out" ] && [ -d "$$out" ]; then rm -rf -- "$$out"; fi
+              echo "Backup failed. No valid archive was kept. Restart IntelliFAQ with: docker compose start app" >&2
+            fi
+          }
+          trap cleanup_backup EXIT
           check_collections populated
           stamp="backup-$$(date -u +%Y%m%dT%H%M%SZ)-$$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
           out="/backups/$$stamp"
@@ -139,8 +150,9 @@ services:
           mongodump --config="$$tools" --db="$$database" --archive --gzip > "$$out/database.partial"
           mv "$$out/database.partial" "$$out/database.archive.gz"
           (cd "$$out" && sha256sum database.archive.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+          out=""
           echo "Backup verified: backups/$$stamp/database.archive.gz"
-          echo "Remember to back up ./config separately (database backups do not include credentials)."
+          echo "Remember to back up ./config and .env separately (database backups do not include credentials)."
           exit 0
         fi
 
@@ -149,14 +161,20 @@ services:
         esac
         dir="/backups/$$target"
         test -d "$$dir" && test -f "$$dir/database.archive.gz" && test -f "$$dir/SHA256SUMS" || {
-          echo "Backup directory incomplete or not found: backups/$$target" >&2; exit 1;
+          echo "Backup directory incomplete or not found: backups/$$target. Existing data was not modified." >&2; exit 1;
         }
-        (cd "$$dir" && sha256sum -c SHA256SUMS)
-        check_collections empty
-        mongorestore --config="$$tools" --nsInclude="$$database.*" --archive --gzip --stopOnError < "$$dir/database.archive.gz"
+        (cd "$$dir" && sha256sum -c SHA256SUMS) || {
+          echo "Backup checksum verification failed. Existing data was not modified." >&2; exit 1;
+        }
+        check_collections empty || {
+          echo "Restore aborted to protect existing data. Use a fresh empty database volume." >&2; exit 1;
+        }
+        mongorestore --config="$$tools" --nsInclude="$$database.*" --archive --gzip --stopOnError < "$$dir/database.archive.gz" || {
+          echo "Restore failed. Inspect the target database and repeat using a fresh empty database volume." >&2; exit 1;
+        }
         check_collections populated
         echo "Database restored from backups/$$target."
-        echo "Credentials are separate: ensure ./config matches this installation."
+        echo "Credentials are separate: ensure ./config and .env match this installation."
       - maintenance
 
 networks:

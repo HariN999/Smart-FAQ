@@ -1,4 +1,5 @@
 import os
+import secrets
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -23,9 +24,10 @@ class SetupContainerTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def _init(self, **kwargs):
+    def _init(self, install_root=None, **kwargs):
         return setup_container.run_init(
             self.config,
+            install_root=install_root,
             mongo_data_dir=self.mongo_data,
             backups_dir=self.backups,
             username=kwargs.pop("username", "operator"),
@@ -34,7 +36,13 @@ class SetupContainerTests(unittest.TestCase):
         )
 
     def test_fresh_install_and_repeated_setup_preserves_secrets(self):
-        self.assertEqual(self._init(), "initialized")
+        install_root = self.root / "install"
+        install_root.mkdir()
+        res = self._init(install_root=install_root)
+        self.assertTrue(res.startswith("initialized:intellifaq-"), res)
+        install_id = res.split(":", 1)[1]
+        self.assertEqual((self.config / "install-id").read_text().strip(), install_id)
+        self.assertEqual((install_root / ".env").read_text().strip(), f"COMPOSE_PROJECT_NAME={install_id}")
         admin_env = self.config / "admin" / "admin.env"
         mongo_env = self.config / "mongo" / "mongo.env"
         self.assertEqual(admin_env.stat().st_mode & 0o777, 0o600)
@@ -46,15 +54,23 @@ class SetupContainerTests(unittest.TestCase):
         self.assertIn("MONGODB_URI=mongodb://intellifaq:", admin_before)
         self.assertIn("MONGO_INITDB_ROOT_PASSWORD=", mongo_before)
 
-        # Repeated setup refuses to overwrite credentials.
-        self.assertEqual(self._init(password="different-password-123"), "already_configured:operator")
+        # Repeated setup refuses to overwrite credentials and restores missing .env using install-id.
+        (install_root / ".env").unlink()
+        self.assertEqual(self._init(install_root=install_root, password="different-password-123"), "already_configured:operator")
+        self.assertEqual((install_root / ".env").read_text().strip(), f"COMPOSE_PROJECT_NAME={install_id}")
         self.assertEqual(admin_env.read_text(), admin_before)
         self.assertEqual(mongo_env.read_text(), mongo_before)
 
-        info = setup_container.run_status(self.config)
+        # Mismatched .env is refused.
+        (install_root / ".env").write_text("COMPOSE_PROJECT_NAME=wrong-other-id\n")
+        with self.assertRaises(setup_container.ContainerSetupError):
+            self._init(install_root=install_root)
+
+        info = setup_container.run_status(self.config, install_root=install_root)
         self.assertTrue(info["admin_configured"])
         self.assertTrue(info["mongo_configured"])
         self.assertEqual(info["admin_username"], "operator")
+        self.assertEqual(info["install_id"], install_id)
 
     def test_two_installations_receive_unique_secrets(self):
         self._init()
@@ -79,14 +95,15 @@ class SetupContainerTests(unittest.TestCase):
         mongo_dir = self.config / "mongo"
         mongo_dir.mkdir(parents=True)
         mongo_env = mongo_dir / "mongo.env"
+        pw = secrets.token_hex(16)
         original_mongo = (
             "MONGO_INITDB_ROOT_USERNAME=intellifaq\n"
-            "MONGO_INITDB_ROOT_PASSWORD=0123456789abcdef0123456789abcdef\n"
+            f"MONGO_INITDB_ROOT_PASSWORD={pw}\n"
         )
         mongo_env.write_text(original_mongo)
-        self.assertEqual(self._init(), "initialized")
+        self.assertTrue(self._init().startswith("initialized:"))
         self.assertEqual(mongo_env.read_text(), original_mongo)
-        self.assertIn("0123456789abcdef0123456789abcdef", (self.config / "admin" / "admin.env").read_text())
+        self.assertIn(pw, (self.config / "admin" / "admin.env").read_text())
 
     def test_partial_admin_only_refuses_reinit(self):
         admin_dir = self.config / "admin"
@@ -115,8 +132,7 @@ class SetupContainerTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = sorted(f.result(timeout=15) for f in (pool.submit(attempt), pool.submit(attempt)))
-        self.assertIn("initialized", results)
-        self.assertEqual(len([r for r in results if r == "initialized"]), 1)
+        self.assertEqual(sum(1 for r in results if r.startswith("initialized:")), 1)
         self.assertTrue(setup_container.run_status(self.config)["admin_configured"])
 
     def test_symlink_and_malformed_files_rejected(self):
@@ -148,15 +164,14 @@ class SetupContainerTests(unittest.TestCase):
         self.assertIn(before_uri, admin_env.read_text().splitlines())
 
         ext_cfg = self.root / "ext-config"
-        self.assertEqual(
+        self.assertTrue(
             setup_container.run_init(
                 ext_cfg,
                 external=True,
                 username="extadmin",
                 password="external-secure-password",
                 external_uri="mongodb://user:pass@ext-mongo:27017/intellifaq?authSource=admin",
-            ),
-            "initialized",
+            ).startswith("initialized:")
         )
         self.assertFalse((ext_cfg / "mongo" / "mongo.env").exists())
         self.assertIn("ext-mongo:27017", (ext_cfg / "admin" / "admin.env").read_text())

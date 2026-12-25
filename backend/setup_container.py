@@ -158,9 +158,55 @@ def _validate_mongo_uri(uri: str) -> str:
     return uri.strip()
 
 
+def _ensure_install_identity(config_dir: Path, install_root: Path | None) -> str:
+    """Persist a stable non-secret COMPOSE_PROJECT_NAME so relocating the directory keeps its DB."""
+    id_file = config_dir / "install-id"
+    if id_file.is_symlink():
+        raise ContainerSetupError("Refusing symlink installation ID file.")
+    if id_file.is_file():
+        install_id = id_file.read_text(encoding="utf-8").strip()
+        if not SAFE_TOKEN.fullmatch(install_id):
+            raise ContainerSetupError("Malformed config/install-id file. Restore it from backup.")
+    else:
+        install_id = f"intellifaq-{secrets.token_hex(4)}"
+        if install_root is not None and (install_root / ".env").is_file():
+            existing_env = (install_root / ".env").read_text(encoding="utf-8")
+            match = re.search(r"^COMPOSE_PROJECT_NAME=([A-Za-z0-9_.-]+)$", existing_env, re.MULTILINE)
+            if match:
+                install_id = match.group(1)
+        _atomic_write(id_file, install_id + "\n", 0, 0)
+        os.chmod(id_file, 0o644)
+
+    if install_root is not None and install_root.is_dir():
+        dotenv = install_root / ".env"
+        if dotenv.is_symlink():
+            raise ContainerSetupError("Refusing symlink .env file.")
+        if dotenv.is_file():
+            lines = dotenv.read_text(encoding="utf-8").splitlines()
+            existing = None
+            for line in lines:
+                m = setup_admin.ASSIGNMENT.fullmatch(line)
+                if m and m.group(1) == "COMPOSE_PROJECT_NAME":
+                    existing = m.group(2).strip()
+                    break
+            if existing is None:
+                _atomic_write(dotenv, "\n".join([*lines, f"COMPOSE_PROJECT_NAME={install_id}"]) + "\n", 0, 0)
+                os.chmod(dotenv, 0o644)
+            elif existing != install_id:
+                raise ContainerSetupError(
+                    f"Installation identity mismatch: .env uses {existing}, but config/install-id is {install_id}. "
+                    "Restore matching .env or config/ before continuing."
+                )
+        else:
+            _atomic_write(dotenv, f"COMPOSE_PROJECT_NAME={install_id}\n", 0, 0)
+            os.chmod(dotenv, 0o644)
+    return install_id
+
+
 def run_init(
     config_dir: Path,
     *,
+    install_root: Path | None = None,
     mongo_data_dir: Path | None = None,
     backups_dir: Path | None = None,
     external: bool = False,
@@ -185,8 +231,9 @@ def run_init(
         admin_lines, admin_values = _parse_admin_env(admin_env)
         mongo_values = {} if external else _parse_mongo_env(mongo_env)
 
-        # Already fully configured — refuse to overwrite.
+        # Already fully configured — ensure .env matches install-id if relocated, refuse to overwrite secrets.
         if admin_values and (external or mongo_values):
+            _ensure_install_identity(config_dir, install_root)
             return f"already_configured:{admin_values['ADMIN_USERNAME']}"
 
         # Inconsistent partial state: admin.env exists without mongo.env.
@@ -244,18 +291,24 @@ def run_init(
         setup_admin.change(admin_env, "init", username=chosen_user, password=chosen_password)
         _ensure_owner(admin_env, APP_UID, APP_GID, 0o600)
 
+        install_id = _ensure_install_identity(config_dir, install_root)
         if backups_dir is not None:
             _secure_dir(backups_dir, 0, 0, 0o700)
 
-        return "initialized"
+        return f"initialized:{install_id}"
 
 
-def run_status(config_dir: Path) -> dict:
+def run_status(config_dir: Path, install_root: Path | None = None) -> dict:
     admin_env = config_dir / "admin" / "admin.env"
     mongo_env = config_dir / "mongo" / "mongo.env"
+    id_file = config_dir / "install-id"
     admin_status = setup_admin.status(admin_env)
     mongo_values = _parse_mongo_env(mongo_env)
+    install_id = id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else None
+    dotenv_present = bool(install_root and (install_root / ".env").is_file())
     return {
+        "install_id": install_id,
+        "dotenv_present": dotenv_present,
         "admin_configured": admin_status["configured"],
         "admin_username": admin_status["username"],
         "mongo_configured": bool(mongo_values),
@@ -280,6 +333,7 @@ def run_admin_action(config_dir: Path, action: str, username: str | None = None)
 def main(argv=None) -> None:
     parser = setup_admin.PrivateArgumentParser(description=__doc__)
     parser.add_argument("--config-dir", type=Path, default=Path("/config"))
+    parser.add_argument("--install-root", type=Path, default=Path("/install-root"))
     parser.add_argument("--mongo-data-dir", type=Path, default=Path("/mongo-data"))
     parser.add_argument("--backups-dir", type=Path, default=Path("/backups"))
     parser.add_argument("--external", action="store_true", help="Configure against an external MongoDB URI.")
@@ -295,15 +349,19 @@ def main(argv=None) -> None:
     action = args.action or "init"
     try:
         if action == "status":
-            info = run_status(args.config_dir)
+            info = run_status(args.config_dir, args.install_root if args.install_root.is_dir() else None)
+            print("Installation ID:", info["install_id"] or "(absent)")
             print("Admin configured:", info["admin_configured"])
             print("Admin username:", info["admin_username"] or "(absent)")
             print("Bundled MongoDB configured:", info["mongo_configured"])
             print("Environment overrides:", ", ".join(info["environment_overrides"]) or "none")
+            if info["install_id"] and args.install_root.is_dir() and not info["dotenv_present"]:
+                print(f"Warning: .env missing. Restore COMPOSE_PROJECT_NAME={info['install_id']} in .env before starting.")
             return
         if action == "init":
             result = run_init(
                 args.config_dir,
+                install_root=args.install_root if args.install_root.is_dir() else None,
                 mongo_data_dir=None if args.external else args.mongo_data_dir,
                 backups_dir=args.backups_dir,
                 external=args.external,
@@ -314,13 +372,15 @@ def main(argv=None) -> None:
                 print(f"IntelliFAQ is already configured (admin user: {user}). Nothing changed.")
                 print("Use 'status', 'reset-password', 'set-username', or 'rotate-key' to manage credentials.")
                 return
+            install_id = result.split(":", 1)[1]
             print("Setup complete.")
-            print("  Admin config:   ./config/admin/admin.env (mode 0600, UID 10001)")
+            print(f"  Installation ID: {install_id} (saved to .env and config/install-id)")
+            print("  Admin config:    ./config/admin/admin.env (mode 0600, UID 10001)")
             if not args.external:
-                print("  MongoDB config: ./config/mongo/mongo.env (mode 0600)")
-            print("  Backups dir:    ./backups (mode 0700)")
+                print("  MongoDB config:  ./config/mongo/mongo.env (mode 0600)")
+            print("  Backups dir:     ./backups (mode 0700)")
             print("Start IntelliFAQ with: docker compose up -d --wait")
-            print("Keep ./config private and back it up separately from database backups.")
+            print("Keep ./config and .env together if moving this directory. Back up ./config separately.")
             return
         run_admin_action(args.config_dir, action, getattr(args, "username", None))
         print("Administrator configuration updated. Restart app with: docker compose restart app")

@@ -89,7 +89,7 @@ To roll back across compatible application versions, restore the previous image 
 
 ## Installation Identity & Multiple Installs
 
-Compose derives the project name (and volume `<project>_mongo-data`) from the installation directory by default. To run two independent installations on one host, use separate directories, unique `COMPOSE_PROJECT_NAME`, and distinct `INTELLIFAQ_PORT` values. If you move or rename an existing installation directory, set `COMPOSE_PROJECT_NAME` to its original name before starting so Compose reattaches the existing volume rather than creating an empty database.
+During first-time setup, `setup_container.py` generates a unique non-secret installation ID (`intellifaq-<8hex>`), records it in `config/install-id`, and writes `COMPOSE_PROJECT_NAME=<id>` into `.env` beside `compose.yaml`. Moving or renaming the installation directory (keeping `compose.yaml`, `.env`, `config/`, and `backups/` together) preserves the exact database volume without manual `COMPOSE_PROJECT_NAME` exports. If `.env` is accidentally removed, `docker compose run --rm setup status` warns and re-running `setup` restores `.env` from `config/install-id`. Two installations on the same host automatically receive distinct IDs, secrets, and volumes (use distinct `INTELLIFAQ_PORT` values).
 
 ## External MongoDB (Advanced)
 

@@ -1,0 +1,9 @@
+title = "IntelliFAQ gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore synthetic dummy hex string in historical test commit 1fc1f09"
+paths = ['''^backend/tests/test_setup_container\.py$''']
+regexes = ['''0123456789abcdef0123456789abcdef''']

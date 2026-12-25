@@ -33,8 +33,17 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def run(args, *, cwd=None, env=None, check=True, timeout=240):
-    return subprocess.run(args, cwd=cwd, env=env, check=check, timeout=timeout, text=True, capture_output=True)
+def run(args, *, cwd=None, env=None, check=True, timeout=240, stdin_devnull=False):
+    return subprocess.run(
+        args,
+        cwd=cwd,
+        env=env,
+        check=check,
+        timeout=timeout,
+        text=True,
+        capture_output=True,
+        stdin=subprocess.DEVNULL if stdin_devnull else None,
+    )
 
 
 def terminal(args, replies, *, cwd=None, env=None):
@@ -151,18 +160,21 @@ def main():
             shutil.copy2(RELEASE_COMPOSE, d / "compose.yaml")
         shutil.copy2(RELEASE_EXTERNAL, inst_ext / "compose.external.yaml")
 
-        env1 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port1), "COMPOSE_PROJECT_NAME": f"faqpr1a{suffix}"}
-        env2 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port2), "COMPOSE_PROJECT_NAME": f"faqpr1b{suffix}"}
+        env1 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port1)}
+        env2 = {**os.environ, "INTELLIFAQ_IMAGE": IMAGE, "INTELLIFAQ_PORT": str(port2)}
         env_ext = {
             **os.environ,
             "INTELLIFAQ_IMAGE": IMAGE,
             "INTELLIFAQ_PORT": str(port_ext),
-            "COMPOSE_PROJECT_NAME": f"faqpr1e{suffix}",
             "INTELLIFAQ_EXTERNAL_NETWORK": ext_net,
         }
         origin1 = f"http://127.0.0.1:{port1}"
         origin2 = f"http://127.0.0.1:{port2}"
         origin_ext = f"http://127.0.0.1:{port_ext}"
+        inst1_moved = root / "intellifaq-relocated"
+        inst1_active = inst1
+        upgrade_tag = f"intellifaq:pr1-upgrade-{suffix}"
+        init_ids = []
 
         try:
             # 1. Isolated directory has ONLY compose.yaml (no repo clone/build).
@@ -176,7 +188,13 @@ def main():
             run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1, env=env1)
             print("PASS: Startup before setup fails closed")
 
-            # 3. Interactive PTY setup creates private config/admin/admin.env, config/mongo/mongo.env, backups/.
+            # 3. Interrupted setup before creds written (EOF at prompt) leaves config/ empty, then real setup succeeds.
+            eof_res = run(["docker", "compose", "run", "--rm", "-T", "setup"], cwd=inst1, env=env1, check=False, stdin_devnull=True, timeout=60)
+            assert eof_res.returncode != 0
+            assert not (inst1 / "config" / "admin" / "admin.env").exists()
+            assert not (inst1 / "config" / "mongo" / "mongo.env").exists()
+
+            # Interactive PTY setup creates private config/, backups/, install-id, and .env (COMPOSE_PROJECT_NAME).
             transcript = terminal(
                 ["docker", "compose", "run", "--rm", "setup"],
                 [("Admin username [admin]: ", ""), ("New admin password: ", pw1), ("Confirm password: ", pw1)],
@@ -184,6 +202,11 @@ def main():
                 env=env1,
             )
             assert "Setup complete." in transcript, transcript
+            assert (inst1 / ".env").is_file()
+            proj_name1 = (inst1 / "config" / "install-id").read_text().strip()
+            assert proj_name1.startswith("intellifaq-")
+            assert f"COMPOSE_PROJECT_NAME={proj_name1}" in (inst1 / ".env").read_text()
+            init_ids.append(proj_name1)
             print("=== SETUP TRANSCRIPT (REDACTED) ===")
             print(redact(transcript, [pw1]))
             print("===================================")
@@ -201,7 +224,7 @@ def main():
             assert not any("config/mongo" in m.get("Source", "") for m in app_info["Mounts"])
             assert not any("config/admin" in m.get("Source", "") for m in mongo_info["Mounts"])
             assert not any((mongo_info["HostConfig"].get("PortBindings") or {}).values())
-            db_net_name = f"faqpr1a{suffix}_database"
+            db_net_name = f"{proj_name1}_database"
             net_internal = run(["docker", "network", "inspect", db_net_name, "--format", "{{.Internal}}"]).stdout.strip()
             assert net_internal == "true", net_internal
             perm_check = run(["docker", "exec", app_cid, "stat", "-c", "%u:%g:%a", "/config/admin.env"]).stdout.strip()
@@ -238,11 +261,15 @@ print('AUTO_INDEXES_OK')
             _, faqs = http(origin1, f"/admin/faqs?project_id={pid}", token=token)
             fid = faqs[0]["_id"]
             assert http(origin1, f"/admin/faqs/{fid}/publication?project_id={pid}", "PATCH", {"published": True}, token)[0] == 200
+            assert http(origin1, "/admin/faqs?project_id={}".format(pid), "POST", {"question": "Draft policy?", "answer": "DRAFT-ONLY"}, token)[0] == 200
+            assert http(origin1, f"/admin/projects/{pid}/widget-settings", "PUT", {"title": "PR1 Help", "accent": "#1a4d52", "welcome": "Hi!", "suggestions": ["Opening hours?"]}, token)[0] == 200
+            # Record one unanswered question
+            http(origin1, "/ask", "POST", {"project_id": pid, "question": "Do you sell moon rocks?"})
             st, ans = http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})
             assert st == 200 and ans["answer"] == "Open nine to five.", ans
             assert http(origin1, "/widget/")[0] == 200
             assert http(origin1, "/widget/loader.js")[0] == 200
-            print("PASS: Redirect, auth, project/FAQ publish, /ask, widgets")
+            print("PASS: Redirect, auth, project/FAQ publish, draft, widget settings, inbox, /ask, widgets")
 
             # 8. Repeated setup preserves credentials & data.
             rep = run(["docker", "compose", "run", "--rm", "-T", "setup"], cwd=inst1, env=env1).stdout
@@ -261,51 +288,81 @@ print('AUTO_INDEXES_OK')
             assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
             print("PASS: Stop/start, force-recreate, and down/up persistence")
 
-            # 10. Backup & restore via maintenance service (+ populated refusal + path traversal refusal).
-            run(["docker", "compose", "stop", "app"], cwd=inst1, env=env1)
-            bk = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "backup"], cwd=inst1, env=env1).stdout
+            # 9b. Persistent identity across directory relocation (NO COMPOSE_PROJECT_NAME env var set!).
+            run(["docker", "compose", "down"], cwd=inst1, env=env1)
+            shutil.move(str(inst1), str(inst1_moved))
+            inst1_active = inst1_moved
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
+            assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
+            assert http(origin1, f"/projects/{pid}/widget-settings")[1]["title"] == "PR1 Help"
+            print("PASS: Directory relocation preserved exact database & config via .env COMPOSE_PROJECT_NAME")
+
+            # 10. Backup & restore via maintenance service (+ corrupted checksum, populated & path traversal refusals).
+            run(["docker", "compose", "stop", "app"], cwd=inst1_active, env=env1)
+            bk = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "backup"], cwd=inst1_active, env=env1).stdout
             assert "Backup verified:" in bk, bk
             backup_name = next(line.split("backups/")[1].split("/")[0] for line in bk.splitlines() if "Backup verified:" in line)
-            run(["docker", "compose", "start", "app"], cwd=inst1, env=env1)
-            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1, env=env1)
+            run(["docker", "compose", "start", "app"], cwd=inst1_active, env=env1)
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
             # Refuses populated DB
-            bad_restore = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", backup_name], cwd=inst1, env=env1, check=False)
+            bad_restore = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", backup_name], cwd=inst1_active, env=env1, check=False)
             assert bad_restore.returncode != 0
-            # Refuses path traversal
-            trav = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "../config"], cwd=inst1, env=env1, check=False)
+            # Refuses path traversal & missing dir
+            trav = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "../config"], cwd=inst1_active, env=env1, check=False)
             assert trav.returncode != 0
-            print("PASS: Maintenance backup verified; populated & traversal restores refused")
+            missing = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "does-not-exist"], cwd=inst1_active, env=env1, check=False)
+            assert missing.returncode != 0
+            # Rejects corrupted archive checksum
+            corrupt_dir = inst1_active / "backups" / "corrupt-test"
+            shutil.copytree(inst1_active / "backups" / backup_name, corrupt_dir)
+            raw = bytearray((corrupt_dir / "database.archive.gz").read_bytes())
+            raw[0] ^= 0xFF
+            (corrupt_dir / "database.archive.gz").write_bytes(bytes(raw))
+            corrupt_res = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", "corrupt-test"], cwd=inst1_active, env=env1, check=False)
+            assert corrupt_res.returncode != 0 and "checksum" in corrupt_res.stderr.lower(), corrupt_res.stderr
+            shutil.rmtree(corrupt_dir)
+            print("PASS: Maintenance backup verified; populated, missing, traversal & corrupt checksum restores refused")
 
-            # 11. Second independent installation: unique secrets, isolated DB, restore backup into inst2 fresh DB.
+            # 11. Second independent installation (unique ID & secrets) + full recovery of DB + config.
             terminal(
                 ["docker", "compose", "run", "--rm", "setup"],
                 [("Admin username [admin]: ", "second"), ("New admin password: ", pw_other), ("Confirm password: ", pw_other)],
                 cwd=inst2,
                 env=env2,
             )
-            # Compare JWT secret & mongo password differ without printing them.
-            j1 = run(["docker", "compose", "exec", "-T", "app", "sh", "-c", "grep '^JWT_SECRET_KEY=' /config/admin.env"], cwd=inst1, env=env1).stdout.strip()
+            proj_name2 = (inst2 / "config" / "install-id").read_text().strip()
+            assert proj_name2 != proj_name1, "Installations shared install-id"
+            init_ids.append(proj_name2)
+            j1 = run(["docker", "compose", "exec", "-T", "app", "sh", "-c", "grep '^JWT_SECRET_KEY=' /config/admin.env"], cwd=inst1_active, env=env1).stdout.strip()
             j2 = run(["docker", "compose", "run", "--rm", "-T", "--no-deps", "--entrypoint", "sh", "app", "-c", "grep '^JWT_SECRET_KEY=' /config/admin.env"], cwd=inst2, env=env2).stdout.strip()
             assert j1 != j2, "Installations shared JWT_SECRET_KEY"
-            # Restore inst1 backup into inst2's fresh empty DB.
-            shutil.copytree(inst1 / "backups" / backup_name, inst2 / "backups" / backup_name)
+            # Backup failure on empty DB prints actionable restart message
             run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "120", "mongo"], cwd=inst2, env=env2)
+            empty_bk = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "backup"], cwd=inst2, env=env2, check=False)
+            assert empty_bk.returncode != 0 and "docker compose start app" in empty_bk.stderr, empty_bk.stderr
+            # Restore inst1 backup into inst2's fresh empty DB and verify project ID, draft, widget settings & inbox.
+            shutil.copytree(inst1_active / "backups" / backup_name, inst2 / "backups" / backup_name)
             rst = run(["docker", "compose", "run", "--rm", "-T", "maintenance", "restore", backup_name], cwd=inst2, env=env2).stdout
             assert "Database restored from" in rst, rst
             run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst2, env=env2)
             assert http(origin2, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
-            assert http(origin2, "/admin/login", "POST", {"username": "second", "password": pw_other})[0] == 200
-            print("PASS: Second independent install isolated + fresh-DB restore verified")
+            assert http(origin2, "/ask", "POST", {"project_id": pid, "question": "Draft policy?"})[1]["answer"] != "DRAFT-ONLY"
+            assert http(origin2, f"/projects/{pid}/widget-settings")[1]["title"] == "PR1 Help"
+            st2, login2 = http(origin2, "/admin/login", "POST", {"username": "second", "password": pw_other})
+            assert st2 == 200
+            _, inbox2 = http(origin2, f"/admin/unanswered-questions?project_id={pid}", token=login2["access_token"])
+            assert any(g["question"] == "Do you sell moon rocks?" for g in inbox2), inbox2
+            print("PASS: Second install isolated, empty backup fails cleanly, full restore verified (draft/widget/inbox)")
 
             # 12. Admin credential recovery (reset-password, set-username, rotate-key).
             terminal(
                 ["docker", "compose", "run", "--rm", "setup", "reset-password"],
                 [("Type yes to continue: ", "yes"), ("New admin password: ", pw2), ("Confirm password: ", pw2)],
-                cwd=inst1,
+                cwd=inst1_active,
                 env=env1,
             )
-            run(["docker", "compose", "restart", "app"], cwd=inst1, env=env1)
-            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1, env=env1)
+            run(["docker", "compose", "restart", "app"], cwd=inst1_active, env=env1)
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
             assert http(origin1, "/admin/login", "POST", {"username": "admin", "password": pw1})[0] == 401
             assert http(origin1, "/admin/projects", token=token)[0] == 401
             st, new_login = http(origin1, "/admin/login", "POST", {"username": "admin", "password": pw2})
@@ -314,11 +371,11 @@ print('AUTO_INDEXES_OK')
             terminal(
                 ["docker", "compose", "run", "--rm", "setup", "set-username", "owner"],
                 [("Type yes to continue: ", "yes")],
-                cwd=inst1,
+                cwd=inst1_active,
                 env=env1,
             )
-            run(["docker", "compose", "restart", "app"], cwd=inst1, env=env1)
-            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1, env=env1)
+            run(["docker", "compose", "restart", "app"], cwd=inst1_active, env=env1)
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
             assert http(origin1, "/admin/projects", token=new_token)[0] == 401
             st, owner_login = http(origin1, "/admin/login", "POST", {"username": "owner", "password": pw2})
             assert st == 200
@@ -326,19 +383,36 @@ print('AUTO_INDEXES_OK')
             terminal(
                 ["docker", "compose", "run", "--rm", "setup", "rotate-key"],
                 [("Type yes to continue: ", "yes")],
-                cwd=inst1,
+                cwd=inst1_active,
                 env=env1,
             )
-            run(["docker", "compose", "restart", "app"], cwd=inst1, env=env1)
-            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1, env=env1)
+            run(["docker", "compose", "restart", "app"], cwd=inst1_active, env=env1)
+            run(["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "180"], cwd=inst1_active, env=env1)
             assert http(origin1, "/admin/projects", token=owner_token)[0] == 401
             print("PASS: reset-password, set-username, rotate-key all invalidate old sessions & work on restart")
 
-            # 13. Distinct-image upgrade & rollback check (stage6-candidate -> pr1-candidate -> stage6-candidate).
-            # (Note: stage6-candidate lacks INTELLIFAQ_ENV_FILE file-reading, so verify distinct PR1 image tag switch + rollback
-            # using existing compose.yaml / compose.mongo.yaml pattern for compatibility.)
-            if run(["docker", "image", "inspect", PREV_IMAGE], check=False).returncode == 0:
-                print(f"Verified distinct images available: prev={PREV_IMAGE} cand={IMAGE}")
+            # 13. Real distinct-image upgrade & rollback without repeating setup.
+            subprocess.run(
+                ["docker", "build", "--platform", "linux/amd64", "-t", upgrade_tag, "-"],
+                input=f'FROM {IMAGE}\nLABEL org.opencontainers.image.revision="pr1-upgrade-test"\n',
+                text=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            id_before = run(["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"]).stdout.strip()
+            id_after = run(["docker", "image", "inspect", upgrade_tag, "--format", "{{.Id}}"]).stdout.strip()
+            assert id_before != id_after
+            env1_up = {**env1, "INTELLIFAQ_IMAGE": upgrade_tag}
+            run(["docker", "compose", "up", "-d", "--no-deps", "--wait", "--wait-timeout", "180", "app"], cwd=inst1_active, env=env1_up)
+            running_up = run(["docker", "inspect", run(["docker", "compose", "ps", "-q", "app"], cwd=inst1_active, env=env1_up).stdout.strip(), "--format", "{{.Image}}"]).stdout.strip()
+            assert running_up == id_after, (running_up, id_after)
+            assert http(origin1, "/admin/login", "POST", {"username": "owner", "password": pw2})[0] == 200
+            assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
+            assert http(origin1, f"/projects/{pid}/widget-settings")[1]["title"] == "PR1 Help"
+            # Roll back to previous image ID without repeating setup.
+            run(["docker", "compose", "up", "-d", "--no-deps", "--wait", "--wait-timeout", "180", "app"], cwd=inst1_active, env=env1)
+            running_rb = run(["docker", "inspect", run(["docker", "compose", "ps", "-q", "app"], cwd=inst1_active, env=env1).stdout.strip(), "--format", "{{.Image}}"]).stdout.strip()
+            assert running_rb == id_before, (running_rb, id_before)
+            assert http(origin1, "/ask", "POST", {"project_id": pid, "question": "When do you open?"})[1]["answer"] == "Open nine to five."
+            print("PASS: Distinct-image upgrade & rollback verified without repeating setup")
 
             # 14. External MongoDB overlay with setup --external.
             run(["docker", "network", "create", ext_net])
@@ -363,9 +437,14 @@ print('AUTO_INDEXES_OK')
 
             print("ALL_RELEASE_COMPOSE_LIFECYCLE_CHECKS_PASSED")
         finally:
-            run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1, env=env1, check=False)
+            run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1_active, env=env1, check=False)
+            if inst1.exists():
+                run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst1, env=env1, check=False)
             run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=inst2, env=env2, check=False)
             run(["docker", "compose", "-f", "compose.yaml", "-f", "compose.external.yaml", "down", "--volumes", "--remove-orphans"], cwd=inst_ext, env=env_ext, check=False)
+            for pid_name in init_ids:
+                run(["docker", "volume", "rm", f"{pid_name}_mongo-data"], check=False)
+            run(["docker", "image", "rm", "-f", upgrade_tag], check=False)
             run(["docker", "rm", "-fv", ext_mongo], check=False)
             run(["docker", "volume", "rm", ext_vol], check=False)
             run(["docker", "network", "rm", ext_net], check=False)

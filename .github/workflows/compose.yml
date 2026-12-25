@@ -88,6 +88,9 @@ jobs:
           fi
           # Reuse the published FAQ created above and the same authenticated installation.
           source backend/tests/compose_recovery.sh
+          if [[ "$DATABASE_MODE" == bundled ]]; then
+            INTELLIFAQ_PR1_IMAGE=intellifaq:local python3 backend/tests/verify_release_compose.py
+          fi
       - name: Show service output on failure
         if: failure()
         run: docker ps -aq --filter name=faq-ci-app | xargs -r docker logs
