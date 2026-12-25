@@ -21,8 +21,13 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-RELEASE_COMPOSE = ROOT / "deploy" / "release" / "compose.yaml"
-RELEASE_EXTERNAL = ROOT / "deploy" / "release" / "compose.external.yaml"
+ASSETS_DIR = (
+    Path(os.environ["INTELLIFAQ_RELEASE_ASSETS_DIR"])
+    if os.environ.get("INTELLIFAQ_RELEASE_ASSETS_DIR")
+    else ROOT / "deploy" / "release"
+)
+RELEASE_COMPOSE = ASSETS_DIR / "compose.yaml"
+RELEASE_EXTERNAL = ASSETS_DIR / "compose.external.yaml"
 IMAGE = os.environ.get("INTELLIFAQ_PR1_IMAGE", "intellifaq:pr1-candidate")
 MONGO_IMAGE = "mongo:8.0.40"
 STRIP_ENV = (
