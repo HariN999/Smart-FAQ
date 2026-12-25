@@ -1,0 +1,17 @@
+# Advanced overlay for connecting the release compose.yaml to an independently
+# managed authenticated MongoDB instance.
+#
+# Usage:
+#   export INTELLIFAQ_EXTERNAL_NETWORK=<docker-network-reaching-mongo>
+#   docker compose -f compose.yaml -f compose.external.yaml run --rm setup --external
+#   docker compose -f compose.yaml -f compose.external.yaml up -d --wait
+services:
+  app:
+    depends_on: !reset []
+    networks: [edge, external-db]
+  mongo:
+    profiles: ["bundled-disabled"]
+networks:
+  external-db:
+    external: true
+    name: ${INTELLIFAQ_EXTERNAL_NETWORK:?Set INTELLIFAQ_EXTERNAL_NETWORK to the independent MongoDB network}

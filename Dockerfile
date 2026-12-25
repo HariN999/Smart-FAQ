@@ -14,6 +14,7 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes \
 COPY backend/model_config.py ./
 RUN python -c 'from model_config import MODEL_NAME, MODEL_REVISION; from sentence_transformers import SentenceTransformer; SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)' && chmod -R a+rX /opt/model-cache
 ENV HF_HUB_OFFLINE=1
+COPY LICENSE ./
 COPY backend/*.py ./
 COPY backend/static ./static
 COPY --from=frontend /build/dist ./frontend-dist

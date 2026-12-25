@@ -4,6 +4,8 @@ This FastAPI application provides endpoints for FAQ question answering and admin
 """
 
 import logging
+import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
@@ -15,7 +17,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from browser_security import BrowserSecurityMiddleware
-from settings import public_widget_origin
+from settings import config as app_config, public_widget_origin
 from private_errors import PrivateErrorsMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field, SecretStr, field_validator
 from chatbot import get_best_faq, match_best_faq
@@ -29,7 +31,7 @@ from jwt.exceptions import PyJWTError as JWTError
 from database import faq_collection, project_collection, unanswered_questions
 from pymongo import timeout as mongo_timeout
 from pymongo.errors import ConnectionFailure, PyMongoError
-from migrate_default_project import DEFAULT_PROJECT_ID
+from migrate_default_project import DEFAULT_PROJECT_ID, ensure_indexes
 from bson import ObjectId
 
 
@@ -49,7 +51,37 @@ def verify_token(credentials=Depends(security)):
 
 
 # Initialize FastAPI application with title
-app = FastAPI(title="IntelliFAQ API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Ensure required query indexes exist idempotently before serving traffic."""
+    expected_id = app_config("INTELLIFAQ_INSTALL_ID", default="").strip()
+    actual_id = app_config("INTELLIFAQ_PROJECT_NAME", default="").strip()
+    if expected_id and actual_id != expected_id:
+        raise RuntimeError(
+            f"Installation identity mismatch: expected COMPOSE_PROJECT_NAME={expected_id} "
+            f"in .env (got '{actual_id}'). Restore .env or run: docker compose run --rm setup"
+        )
+    last_error = None
+    for attempt in range(5):
+        try:
+            with mongo_timeout(5):
+                ensure_indexes(project_collection.database)
+            last_error = None
+            break
+        except PyMongoError as exc:
+            last_error = exc
+            if attempt < 4:
+                time.sleep(1)
+    if last_error is not None:
+        logger.error("Failed to initialize database indexes (%s)", type(last_error).__name__)
+        raise RuntimeError(
+            "Database unavailable or credentials invalid during startup index initialization. "
+            "Check MongoDB status and configuration."
+        ) from None
+    yield
+
+
+app = FastAPI(title="IntelliFAQ API", lifespan=lifespan)
 class WidgetFiles(StaticFiles):
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)

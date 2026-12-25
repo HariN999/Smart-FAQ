@@ -12,7 +12,8 @@ APP = ("backend/*.py", "backend/*.sh", "backend/.env.example")
 STAGING = ("compose.staging.yaml", "deploy/staging/*", "scripts/prepare_staging.py")
 PERSISTENCE = ("backend/database.py", "backend/repository.py", "backend/migrate*",
                "backend/inbox*.py", "backend/mongo_archive.sh", "backend/settings.py",
-               "backend/auth.py", "backend/setup_admin.py", "backend/tests/recovery*")
+               "backend/auth.py", "backend/setup_admin.py", "backend/setup_container.py",
+               "backend/tests/recovery*", "backend/tests/verify_release_compose.py")
 
 WIDGET_BROWSER = ("backend/static/*", "backend/tests/dynamic_integration_acceptance.cjs",
                   "backend/tests/widget_browser.cjs", "backend/tests/widget_accessibility.cjs")
@@ -20,7 +21,7 @@ WIDGET_BROWSER = ("backend/static/*", "backend/tests/dynamic_integration_accepta
 # Core suites eligible on pull requests and branch pushes (fast, no Docker builds).
 PR_RULES = {
     "website": ("README.md", "website/*", "scripts/website_smoke.cjs"),
-    "backend": ("backend/*", "Dockerfile", ".dockerignore", ".github/workflows/*", ".github/ci/*"),
+    "backend": ("backend/*", "deploy/release/*", "Dockerfile", ".dockerignore", ".github/workflows/*", ".github/ci/*"),
     "frontend": ("frontend/*", "examples/*", "*/package*.json", *WIDGET_BROWSER, ".github/workflows/*", ".github/ci/*"),
     "browser": ("frontend/*", "examples/*", *WIDGET_BROWSER),
     "audits": ("scripts/audit_python_lock.py", "backend/requirements*", "*/package*.json",
@@ -34,13 +35,13 @@ RELEASE_RULES = {
     "docker": ("frontend/*", "backend/*"),
     "html": ("frontend/*", "backend/*", "examples/*", "scripts/*", *STAGING),
     "https": (*APP, "backend/static/*", "scripts/*", *STAGING),
-    "compose": ("compose*.yaml", *PERSISTENCE, "backend/tests/compose*", "backend/tests/docker_image.cjs"),
+    "compose": ("compose*.yaml", "deploy/release/*", *PERSISTENCE, "backend/tests/compose*", "backend/tests/docker_image.cjs"),
 }
 RELEASE = ("recovery", "upgrade", "distribution", "retrieval", "performance")
 
 CORE_FALLBACK = ("backend", "frontend", "audits")
 KNOWN = ("frontend/*", "backend/*", "benchmarks/*", "examples/*", "scripts/*", "deploy/staging/*",
-         "compose*.yaml", "docs/*", "*.md", "LICENSE", "website/*")
+         "deploy/release/*", "compose*.yaml", "docs/*", "*.md", "LICENSE", "website/*")
 
 
 def _dedupe(selected):
