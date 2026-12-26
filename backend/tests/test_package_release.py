@@ -367,6 +367,21 @@ class ReleaseAuthorizationAndChecksTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 package_release.main(["--verify-only", "--out", str(root / "missing")])
 
+    def test_release_workflow_initializes_authfile_json_before_skopeo_login(self):
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn('chmod 600 "$authfile"', workflow)
+        self.assertIn("""printf '{"auths":{}}\\n' > "$authfile\"""", workflow)
+        init_pos = workflow.index("""printf '{"auths":{}}\\n' > "$authfile\"""")
+        env_pos = workflow.index('echo "REGISTRY_AUTH_FILE=$authfile" >> "$GITHUB_ENV"')
+        login_pos = workflow.index("skopeo login --authfile")
+        self.assertLess(init_pos, login_pos)
+        self.assertLess(env_pos, login_pos)
+        self.assertIn("--password-stdin", workflow)
+        self.assertIn("if: always()", workflow)
+        self.assertIn('rm -f "$REGISTRY_AUTH_FILE"', workflow)
+        self.assertNotIn("--dest-creds", workflow)
+        self.assertNotIn("--creds ", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
