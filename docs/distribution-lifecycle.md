@@ -1,6 +1,6 @@
 # Distribution Installation & Maintenance Lifecycle (Technical Guide)
 
-> **Status:** Implemented in PR 1, documented in PR 2 (see [`updates.md`](updates.md)), and automated for publishing in PR 3 (see [`release-publishing.md`](release-publishing.md)). Public GHCR publication (`ghcr.io/harin999/intellifaq`) and GitHub Release assets have not been published yet.
+> **Status:** Prerelease [`v1.0.0-rc.1`](https://github.com/HariN999/IntelliFAQ/releases/tag/v1.0.0-rc.1) (`ghcr.io/harin999/intellifaq:1.0.0-rc.1`) is published and was end-to-end tested on Windows AMD64 (Docker Desktop). Stable `v1.0.0` is pending independent Linux AMD64 acceptance ([issue #123](https://github.com/HariN999/IntelliFAQ/issues/123)). See [`updates.md`](updates.md) and [`release-publishing.md`](release-publishing.md).
 
 ## Files
 
@@ -34,7 +34,7 @@ docker compose run --rm setup
 docker compose up -d --wait
 ```
 
-Open `http://localhost:8080` (redirects `302` to `/admin/`). Database indexes are created automatically and idempotently on application startup via FastAPI lifespan (`migrate_default_project.ensure_indexes`).
+Open `http://localhost:8080/` (redirects `302` to `/admin/`) **after** `docker compose up -d --wait` completes successfully (not immediately after `setup`). For remote deployments, use your server's actual HTTPS address. Database indexes are created automatically and idempotently on application startup via FastAPI lifespan (`migrate_default_project.ensure_indexes`).
 
 - **Startup before setup:** `mongo` checks `/config/mongo.env` before invoking `docker-entrypoint.sh` and exits `1` rather than initializing an unauthenticated volume. `app` checks `INTELLIFAQ_ENV_FILE` and fails closed with an actionable message.
 - **Repeated / concurrent setup:** Protected by an exclusive non-blocking `fcntl.flock` on `config/.setup.lock`. Existing valid configuration is never overwritten.
@@ -46,12 +46,15 @@ Open `http://localhost:8080` (redirects `302` to `/admin/`). Database indexes ar
 Run inside `intellifaq/` (with `INTELLIFAQ_IMAGE` set when testing a local image):
 
 ```bash
-docker compose up -d --wait
-docker compose stop
-docker compose restart app
-docker compose ps
-docker compose logs --tail=80 app
+docker compose up -d --wait      # Start IntelliFAQ in the background
+docker compose stop              # Stop services (preserves DB and credentials)
+docker compose restart           # Restart running services
+docker compose ps                # Check service status and health
+docker compose logs -f app       # Follow application logs (Ctrl+C to exit)
+docker compose down              # Remove containers/networks (keeps named DB volume)
 ```
+
+Closing your terminal or PowerShell window does not necessarily stop containers started with `-d`. The `unless-stopped` restart policy may restart services after Docker Desktop or the host restarts. **Do not use `docker compose down -v` for normal shutdown.**
 
 ### Administrator credentials
 
@@ -78,7 +81,18 @@ docker compose run --rm maintenance restore <backup-dir-name>
 docker compose start app
 ```
 
-Each backup creates a unique `backups/backup-<timestamp>-<rand>/` directory containing `database.archive.gz` and verified `SHA256SUMS`. Restore validates path safety (no slashes or `..`), verifies `SHA256SUMS` before touching MongoDB, and refuses populated target databases. **Back up `./config/` separately** — database archives do not contain administrator or MongoDB credentials.
+Each backup creates a unique `backups/backup-<timestamp>-<rand>/` directory containing `database.archive.gz` and verified `SHA256SUMS`. Restore validates path safety (no slashes or `..`), verifies `SHA256SUMS` before touching MongoDB, and refuses populated target databases. **Back up `./config/` and `.env` separately** — database archives do not contain administrator or MongoDB credentials. Backups are manual; there is no automatic cloud backup service.
+
+To test a backup safely without touching your working installation:
+
+1. Create a second directory (for example `intellifaq-restore-test/`) with a copy of `compose.yaml` and a fresh `.env` containing `INTELLIFAQ_PORT=8081`.
+2. Run `docker compose run --rm setup` to give the test installation its own independent identity, credentials, and named database volume.
+3. Copy the backup folder into `intellifaq-restore-test/backups/<backup-dir-name>/`.
+4. Start only MongoDB (`docker compose up -d --wait mongo`), run `docker compose run --rm maintenance restore <backup-dir-name>`, then run `docker compose up -d --wait`.
+5. Sign in at `http://localhost:8081/` using the **test installation's** administrator credentials and confirm restored projects and FAQs are present.
+6. Remove **only** the disposable test installation (`docker compose down -v` inside `intellifaq-restore-test/`, then delete that test folder). Never run `down -v` inside your main installation directory.
+
+For complete disaster recovery preserving the **original** administrator login, copy the matching `compose.yaml`, `.env`, `config/`, and `backups/` into a fresh empty installation directory before restoring.
 
 ## Upgrade and Rollback
 
@@ -103,7 +117,7 @@ docker compose -f compose.yaml -f compose.external.yaml up -d --wait
 
 ## Safe Uninstall
 
-- Retain data and credentials: `docker compose down`
+- Retain data and credentials: `docker compose down` (preserves the named MongoDB volume, `./config/`, `.env`, and `./backups/`).
 - Permanent deletion (destructive; back up first): `docker compose down -v` and remove the installation directory.
 
 ## Verification Scope
@@ -111,4 +125,4 @@ docker compose -f compose.yaml -f compose.external.yaml up -d --wait
 - Local Compose E2E suite: `python3 backend/tests/verify_release_compose.py`
 - Unit suite: `python -m unittest tests.test_setup_container tests.test_local_settings`
 - Compose compatibility: uses only Compose Spec fields supported in **Compose 2.30+** (note: `depends_on: !reset []` in `compose.external.yaml` requires Compose `2.24+`).
-- Pending PR 3: anonymous `ghcr.io` image pull and public no-clone install from GitHub Release assets.
+- Windows AMD64 real-user test completed on `v1.0.0-rc.1` (Docker Desktop `4.103.0`, Docker Engine `29.10.2`); independent Linux AMD64 human acceptance and public HTTPS verification remain open under [issue #123](https://github.com/HariN999/IntelliFAQ/issues/123).

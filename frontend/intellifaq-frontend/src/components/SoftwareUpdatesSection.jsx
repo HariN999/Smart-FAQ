@@ -53,13 +53,31 @@ function describeStatus(data, loading, busy) {
     };
   }
 
+  if (data.status === "no_stable_release") {
+    return {
+      label: "No stable release",
+      tone: "is-neutral",
+      detail: data.installed?.is_prerelease
+        ? "No official stable release has been published yet. You are running a release candidate."
+        : "No official stable release has been published yet.",
+    };
+  }
   if (data.status === "up_to_date") {
+    if (!data.latest_stable) {
+      return {
+        label: "Status unknown",
+        tone: "is-neutral",
+        detail: "Latest stable release information is unavailable. Try checking for updates later.",
+      };
+    }
     return {
       label: "Up to date",
       tone: "is-published",
-      detail: data.installed?.is_development
-        ? "No newer stable release was found."
-        : "You are running the latest stable release.",
+      detail: data.installed?.is_prerelease
+        ? "You are running a release candidate. No newer stable release was found."
+        : data.installed?.is_development
+          ? "No newer stable release was found."
+          : "You are running the latest stable release.",
     };
   }
   if (data.status === "offline") {
@@ -131,7 +149,13 @@ export default function SoftwareUpdatesSection({ updates }) {
         </div>
         <div>
           <dt>Latest stable release</dt>
-          <dd>{latest ? <code>{latest.display_version}</code> : "Unknown"}</dd>
+          <dd>
+            {latest
+              ? <code>{latest.display_version}</code>
+              : data?.status === "no_stable_release"
+                ? "None published"
+                : "Unknown"}
+          </dd>
         </div>
         <div>
           <dt>Last successful check</dt>

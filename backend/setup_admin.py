@@ -146,6 +146,7 @@ def hidden_password():
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", GetPassWarning)
+            print("Admin password must be at least 12 characters (minimum 12 characters; typing is hidden).", flush=True)
             password = getpass("New admin password: ")
             confirmation = getpass("Confirm password: ")
     except (GetPassWarning, EOFError):

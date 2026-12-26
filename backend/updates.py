@@ -262,7 +262,10 @@ def evaluate_updates(
         important_release = None
         available_version = None
         if last_success_at:
-            status = "up_to_date" if last_status in ("up_to_date", "update_available", "unknown") else last_status
+            if last_status in ("up_to_date", "no_stable_release", "update_available", "unknown"):
+                status = "no_stable_release" if latest_stable is None else "up_to_date"
+            else:
+                status = last_status
         elif not auto_enabled and last_status == "unknown":
             status = "disabled"
         else:
@@ -390,11 +393,17 @@ def _run_refresh(
         build_info = build_info_fn()
         installed = parse_semver(build_info["version"]) or SemVer(0, 0, 0, "dev")
         has_newer = any(is_newer_stable(parse_stable_semver(r["version"]), installed) for r in releases)
+        if not releases:
+            next_status = "no_stable_release"
+        elif has_newer:
+            next_status = "update_available"
+        else:
+            next_status = "up_to_date"
         update = {
             "last_checked_at": checked_iso,
             "last_success_at": checked_iso,
             "last_error_at": None,
-            "last_status": "update_available" if has_newer else "up_to_date",
+            "last_status": next_status,
             "last_error": None,
             "retry_after_until": None,
             "cached_releases": releases,
