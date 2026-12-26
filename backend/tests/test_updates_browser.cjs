@@ -228,12 +228,16 @@ test("update notification policy, settings, integration URL, localhost warning, 
   await page.reload();
   await nav.getByRole("button", { name: "Settings", exact: true }).click();
   const updatesRegion = page.getByRole("region", { name: "Software updates" });
-  await updatesRegion.getByText("Release candidate").waitFor();
+  await updatesRegion.locator(".settings-version-cell").getByText("Release candidate", { exact: true }).waitFor();
+  await updatesRegion.locator(".settings-updates-detail").getByText(
+    "No official stable release has been published yet. You are running a release candidate.",
+    { exact: true },
+  ).waitFor();
   await updatesRegion.getByText("No stable release", { exact: true }).waitFor();
   await updatesRegion.getByText("None published", { exact: true }).waitFor();
   assert.equal(await updatesRegion.getByText("Up to date", { exact: true }).count(), 0);
   await updatesRegion.getByRole("button", { name: "Check for updates" }).click();
-  await updatesRegion.getByText("No official stable release has been published yet.").first().waitFor();
+  await updatesRegion.getByRole("status").getByText("No official stable release has been published yet.", { exact: true }).waitFor();
 
   // Defensive: up_to_date without latest_stable -> "Status unknown" (never "Up to date").
   state = payload({ installed: rcInstalled, status: "up_to_date", latest_stable: null });
