@@ -35,6 +35,20 @@ does not connect to MongoDB.
 
 ## Docker and Compose
 
+### Official release Compose distribution (`deploy/release/compose.yaml`)
+
+IntelliFAQ intentionally retains server-side terminal recovery (no email resets, OTP, recovery codes, or public reset endpoints). Run these commands from your IntelliFAQ installation directory on the host machine (or over SSH for remote deployments):
+
+```sh
+docker compose run --rm setup status
+docker compose run --rm setup reset-password
+docker compose restart app
+```
+
+Resetting the password invalidates existing sessions and preserves all projects and FAQs. Use `setup set-username NEW_NAME` or `setup rotate-key` followed by `docker compose restart app` when needed.
+
+### Source / custom bind-mounted Compose deployments
+
 Use the same private directory used during installation. Mount the directory
 so the utility can replace its file atomically. Keep the verified installed image in `INTELLIFAQ_IMAGE`. Use the same
 private configuration and Compose project name as installation.

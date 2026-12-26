@@ -217,6 +217,46 @@ test("update notification policy, settings, integration URL, localhost warning, 
   await nav.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("region", { name: "Software updates" }).getByText("Development build").waitFor();
   await page.getByRole("region", { name: "Software updates" }).getByText("Offline", { exact: true }).waitFor();
+
+  // Installed RC with no published stable release -> "No stable release" (never "Up to date").
+  const rcInstalled = { version: "1.0.0-rc.1", display_version: "v1.0.0-rc.1", build_type: "prerelease", is_development: true, is_prerelease: true, commit: "abc1234" };
+  state = payload({
+    installed: rcInstalled,
+    status: "no_stable_release",
+    latest_stable: null,
+  });
+  await page.reload();
+  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  const updatesRegion = page.getByRole("region", { name: "Software updates" });
+  await updatesRegion.locator(".settings-version-cell").getByText("Release candidate", { exact: true }).waitFor();
+  await updatesRegion.locator(".settings-updates-detail").getByText(
+    "No official stable release has been published yet. You are running a release candidate.",
+    { exact: true },
+  ).waitFor();
+  await updatesRegion.getByText("No stable release", { exact: true }).waitFor();
+  await updatesRegion.getByText("None published", { exact: true }).waitFor();
+  assert.equal(await updatesRegion.getByText("Up to date", { exact: true }).count(), 0);
+  await updatesRegion.getByRole("button", { name: "Check for updates" }).click();
+  await updatesRegion.getByRole("status").getByText("No official stable release has been published yet.", { exact: true }).waitFor();
+
+  // Defensive: up_to_date without latest_stable -> "Status unknown" (never "Up to date").
+  state = payload({ installed: rcInstalled, status: "up_to_date", latest_stable: null });
+  await page.reload();
+  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await updatesRegion.getByText("Status unknown", { exact: true }).waitFor();
+  assert.equal(await updatesRegion.getByText("Up to date", { exact: true }).count(), 0);
+
+  // Rate limited state.
+  state = payload({ installed: rcInstalled, status: "rate_limited", last_error: "GitHub rate limit reached.", latest_stable: null, last_success_at: null });
+  await page.reload();
+  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await updatesRegion.getByText("Rate limited", { exact: true }).waitFor();
+
+  // API error state.
+  state = payload({ installed: rcInstalled, status: "error", last_error: "Could not check GitHub Releases right now.", latest_stable: null, last_success_at: null });
+  await page.reload();
+  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await updatesRegion.getByText("Check failed", { exact: true }).waitFor();
 });
 
 test("Integration hides localhost warning when configured with public HTTPS origin", async t => {

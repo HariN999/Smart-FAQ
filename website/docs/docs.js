@@ -43,18 +43,38 @@
         {
           id: "release-status",
           h: "Prerequisites & release availability",
-          html: `<div class="docs-callout"><strong>Release availability:</strong> Public GHCR images (<code>ghcr.io/harin999/intellifaq</code>) and downloadable GitHub Release assets for <code>v1.0.0</code> are not published yet. Until publication completes, follow the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/distribution-lifecycle.md#first-time-installation-local-candidate-image">local candidate installation guide</a>.</div>
-<p>Official release users need only Linux AMD64, Docker Engine, and Docker Compose 2.30 or later—no Git clone, Python, Node.js, OpenSSL, or GitHub CLI is required.</p>`,
+          html: `<div class="docs-callout"><strong>Release availability:</strong> Prerelease <a href="https://github.com/HariN999/IntelliFAQ/releases/tag/v1.0.0-rc.1"><code>v1.0.0-rc.1</code></a> (<code>ghcr.io/harin999/intellifaq:1.0.0-rc.1</code>) is published and end-to-end tested on Windows AMD64 (Docker Desktop). Official stable <code>v1.0.0</code> is not published yet pending independent Linux AMD64 acceptance (<a href="https://github.com/HariN999/IntelliFAQ/issues/123">issue #123</a>).</div>
+<p>Official release users need only Docker Engine / Docker Desktop (Linux containers) and Docker Compose 2.30 or later—no Git clone, Python, Node.js, OpenSSL, or GitHub CLI is required. Verify prerequisites with <code>docker version</code> and <code>docker compose version</code>.</p>`,
         },
         {
           id: "setup-and-start",
-          h: "Official Docker installation",
-          html: `<p>Create an installation directory, download <code>compose.yaml</code> from the published GitHub Release once available, run interactive setup to create private credentials and a persistent installation identity, then start IntelliFAQ.</p>`,
+          h: "Linux AMD64 installation (Bash)",
+          html: `<p>Create an installation directory, download <code>compose.yaml</code> from the published GitHub Release (replace <code>v1.0.0-rc.1</code> with <code>v1.0.0</code> once stable is released), run interactive setup, then start IntelliFAQ.</p>`,
           code: {
             lang: "bash",
-            body: `mkdir intellifaq && cd intellifaq\ncurl -fLO https://github.com/HariN999/IntelliFAQ/releases/download/v1.0.0/compose.yaml\ndocker compose run --rm setup\ndocker compose up -d --wait`,
+            body: `mkdir intellifaq && cd intellifaq\ncurl -fLO https://github.com/HariN999/IntelliFAQ/releases/download/v1.0.0-rc.1/compose.yaml\ndocker compose run --rm setup\ndocker compose up -d --wait`,
           },
-          after: `<p>Open <code>http://localhost:8080/admin/</code>, sign in with the credentials you created during setup, create your first project, publish your FAQs, and copy your widget snippet from <strong>Integration</strong>. Database indexes are created automatically on startup.</p>`,
+          after: `<p>During setup, enter an admin username (press Enter for <code>admin</code>) and a password of <strong>at least 12 characters</strong> (typing is hidden, so no characters appear), then confirm it. IntelliFAQ becomes ready only after <code>docker compose up -d --wait</code> finishes with both <code>app</code> and <code>mongo</code> healthy—not immediately after setup.</p>
+<p>Open <code>http://localhost:8080/</code> (which redirects to <code>/admin/</code>), sign in, create your first project, and publish your first FAQ. For remote deployments, use your server’s actual <strong>HTTPS</strong> address.</p>`,
+        },
+        {
+          id: "windows-powershell",
+          h: "Windows installation (PowerShell)",
+          html: `<p>Install Docker Desktop, switch to <strong>Linux containers</strong> mode, and confirm <code>docker version</code> and <code>docker compose version</code> succeed. Then run these PowerShell commands (do not paste shell commands into the interactive username prompt):</p>`,
+          code: {
+            lang: "powershell",
+            body: `mkdir intellifaq\ncd intellifaq\nInvoke-WebRequest -Uri "https://github.com/HariN999/IntelliFAQ/releases/download/v1.0.0-rc.1/compose.yaml" -OutFile "compose.yaml"\ndocker compose run --rm setup\ndocker compose up -d --wait`,
+          },
+          after: `<p>Interactive prompts (separate from PowerShell commands): enter your username (or press Enter for <code>admin</code>), enter a hidden password (<strong>minimum 12 characters</strong>), and re-type it to confirm. Once <code>docker compose up -d --wait</code> completes, open <code>http://localhost:8080/</code> (redirects to <code>/admin/</code>).</p>`,
+        },
+        {
+          id: "lifecycle-commands",
+          h: "Everyday Docker lifecycle",
+          html: `<p>Run these commands from inside your <code>intellifaq</code> installation directory. Closing PowerShell or your terminal does not necessarily stop containers started with <code>-d</code>, and Docker’s <code>unless-stopped</code> restart policy may start them again after Docker Desktop or the host reboots. <strong>Never use <code>docker compose down -v</code> for normal shutdown.</strong></p>`,
+          code: {
+            lang: "bash",
+            body: `docker compose up -d --wait      # Start in the background\ndocker compose stop              # Stop services (preserves DB and credentials)\ndocker compose restart           # Restart running services\ndocker compose ps                # Check container status and health\ndocker compose logs -f app       # Follow app logs (Ctrl+C to exit)\ndocker compose down              # Remove containers/networks (keeps DB volume)`,
+          },
         },
         {
           id: "installation-layout",
@@ -99,8 +119,9 @@
         },
         {
           id: "moving-directory",
-          h: "Moving the installation & multiple installs",
-          html: `<p>Keep <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and <code>backups/</code> together when moving or renaming the installation directory. If <code>.env</code> is accidentally deleted, startup fails closed to prevent attaching an empty database—run <code>docker compose run --rm setup</code> to restore <code>.env</code> from <code>config/install-id</code> without overwriting credentials. Multiple installations on one host receive unique IDs, secrets, and volumes automatically; assign each a distinct <code>INTELLIFAQ_PORT</code>.</p>`,
+          h: "Persistent storage, moving & multiple installs",
+          html: `<div class="docs-callout"><strong>Data-loss warning:</strong> MongoDB records live in a named persistent Docker volume (<code>&lt;compose-project&gt;_mongo-data</code>), private credentials live in bind-mounted files under <code>config/</code>, and installation identity lives in <code>.env</code> and <code>config/install-id</code>. Removing the database volume or losing server storage permanently deletes your data. Backups are manual—there is no automatic cloud backup service.</div>
+<p>Keep <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and <code>backups/</code> together when moving or renaming the installation directory. If <code>.env</code> is accidentally deleted, startup fails closed to prevent attaching an empty database—run <code>docker compose run --rm setup</code> to restore <code>.env</code> from <code>config/install-id</code> without overwriting credentials. Multiple installations on one host receive unique IDs, secrets, and volumes automatically; assign each a distinct <code>INTELLIFAQ_PORT</code> (for example <code>8081</code>).</p>`,
         },
       ],
     },
@@ -362,12 +383,20 @@
         },
         {
           id: "restore-cmd",
-          h: "Restore & disaster recovery",
-          html: `<p><code>maintenance restore</code> validates backup paths, verifies <code>SHA256SUMS</code>, and refuses to restore over a populated database. Stop <code>app</code> before restoring to prevent concurrent writes. For full disaster recovery onto a fresh host or directory, copy your matching <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and backup directory before running restore:</p>`,
+          h: "Test restore in a second isolated installation",
+          html: `<p><code>maintenance restore</code> validates backup paths, verifies <code>SHA256SUMS</code>, and refuses to restore over a populated database. Never delete your working volume just to test a backup. Instead, restore into a disposable second installation using a separate volume and port (for example <code>8081</code>):</p>
+<ol>
+  <li>Create a new directory (e.g. <code>intellifaq-restore-test</code>) with a copy of <code>compose.yaml</code> and a <code>.env</code> containing <code>INTELLIFAQ_PORT=8081</code>.</li>
+  <li>Run <code>docker compose run --rm setup</code> to initialize independent credentials and a fresh empty volume.</li>
+  <li>Copy <code>backups/backup-&lt;timestamp&gt;-&lt;rand&gt;/</code> into <code>intellifaq-restore-test/backups/</code>.</li>
+  <li>Run the restore commands below, then sign in at <code>http://localhost:8081/</code> with the <strong>test installation’s</strong> admin credentials and confirm restored FAQs appear.</li>
+  <li>When finished, clean up <strong>only</strong> the disposable test directory (<code>docker compose down -v</code> inside <code>intellifaq-restore-test</code>, then delete that folder).</li>
+</ol>`,
           code: {
             lang: "bash",
-            body: `docker compose stop app\ndocker compose up -d --wait mongo\ndocker compose run --rm maintenance restore <backup-dir-name>\ndocker compose up -d --wait`,
+            body: `docker compose up -d --wait mongo\ndocker compose run --rm maintenance restore <backup-dir-name>\ndocker compose up -d --wait`,
           },
+          after: `<p><strong>Complete disaster recovery vs database-only restore:</strong> A database-only archive contains projects, FAQs, settings, and unanswered questions—not administrator or MongoDB credentials. To recover your <strong>original</strong> administrator identity on a new host, copy the matching <code>compose.yaml</code>, <code>.env</code>, <code>config/</code>, and backup directory before running restore.</p>`,
         },
       ],
     },
@@ -416,13 +445,20 @@
           html: `<div class="docs-table-wrap"><table class="docs-table">
 <thead><tr><th>Symptom</th><th>Cause &amp; fix</th></tr></thead>
 <tbody>
+  <tr><td>Password rejected (&lt; 12 characters)</td><td>Administrator passwords require at least 12 characters. Re-run <code>docker compose run --rm setup</code> and enter 12 or more characters; nothing is written until setup succeeds.</td></tr>
+  <tr><td>No characters appear while typing password</td><td>Normal security behavior (hidden input). Type your password carefully and press Enter, then confirm it when prompted again.</td></tr>
+  <tr><td>Typed a PowerShell command into the username prompt</td><td>Interactive prompts are separate from PowerShell commands. Press <code>Ctrl+C</code> to cancel safely, then re-run <code>docker compose run --rm setup</code> and enter only a username (or press Enter for <code>admin</code>).</td></tr>
+  <tr><td>Docker Desktop not running or wrong container mode</td><td>Start Docker Desktop, switch to <strong>Linux containers</strong> mode, and confirm <code>docker version</code> succeeds before running Compose commands.</td></tr>
+  <tr><td>Initial image download feels slow</td><td>First pull downloads the full image including the local CPU embedding model. Wait for the pull to finish; subsequent starts reuse the local image.</td></tr>
+  <tr><td>Port <code>8080</code> already occupied</td><td>Stop the conflicting service or set <code>INTELLIFAQ_PORT=8081</code> (or another free port) in <code>.env</code>, then run <code>docker compose up -d --wait</code>.</td></tr>
   <tr><td>MongoDB exits with credentials missing</td><td>Setup has not run yet. Run <code>docker compose run --rm setup</code> before starting services.</td></tr>
-  <tr><td>Installation identity mismatch</td><td><code>.env</code> is missing or does not match <code>config/install-id</code>. Restore matching <code>.env</code> or run <code>docker compose run --rm setup</code> (check <code>setup status</code> first).</td></tr>
-  <tr><td><code>/healthz</code> returns <code>503</code></td><td>Check container health via <code>docker compose ps</code> and logs via <code>docker compose logs --tail=80 app mongo</code>.</td></tr>
+  <tr><td>Installation identity mismatch or missing <code>.env</code></td><td><code>.env</code> is missing or does not match <code>config/install-id</code>. Restore matching <code>.env</code> or run <code>docker compose run --rm setup</code> (check <code>setup status</code> first).</td></tr>
+  <tr><td><code>/healthz</code> returns <code>503</code> or service unhealthy</td><td>Check container health via <code>docker compose ps</code> and logs via <code>docker compose logs -f app</code> (or <code>docker compose logs --tail=80 app mongo</code>).</td></tr>
   <tr><td><code>429</code> on sign-in or <code>/ask</code></td><td>Wait for <code>Retry-After</code> seconds before retrying; rate limits are process-local per single worker.</td></tr>
   <tr><td>Widget works locally but not on live site</td><td>Generated snippets used a <code>localhost</code>/loopback address. Set <code>INTELLIFAQ_PUBLIC_WIDGET_ORIGIN</code> to your public HTTPS origin and ensure CSP allows it.</td></tr>
   <tr><td>Update check shows Offline or Rate limited</td><td>Normal when outbound internet is blocked or GitHub rate limits apply. IntelliFAQ keeps running normally; retry later or disable automatic checks in Settings.</td></tr>
-  <tr><td>Lost admin password, rename, or rotate JWT key</td><td>Run <code>docker compose run --rm setup reset-password</code> (or <code>set-username NEW_NAME</code> / <code>rotate-key</code>), then apply immediately with <code>docker compose restart app</code>. See <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md">admin-recovery.md</a> for source deployments.</td></tr>
+  <tr><td>Stopping, restarting, or uninstalling safely</td><td>Use <code>docker compose stop</code> or <code>docker compose down</code> (without <code>-v</code>) to preserve data. Avoid <code>down -v</code> unless permanent deletion is intended and verified backups exist.</td></tr>
+  <tr><td>Lost admin password, rename, or rotate JWT key</td><td>Run <code>docker compose run --rm setup reset-password</code> (or <code>set-username NEW_NAME</code> / <code>rotate-key</code>) on the host machine (or over SSH), then apply immediately with <code>docker compose restart app</code>. Existing sessions are invalidated; projects and FAQs are preserved. See <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md">admin-recovery.md</a> for source deployments.</td></tr>
 </tbody>
 </table></div>`,
         },

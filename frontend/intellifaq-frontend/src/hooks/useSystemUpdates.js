@@ -43,8 +43,10 @@ export function useSystemUpdates(token, onAuthError) {
       if (payload.status === "offline") setFeedback("Could not reach GitHub Releases. Showing last known status.");
       else if (payload.status === "rate_limited") setFeedback("GitHub rate limit reached. Try again later.");
       else if (payload.status === "error") setFeedback(payload.last_error || "Update check failed.");
+      else if (payload.status === "no_stable_release") setFeedback("No official stable release has been published yet.");
       else if (payload.update_available) setFeedback(`Update available: v${payload.available_version}.`);
-      else setFeedback("IntelliFAQ is up to date.");
+      else if (payload.status === "up_to_date" && payload.latest_stable) setFeedback("IntelliFAQ is up to date.");
+      else setFeedback("Latest stable release information is currently unavailable.");
     } catch (err) {
       if (!onAuthError(err)) setError("Could not check for updates right now.");
     } finally {

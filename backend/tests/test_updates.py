@@ -138,6 +138,45 @@ class UpdatePolicyTests(unittest.TestCase):
         )
 
     def test_classification_policy_patch_minor_major_and_security_preservation(self):
+        # No published stable release (e.g. only prereleases exist): MUST NOT report up_to_date.
+        rc_info = {
+            "version": "1.0.0-rc.1",
+            "display_version": "v1.0.0-rc.1",
+            "build_type": "prerelease",
+            "is_development": True,
+            "is_prerelease": True,
+            "commit": "abcdef123456",
+        }
+        empty_col = FakeCollection()
+        no_stable = updates.check_for_updates(
+            empty_col,
+            fetcher=lambda: updates.parse_eligible_releases([gh_release("v1.0.0-rc.1", prerelease=True)]),
+            now_fn=lambda: self.now,
+            build_info_fn=lambda: rc_info,
+        )
+        self.assertEqual(no_stable["status"], "no_stable_release")
+        self.assertIsNone(no_stable["latest_stable"])
+        self.assertFalse(no_stable["update_available"])
+        self.assertFalse(no_stable["show_banner"])
+
+        # Legacy cached doc with last_status='up_to_date' and no cached stable releases still reports no_stable_release.
+        legacy = updates.evaluate_updates(
+            rc_info,
+            {"last_success_at": "2026-12-26T12:00:00Z", "last_status": "up_to_date", "cached_releases": []},
+        )
+        self.assertEqual(legacy["status"], "no_stable_release")
+
+        # When v1.0.0 stable IS published, an installed RC sees the stable upgrade.
+        rc_to_stable = updates.check_for_updates(
+            empty_col,
+            fetcher=lambda: updates.parse_eligible_releases([gh_release("v1.0.0")]),
+            now_fn=lambda: self.now + timedelta(hours=1),
+            build_info_fn=lambda: rc_info,
+        )
+        self.assertEqual(rc_to_stable["status"], "update_available")
+        self.assertEqual(rc_to_stable["available_version"], "1.0.0")
+        self.assertTrue(rc_to_stable["show_banner"])
+
         # Up to date (equal and older)
         col = FakeCollection()
         res = updates.check_for_updates(

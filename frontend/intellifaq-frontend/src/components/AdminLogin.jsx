@@ -53,7 +53,9 @@ export default function AdminLogin({ onLogin, sessionMessage = "", onDismissSess
       </button>
       <details>
         <summary>Forgot credentials?</summary>
-        <p>Installation owners can reset access from the terminal. Follow the <a href="https://github.com/HariN999/intellifaq/blob/main/docs/admin-recovery.md" target="_blank" rel="noreferrer">administrator recovery guide</a>.</p>
+        <p>Forgot your password? Run these commands in a terminal inside your IntelliFAQ installation directory on the host machine (or over SSH for remote deployments):</p>
+        <pre className="admin-login-recovery"><code>{"docker compose run --rm setup reset-password\ndocker compose restart app"}</code></pre>
+        <p>Resetting invalidates existing sessions and preserves all projects and FAQs. See the <a href="https://github.com/HariN999/IntelliFAQ/blob/main/docs/admin-recovery.md" target="_blank" rel="noreferrer">administrator recovery guide</a> for source deployments.</p>
       </details>
     </form>
   );

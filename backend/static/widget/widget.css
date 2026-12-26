@@ -32,13 +32,6 @@ h1 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.inline-tag {
-  flex: none;
-  font-size: 0.78rem;
-  font-weight: 500;
-  opacity: 0.85;
-  white-space: nowrap;
-}
 .widget-body {
   padding: 16px 18px 14px;
   display: flex;
@@ -209,5 +202,4 @@ body.floating { background: var(--faq-surface); }
 @media (max-width: 360px) {
   .inline-heading { padding: 11px 14px; }
   .widget-body { padding: 14px; }
-  .inline-tag { display: none; }
 }

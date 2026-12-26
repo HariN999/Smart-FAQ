@@ -74,6 +74,7 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
     await open.press("Enter");
     const panel = page.getByRole("dialog");
     assert.equal(await panel.getAttribute("aria-labelledby"), "title");
+    assert.equal(await panel.locator("header .assistant").count(), 0);
     await panel.getByText(title, { exact: true }).waitFor();
     const box = await panel.boundingBox();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= page.viewportSize().height);
@@ -147,6 +148,8 @@ for (const [project, width] of [["saaram", 1280], ["researchcompass", 320]]) {
 
     await page.goto(`https://${project}.example/inline`);
     const inline = page.frameLocator('iframe[title="Inline FAQ"]');
+    await inline.getByRole("heading", { name: "Search the FAQs" }).waitFor();
+    assert.equal(await inline.getByText("Inline FAQ", { exact: true }).count(), 0);
     await inline.getByLabel("Your question").fill("What does this do?");
     await inline.getByLabel("Your question").press("Enter");
     await inline.getByRole("status").filter({ hasText: answer }).waitFor();

@@ -57,6 +57,30 @@ class LocalSettingsTests(unittest.TestCase):
             self.assertEqual(sorted(f.result(timeout=15) for f in futures), [False, True])
         self.assertTrue(status(self.path)["configured"])
 
+    def test_hidden_password_displays_min_length_before_prompt_and_preserves_validation(self):
+        import io
+        from contextlib import redirect_stdout
+        from setup_admin import hidden_password
+
+        events = []
+        buf = io.StringIO()
+
+        def fake_getpass(prompt):
+            events.append((prompt, buf.getvalue()))
+            return "valid-12-char-pw"
+
+        with redirect_stdout(buf), patch("setup_admin.getpass", side_effect=fake_getpass):
+            pw = hidden_password()
+        self.assertEqual(pw, "valid-12-char-pw")
+        self.assertEqual([p for p, _ in events], ["New admin password: ", "Confirm password: "])
+        self.assertIn("12 characters", events[0][1])
+        self.assertIn("hidden", events[0][1].lower())
+        self.assertNotIn("valid-12-char-pw", buf.getvalue())
+
+        with self.assertRaises(SetupError):
+            change(self.path, "init", username="operator", password="short")
+        self.assertFalse(self.path.exists())
+
     def test_recovery_rotation_and_username(self):
         self.init()
         from setup_admin import parse_file

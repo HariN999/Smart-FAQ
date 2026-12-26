@@ -308,7 +308,19 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   font-size: 14px;
   color: var(--text-secondary);
 }
-.admin-login details p { margin-bottom: 0; font-size: 14px; }
+.admin-login details p { margin-bottom: var(--space-2); font-size: 14px; color: var(--text-secondary); }
+.admin-login details p:last-child { margin-bottom: 0; }
+.admin-login-recovery {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-subtle, var(--surface-alt, transparent));
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
 
 /* Standalone question/answer view. */
 .visitor-form { display: grid; gap: var(--space-2); }
